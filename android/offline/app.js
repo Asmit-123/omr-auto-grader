@@ -539,7 +539,7 @@ function showIssue(data){
     $("readIssue").textContent=data.error;
     $("gridSummary").textContent=markers.length?
         "Rows per grid: "+data.grids.join(" + ")+". Check the numbered rows against the sheet and the key.":
-        "No score saved. Try a clear, upright photo. For a hand-drawn grid, include all bubbles and exclude unrelated drawings.";
+        "No score saved. Use a printed sheet. Keep the page upright and include every answer bubble.";
     $("diagnosis").hidden=false;
     drawArea();
     $("diagnosis").scrollIntoView({block:"start"});

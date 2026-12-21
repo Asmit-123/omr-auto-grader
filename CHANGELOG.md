@@ -1,5 +1,10 @@
 # Changelog
 
+## Android 0.25.0
+
+- Require printed answer grids for student and reference scans. Remove recovery for hand-drawn loops and reject irregular bubble shapes combined with inconsistent row alignment.
+- Check column spacing as well as local spacing for damaged borderless rows.
+
 ## Android 0.24.0
 
 - Add a shared detection pass for uneven hand-drawn loops when ordinary grid detection finds no candidates. Require matching positions at two contrast settings.

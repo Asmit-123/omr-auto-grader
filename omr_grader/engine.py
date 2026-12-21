@@ -418,8 +418,6 @@ class _Grid:
     rows: list
     # Position in the combined rectified preview.
     offset: int = 0
-    freehand: bool = False
-    crossed_rows: tuple = ()
 
 
 def _order_grids(grids):
@@ -673,11 +671,14 @@ def _borderless_grids(gray, candidates, cutoff=9):
                     continue  # Question numbers can sit to the left.
                 if centred and longest - len(row) < 2:
                     continue
-                cx, cy = np.rint((xy[edge] + step * direction) @ axes.T).astype(int)
-                rx, ry = int(.50*bw), int(.50*bh)
-                patch = mask[max(0, cy-ry):cy+ry+1, max(0, cx-rx):cx+rx+1]
-                if patch.size and np.count_nonzero(patch) > .15*patch.size:
-                    return []
+                # A short, uneven row can underestimate its own spacing.
+                # Check both the local prediction and the column pitch.
+                for delta in (step, np.array([pitch, 0.])):
+                    cx, cy = np.rint((xy[edge] + delta * direction) @ axes.T).astype(int)
+                    rx, ry = int(.50*bw), int(.50*bh)
+                    patch = mask[max(0, cy-ry):cy+ry+1, max(0, cx-rx):cx+rx+1]
+                    if patch.size and np.count_nonzero(patch) > .15*patch.size:
+                        return []
         # Do not mistake a broken row for two valid but shorter segments.
         for row in column:
             start, end = xy[row[0]], xy[row[-1]]
@@ -817,89 +818,19 @@ def _borderless_page(gray, candidates):
     return panels
 
 
-def _freehand_pass(gray, contrast):
-    """Recover closed pen loops with uneven spacing, without inferring missing cells."""
-    mask = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
-                                 cv2.THRESH_BINARY_INV, 41, contrast)
-    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
-    contours, tree = cv2.findContours(mask, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
-    boxes = []
-    for i, contour in enumerate(contours):
-        x, y, w, h = cv2.boundingRect(contour)
-        if tree[0, i, 3] >= 0 or min(w, h) < 12 or not .6 <= w/h <= 1.55:
-            continue
-        area = cv2.contourArea(contour)
-        # A cross can protrude beyond a loop. Keep it for review only if
-        # it occupies a verified position in an otherwise complete column.
-        child = tree[0, i, 2]
-        sibling = tree[0, child, 0] if child >= 0 else -1
-        crossed = sibling >= 0 and tree[0, sibling, 0] >= 0 and area >= .45*w*h
-        if not crossed and (area < .54*w*h or area < .86*cv2.contourArea(cv2.convexHull(contour))):
-            continue
-        hollow = child >= 0 and cv2.contourArea(contours[child]) > .18*w*h
-        boxes.append((x+w//2, y+h//2, w, h, hollow, crossed))
-    if len(boxes) < 12:
-        return []
-    size = float(np.median([(w+h)/2 for _, _, w, h, _, _ in boxes]))
-    columns = []
-    for box in sorted(boxes):
-        if not columns or box[0] - columns[-1][-1][0] > 3.3*size:
-            columns.append([])
-        columns[-1].append(box)
-
-    grids = []
-    for column in columns:
-        rows = []
-        for box in sorted(column, key=lambda b: b[1]):
-            if not rows or box[1] - rows[-1][0][1] > .9*size:
-                rows.append([])
-            rows[-1].append(box)
-        if len(rows) < 4 or not 3 <= len(rows[0]) <= 10:
-            return []
-        for row in rows:
-            row.sort()
-            if len(row) != len(rows[0]) or sum(b[4] for b in row) < len(row)/2:
-                return []
-        cells = np.array(rows)
-        xs, ys = cells[:, :, 0], cells[:, :, 1]
-        gaps = np.diff(xs, axis=1)
-        pitch = np.diff(ys.mean(axis=1))
-        if (cells[:, :, 2:4].min() < .62*size or cells[:, :, 2:4].max() > 1.7*size
-                or gaps.min() < size or gaps.max() > 2.9*size
-                or np.ptp(xs, axis=0).max() > 1.35*size
-                or pitch.min() < 1.35*size or pitch.max() > min(4*size, 1.9*pitch.min())):
-            return []
-        pad = int(size)
-        left, top = int(xs.min())-pad, int(ys.min())-pad
-        right, bottom = int(xs.max())+pad, int(ys.max())+pad
-        if min(left, top) < 0 or right > gray.shape[1] or bottom > gray.shape[0]:
-            return []
-        quad = np.float32([[left, top], [right, top], [left, bottom], [right, bottom]])
-        local = [[(x-left, y-top, w, h) for x, y, w, h, _, _ in row] for row in rows]
-        width, height = right-left, bottom-top
-        crossed_rows = tuple(i for i, row in enumerate(rows) if any(b[5] for b in row))
-        grids.append(_Grid(width*height, quad, width, height, local, freehand=True,
-                           crossed_rows=crossed_rows))
-    return grids
-
-
-def _freehand_grids(gray):
-    grids = _freehand_pass(gray, 9)
-    if not grids:
-        return []
-    check = _freehand_pass(gray, 13)
-    if len(grids) != len(check):
-        return []
-    for a, b in zip(grids, check):
-        if list(map(len, a.rows)) != list(map(len, b.rows)):
-            return []
-        a.crossed_rows = tuple(sorted(set(a.crossed_rows + b.crossed_rows)))
-
-        def centres(grid):
-            return np.array(grid.rows)[:, :, :2] + grid.quad[0]
-        if np.max(np.abs(centres(a) - centres(b))) > 2:
-            return []
-    return grids
+def _irregular_grid(rows):
+    """Look for inconsistent loop shapes and spacing after page correction."""
+    if len(rows) < 3 or sum(map(len, rows)) < 9:
+        return False
+    wh = np.array([b[2:] for row in rows for b in row], dtype=float)
+    size = np.median(wh)
+    # Perspective can scale a printed column gradually. Neighbouring
+    # choices should still have similar aspect ratios and line direction.
+    ratios = np.log(wh[:, 0] / wh[:, 1])
+    gaps = np.vstack([np.diff(np.array(row)[:, :2], axis=0) for row in rows])
+    skew = gaps[:, 1] - gaps[:, 0] * np.median(gaps[:, 1] / np.maximum(gaps[:, 0], 1))
+    return (np.std(ratios) > max(.075, 1.6/size)
+            and np.std(skew) > max(1.0, .04*size))
 
 
 def _locate_grids(gray):
@@ -911,12 +842,13 @@ def _locate_grids(gray):
         grids = _join_divided_columns(gray, grids)
     if not grids:
         grids = _borderless_page(gray, candidates)
-    if not grids and not candidates:
-        grids = _freehand_grids(gray)
+    if any(_irregular_grid(grid.rows) for grid in grids):
+        # Reject the whole page, including the explicit-size fallback.
+        return [], []
     return candidates, grids
 
 
-def _auto_fills(gray, rows, cfg, freehand=False):
+def _auto_fills(gray, rows, cfg):
     """Measure each real bubble at its own centre. Zero padding is never graded."""
     size = int(np.median([max(w, h) for row in rows for _, _, w, h in row]))
     norm = cv2.GaussianBlur(normalise_lighting(gray, size, size), (3, 3), 0)
@@ -936,8 +868,7 @@ def _auto_fills(gray, rows, cfg, freehand=False):
             # Light shading or an erasure should prompt inspection even when
             # a different, dark option was selected in the same row.
             intensity = float(norm[patch].mean())
-            if 110 <= intensity < 202 or (freehand and (
-                    .08 <= fills[r, c] < .88 or h > 1.3*w)):
+            if 110 <= intensity < 202:
                 faint.add(r)
     return fills, centres, faint
 
@@ -1003,7 +934,7 @@ def read_fills(warped_gray: np.ndarray, cfg: OMRConfig, cw: int, ch: int, centre
 
 
 def bubble_centres(warped_gray: np.ndarray, cfg: OMRConfig, cw: int, ch: int) -> dict[tuple[int, int], tuple[int, int, int]]:
-    """Real (cx, cy, radius) of each printed bubble, so feedback lands on hand-drawn / uneven sheets too."""
+    """Real (cx, cy, radius) of each printed bubble, so feedback lands on uneven printed sheets too."""
     out: dict[tuple[int, int], tuple[int, int, int]] = {}
     for x, y, w, h in _bubble_blobs(warped_gray, cfg, cw, ch):
         cx, cy = x + w // 2, y + h // 2
@@ -1111,15 +1042,15 @@ def read_marked_key(image: np.ndarray) -> KeyReading:
     if _missing_panel(candidates, grids):
         raise ValueError("Part of the teacher sheet could not be read. Retake the full page or use a scan.")
     if not grids:
-        raise ValueError("Could not identify the answer grids on the reference sheet.")
+        raise ValueError("Could not verify the reference sheet. Use a printed grid with clearly filled answers.")
     counts = [len(row) for grid in grids for row in grid.rows]
     fills = np.zeros((len(counts), max(counts)), np.float32)
     start = 0
     faint = set()
     for grid in grids:
         tile = _warp(gray, grid.quad, grid.width, grid.height)
-        values, _, light = _auto_fills(tile, grid.rows, cfg, grid.freehand)
-        faint.update(start + i for i in light.union(grid.crossed_rows))
+        values, _, light = _auto_fills(tile, grid.rows, cfg)
+        faint.update(start + i for i in light)
         fills[start:start+len(grid.rows), :values.shape[1]] = values
         start += len(grid.rows)
     threshold = mark_threshold(fills, cfg)
@@ -1153,7 +1084,7 @@ def grade_image(img_bgr: np.ndarray, cfg: OMRConfig, *,
 
     cands, grids = _locate_grids(gray)
     if not cands and not grids:
-        return _fail("No answer grid was found. Include the full page. Borderless columns need at least three regularly spaced rows.", stages)
+        return _fail("No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.", stages)
     if _missing_panel(cands, grids):
         return _fail("Some boxes resemble answer grids but could not be verified. "
                      "Check that every answer column is visible. If the form has extra fields, "
@@ -1235,8 +1166,8 @@ def grade_image(img_bgr: np.ndarray, cfg: OMRConfig, *,
         warped[:grid.height, offset:offset+grid.width] = tile
         tile_gray = cv2.cvtColor(tile, cv2.COLOR_BGR2GRAY)
         if detect:
-            values, locations, light = _auto_fills(tile_gray, grid.rows, cfg, grid.freehand)
-            faint.update(start + i for i in light.union(grid.crossed_rows))
+            values, locations, light = _auto_fills(tile_gray, grid.rows, cfg)
+            faint.update(start + i for i in light)
         else:
             locations = bubble_centres(tile_gray, cfg, cw, ch)
             values = read_fills(tile_gray, cfg, cw, ch, locations)

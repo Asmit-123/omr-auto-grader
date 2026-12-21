@@ -106,3 +106,24 @@ Seeds 1600-1659 were additional evaluation cases. All 483 previously exact
 reads remained exact. These results cover synthetic images only. Run
 `python -m pytest tests/test_borderless.py` for the original rejection cases,
 score checks, clipped bubbles and contradictory detections.
+
+## Rejection tests for irregular pen grids
+
+Run both commands from the repository root.
+
+```shell
+python -m benchmarks.freehand --cases 20
+python -m benchmarks.freehand --start 1000 --cases 80
+```
+
+The generator draws uneven loops in one to three columns with three to six
+choices. It varies numbering, tilt, lateral drift, gaps in outlines, shadows,
+JPEG compression and wide spacing. Each seed produces eight related images.
+Both student grading with a matching key length and reference-key scanning
+must reject each image.
+
+Android 0.25.0's shared engine rejected all 160 development images and 640
+additional images. The 540 printed borderless cases above retained 527 exact
+reads and 13 rejections. These results measure specific simulated layouts.
+Geometry alone cannot reliably identify whether a regular grid was drawn
+by hand or printed.

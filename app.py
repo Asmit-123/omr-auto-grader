@@ -38,12 +38,12 @@ st.sidebar.title("Exam setup")
 preset = st.sidebar.radio(
     "Sheet type",
     ["Sample sheet (5 × 5, from the project)", "Custom sheet", "Auto-detect layout"],
-    help="The sample preset matches the hand-drawn sheets from the project folder.",
+    help="Use a printed answer grid. The sample preset matches the bundled five-question template.",
 )
 auto = preset == "Auto-detect layout"
 if auto:
     questions, choices, default_key = None, None, ""
-    st.sidebar.caption("Use bordered or borderless grids. Allow at least three rows per borderless column. Read down each column, then move right. Rows can have different option counts. Leave the key empty to inspect the layout.")
+    st.sidebar.caption("Use printed grids with or without borders. Hand-drawn grids are unsupported. Allow at least three rows per borderless column. Read down each column, then move right. Rows can have different option counts. Leave the key empty to inspect the layout.")
 elif preset.startswith("Sample"):
     questions, choices, default_key = 5, 5, "B, E, A, D, C"
     st.sidebar.caption("5 questions · 5 choices (A–E)")

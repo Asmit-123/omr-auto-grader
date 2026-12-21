@@ -159,24 +159,32 @@ def pen_sheet(missing=False):
     return image
 
 
-def test_uneven_pen_loops_and_uncertain_marks():
-    image = pen_sheet()
-    key = read_marked_key(image)
-    assert key.grid_sizes == [5, 5]
-    assert key.counts == [4]*10
-    assert key.answers == [1, 1, 1, None, 1, None, None, 1, None, 1]
-    result = grade_image(image, OMRConfig(auto_detect=True, answer_key=[1]*10))
-    assert result.ok
-    assert [q.number for q in result.questions if q.review_reason] == [4, 6, 7, 9]
-    assert result.questions[3].detected == []
+@pytest.mark.parametrize("missing", [False, True])
+def test_unsupported_pen_grid_cannot_be_used_as_student_or_key(missing):
+    image = pen_sheet(missing)
+    for auto in [True, False]:
+        cfg = OMRConfig(auto_detect=auto, questions=10, choices=4, answer_key=[1]*10)
+        result = grade_image(image, cfg, include_stages=False)
+        assert not result.ok and not result.questions
+        assert "printed" in result.error
+    with pytest.raises(ValueError, match="printed"):
+        read_marked_key(image)
 
 
-def test_incomplete_pen_row_and_wrong_key_are_not_graded():
-    cfg = OMRConfig(auto_detect=True, answer_key=[1]*10)
-    assert not grade_image(pen_sheet(missing=True), cfg).ok
-    cfg.answer_key.pop()
-    result = grade_image(pen_sheet(), cfg, include_stages=False)
+@pytest.mark.parametrize("style,seed", [
+    ("plain", 6), ("numbered", 13), ("tilt", 15), ("drift", 6),
+    ("gaps", 2), ("shadow", 15), ("combined", 2), ("wide", 9),
+])
+def test_irregular_pen_grid_cannot_pass_as_printed(style, seed):
+    from benchmarks.freehand import evaluate
+    assert evaluate(seed, style) == "rejected"
+
+
+def test_wrong_key_still_shows_printed_row_positions():
+    image = unframed([4]*10, [[1]]*10)
+    cfg = OMRConfig(auto_detect=True, answer_key=[1]*9)
+    result = grade_image(image, cfg, include_stages=False)
     assert not result.ok
-    assert result.grid_sizes == [5, 5]
+    assert result.grid_sizes == [10]
     assert list(map(len, result.detected_centres)) == [4]*10
-    assert np.allclose(result.detected_centres[5][0], [480, 89], atol=2)
+    assert np.allclose(result.detected_centres[5][0], [77, 293], atol=2)
