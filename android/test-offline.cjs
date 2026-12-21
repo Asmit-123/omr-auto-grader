@@ -474,14 +474,16 @@ assert.equal(await page.evaluate(()=>window.useRear),"environment");
 assert.equal(await page.evaluate(()=>window.stops),1);
 await page.getByText("Use photo",{exact:true}).click();
 await click("grade");await checkScore("2.5 / 5");
-await click("clear");await finish();
-const panels=JSON.parse(fs.readFileSync(demo+"/panels.json","utf8"));
-await visit("key");await page.fill("#key",panels.key);
-await file("openStudent",demo+"/panels.png");
-await click("grade");await finish();
-assert.deepEqual(await page.evaluate(()=>result?.rows.map(q=>q.count)),panels.counts);
-assert.deepEqual(await page.evaluate(()=>result?.rows.map(q=>q.selected)),panels.answers);
-console.log("Independent four-panel photo matched every option count and answer");
+for(const name of ["panels","borderless-angle","borderless-contours"]){
+    await click("clear");await finish();
+    const panels=JSON.parse(fs.readFileSync(demo+"/"+name+".json","utf8"));
+    await visit("key");await page.fill("#key",panels.key);
+    await file("openStudent",demo+"/"+name+".png");
+    await click("grade");await finish();
+    assert.deepEqual(await page.evaluate(()=>result?.rows.map(q=>q.count)),panels.counts);
+    assert.deepEqual(await page.evaluate(()=>result?.rows.map(q=>q.selected)),panels.answers);
+    console.log(name+" matched every option count and answer");
+}
 await click("clear");await finish();
 await file("openKey",demo+"/unframed-key.png");
 await file("openStudent",demo+"/unframed-student.png");

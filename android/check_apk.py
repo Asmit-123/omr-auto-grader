@@ -32,12 +32,17 @@ def run(package):
         demo = base / "demo"
         with ZipFile("examples/practice_exam.zip") as samples:
             samples.extractall(demo)
-        image, counts, answers, key, *_ = create_form(14532)
-        assert cv2.imwrite(str(demo / "panels.png"), photograph(image, 14633, "normal"))
-        (demo / "panels.json").write_text(json.dumps({
-            "counts": counts, "answers": answers,
-            "key": "".join(chr(65 + pick) for pick in key),
-        }), encoding="utf8")
+        for name, seed, level, bordered in [
+            ("panels", 14532, "normal", True),
+            ("borderless-angle", 14, "difficult", False),
+            ("borderless-contours", 48, "normal", False),
+        ]:
+            image, counts, answers, key, *_ = create_form(seed, bordered=bordered)
+            assert cv2.imwrite(str(demo / f"{name}.png"), photograph(image, seed + 101, level))
+            (demo / f"{name}.json").write_text(json.dumps({
+                "counts": counts, "answers": answers,
+                "key": "".join(chr(65 + pick) for pick in key),
+            }), encoding="utf8")
         counts = [2 + i % 4 for i in range(60)]
         blank = make_sheet(60, 5, option_counts=counts, bordered=False)
         answers = [[count - 1] for count in counts]

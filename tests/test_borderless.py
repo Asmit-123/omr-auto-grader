@@ -3,7 +3,8 @@ import cv2
 import numpy as np
 import pytest
 
-from benchmarks.independent import evaluate_external
+from benchmarks.evaluate import photograph
+from benchmarks.independent import create_form, evaluate_external
 from omr_grader.engine import OMRConfig, grade_image, read_marked_key
 from omr_grader.sheet import fill_sheet, make_sheet
 
@@ -78,3 +79,55 @@ def test_isolated_bubbles_are_not_an_exam():
     assert not grade_image(image, OMRConfig(auto_detect=True, answer_key=[0, 1])).ok
     with pytest.raises(ValueError):
         read_marked_key(image)
+
+
+# Original rejected photos from seeds 0-59. Keep the answers independent
+# of the estimator, including blank rows and multiple marks.
+@pytest.mark.parametrize("seed,level", [
+    (48, "normal"), (51, "normal"),
+    *((seed, "difficult") for seed in (1, 4, 14, 20, 22, 26, 27, 37, 42, 44, 48, 49, 51, 56, 57)),
+])
+def test_borderless_recovery(seed, level):
+    sheet, counts, answers, key, columns, *_ = create_form(seed, bordered=False)
+    image = photograph(sheet, seed + 101, level)
+    cfg = OMRConfig(auto_detect=True, answer_key=key, marks_wrong=.25)
+    result = grade_image(image, cfg)
+    assert result.ok, result.error
+    assert result.grid_sizes == [len(counts) // columns] * columns
+    assert result.option_counts == counts
+    assert [q.detected for q in result.questions] == answers
+    expected = sum(1 if picks == [answer] else -.25 if picks else 0
+                   for picks, answer in zip(answers, key))
+    assert result.marks == max(0, expected)
+    assert all(q.photo_outline for q in result.questions)
+    marked = read_marked_key(image)
+    assert marked.counts == counts
+    assert all(value is None or [value] == picks for value, picks in zip(marked.answers, answers))
+
+
+def test_clipped_bubbles_still_rejected():
+    sheet, _, _, key, *_ = create_form(51, bordered=False)
+    image = photograph(sheet, 152, "difficult")[:, :-18]
+    result = grade_image(image, OMRConfig(auto_detect=True, answer_key=key))
+    assert not result.ok and not result.questions
+    with pytest.raises(ValueError):
+        read_marked_key(image)
+
+
+@pytest.mark.parametrize("conflict", ["single", "shifted", "shortened"])
+def test_recovery_requires_agreement(monkeypatch, conflict):
+    import omr_grader.engine as engine
+
+    page = cv2.cvtColor(unframed([4]*5, [[0]]*5), cv2.COLOR_BGR2GRAY)
+    first = engine._borderless_grids(page, [])
+    assert first
+    second = engine._borderless_grids(page, [])
+    if conflict == "shifted":
+        second[0].quad[:, 0] += 15
+    elif conflict == "shortened":
+        second[0].rows[0].pop()
+    else:
+        second = []
+    attempts = iter([second, [], [], [], []])
+    monkeypatch.setattr(engine, "_borderless_grids", lambda *args: next(attempts))
+    assert not engine._recover_panels(page, first)

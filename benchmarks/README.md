@@ -78,3 +78,31 @@ In the 0.22.0 engine validation run, the counts of exact reads were 60, 54
 and 48 respectively. The remaining 18 images were rejected. Exact requires
 matching every row length and every selected option, including blanks and
 multiple marks. These synthetic checks do not measure physical camera accuracy.
+
+### Borderless recovery after Android 0.22.0
+
+Each set contains 60 independent templates rendered as scans, normal photos
+and difficult photos. Run the three commands above with starts 0, 800 and
+1600 and distinct CSV filenames. Compare the same seed and level against
+commit `1f63e77`. A recovery requires an exact match for all detected option
+counts and all selected options. Rejections are included in the denominator.
+
+| Seed range | Original exact | Updated exact | Still rejected | Updated misreads |
+| --- | ---: | ---: | ---: | ---: |
+| 0-59 | 163 | 180 | 0 | 0 |
+| 800-859 | 162 | 172 | 8 | 0 |
+| 1600-1659 | 158 | 175 | 5 | 0 |
+
+In the first set, 14 failures lacked a usable page outline. Rotation or
+cropped page corners left the direct bubble search unable to establish
+continuous aligned rows. The three other failures had usable page outlines
+but missing bubble contours (normal 48) or extra contours interfering with
+alignment (difficult 4 and 56). The fallback fits visible page sides,
+ignores crop edges and checks projected bubble bounds. Repeated detections
+must agree on panel sizes, choices per row and bubble positions. It neither
+uses the answer key to infer positions nor adjusts mark thresholds.
+
+Seeds 1600-1659 were additional evaluation cases. All 483 previously exact
+reads remained exact. These results cover synthetic images only. Run
+`python -m pytest tests/test_borderless.py` for the original rejection cases,
+score checks, clipped bubbles and contradictory detections.

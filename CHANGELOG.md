@@ -1,5 +1,10 @@
 # Changelog
 
+## Android 0.23.0
+
+- Recover borderless layouts from visible page edges and repeated bubble detections. Reject conflicting layouts and clipped answer bubbles during recovery.
+- Add regression coverage for all 17 original borderless rejections and document the expanded benchmark in benchmarks/README.md.
+
 ## 1.23.0.dev0 and Android 0.22.0
 
 - Detect borderless answer columns in scans, photos and marked teacher keys.

@@ -619,10 +619,10 @@ def _bubble_columns(runs, xy, boxes):
     return [c for c in columns if len(c) >= 3]
 
 
-def _borderless_grids(gray, candidates):
+def _borderless_grids(gray, candidates, cutoff=9):
     """Infer regular panels from repeated bubble runs when no frame was readable."""
     mask = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
-                                 cv2.THRESH_BINARY_INV, 41, 9)
+                                 cv2.THRESH_BINARY_INV, 41, cutoff)
     boxes = _loose_bubbles(mask)
     if not 6 <= len(boxes) <= 3000:
         return []
@@ -697,24 +697,121 @@ def _borderless_grids(gray, candidates):
     return _order_grids(grids)
 
 
+def _paper_outline(gray):
+    """Estimate a light page on a darker surface, even when a corner is clipped."""
+    h, w = gray.shape
+    blur = cv2.GaussianBlur(gray, (5, 5), 0)
+    corners = [blur[y:y+6, x:x+6] for y in (0, h-6) for x in (0, w-6)]
+    background = max(np.median(p) for p in corners)
+    mask = cv2.threshold(blur, background + 12, 255, cv2.THRESH_BINARY)[1]
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    if not contours:
+        return None
+    contour = max(contours, key=cv2.contourArea)
+    if cv2.contourArea(contour) < .35 * gray.size:
+        return None
+    outline = cv2.approxPolyDP(contour, .004 * cv2.arcLength(contour, True), True)[:, 0]
+    sides = []
+    limit = np.array([w-3, h-3])
+    for a, b in zip(outline, np.roll(outline, -1, axis=0)):
+        # Ignore segments along the crop boundary, not the paper itself.
+        if np.any(((a <= 2) & (b <= 2)) | ((a >= limit) & (b >= limit))):
+            continue
+        if np.linalg.norm(a-b) > .12 * min(h, w):
+            sides.append(np.cross(np.r_[a, 1.], np.r_[b, 1.]))
+    if len(sides) != 4:
+        return None
+    points = []
+    for i, side in enumerate(sides):
+        x, y, z = np.cross(sides[i-1], side)
+        if abs(z) < 1:
+            return None
+        points.append([x/z, y/z])
+    quad = _fit_frame(contour, np.float32(points))
+    if not cv2.isContourConvex(quad) or np.any(abs(quad / [w, h] - .5) > .67):
+        return None
+    result = reorder(quad)
+    return result if cv2.isContourConvex(result[[0, 1, 3, 2]]) else None
+
+
+def _panel_transform(panel):
+    w, h = panel.width, panel.height
+    src = np.float32([[0, 0], [w, 0], [0, h], [w, h]])
+    return cv2.getPerspectiveTransform(src, panel.quad)
+
+
+def _recover_panels(page, initial):
+    """Require matching bubble locations from two independent segmentations."""
+    first = None
+    matches = 0
+    reference = None
+    # Retain the standard detection when it worked on a newly fitted page.
+    for scale, cutoff in ((1, 9), (1, 5), (1, 18), (1, 32), (1.5, 12), (2, 9)):
+        # Bound memory on phones. Upsampling is only for small, jagged contours.
+        if page.size * scale**2 > 6000000:
+            continue
+        image = page if scale == 1 else cv2.resize(
+            page, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+        grids = initial if (scale, cutoff) == (1, 9) else _borderless_grids(image, [], cutoff)
+        if not grids:
+            continue
+        signature = []
+        centres = []
+        for g in grids:
+            g.quad *= np.float32([page.shape[1]/image.shape[1], page.shape[0]/image.shape[0]])
+            signature.append([len(row) for row in g.rows])
+            transform = _panel_transform(g)
+            points = np.float32([b[:2] for row in g.rows for b in row])
+            centres.extend(cv2.perspectiveTransform(points[None], transform)[0])
+        if reference is None:
+            first = grids
+            reference = signature
+            positions = np.array(centres)
+            diameter = np.median([min(b[2:]) for g in grids for row in g.rows for b in row])/scale
+        elif signature != reference or np.max(np.linalg.norm(positions-centres, axis=1)) > .25*diameter:
+            return []
+        matches += 1
+    return first if matches >= 2 else []
+
+
 def _borderless_page(gray, candidates):
-    # Rectify a visible sheet of paper before inferring unframed columns.
-    # Keep the inverse transform for annotations and review on the photo.
-    if candidates and candidates[0][0] > .35 * gray.size:
-        corners = candidates[0][1]
-        tl, tr, bl, br = corners
-        width = int((np.linalg.norm(tr-tl) + np.linalg.norm(br-bl))/2)
-        height = int((np.linalg.norm(bl-tl) + np.linalg.norm(br-tr))/2)
-        page = _warp(gray, corners, width, height)
-        panels = _borderless_grids(page, [])
-        if panels:
-            source = np.float32([[0, 0], [width, 0], [0, height], [width, height]])
-            inverse = cv2.getPerspectiveTransform(source, corners)
-            for panel in panels:
-                panel.quad = cv2.perspectiveTransform(panel.quad[None], inverse)[0]
-                panel.area = cv2.contourArea(panel.quad[[0, 1, 3, 2]])
-            return panels
-    return _borderless_grids(gray, candidates)
+    # Keep the original reading path first. Only recover a page when the
+    # existing outline detector and direct bubble search both fail.
+    framed = bool(candidates) and candidates[0][0] > .35 * gray.size
+    if not framed:
+        direct = _borderless_grids(gray, candidates)
+        if direct:
+            return direct
+    corners = candidates[0][1] if framed else _paper_outline(gray)
+    if corners is None:
+        return []
+    tl, tr, bl, br = corners
+    width = int((np.linalg.norm(tr-tl) + np.linalg.norm(br-bl))/2)
+    height = int((np.linalg.norm(bl-tl) + np.linalg.norm(br-tr))/2)
+    if min(width, height) < 12 or width*height > 2*gray.size:
+        return []
+    page = _warp(gray, corners, width, height)
+    panels = _borderless_grids(page, [])
+    if not panels and framed:
+        direct = _borderless_grids(gray, candidates)
+        if direct:
+            return direct
+    if not panels or not framed:
+        panels = _recover_panels(page, panels)
+    source = np.float32([[0, 0], [width, 0], [0, height], [width, height]])
+    inverse = cv2.getPerspectiveTransform(source, corners)
+    for panel in panels:
+        panel.quad = cv2.perspectiveTransform(panel.quad[None], inverse)[0]
+        panel.area = cv2.contourArea(panel.quad[[0, 1, 3, 2]])
+        if np.any(panel.quad < 0) or np.any(panel.quad >= gray.shape[::-1]):
+            # Padding may extend past the photo, but actual bubbles may not.
+            transform = _panel_transform(panel)
+            bounds = np.float32([[x+u*w/2, y+v*h/2] for row in panel.rows for x, y, w, h in row
+                                 for u in (-1, 1) for v in (-1, 1)])
+            points = cv2.perspectiveTransform(bounds[None], transform)[0]
+            if np.any(points < 0) or np.any(points >= gray.shape[::-1]):
+                return []
+    return panels
 
 
 def _locate_grids(gray):
@@ -1111,6 +1208,8 @@ def grade_image(img_bgr: np.ndarray, cfg: OMRConfig, *,
         w, h = grid.width, grid.height
         tile = overlay[:h, grid.offset:grid.offset+w]
         x, y, rw, rh = cv2.boundingRect(grid.quad)
+        rw, rh = min(img.shape[1], x+rw) - max(0, x), min(img.shape[0], y+rh) - max(0, y)
+        x, y = max(0, x), max(0, y)
         inv = cv2.getPerspectiveTransform(np.float32([[0, 0], [w, 0], [0, h], [w, h]]),
                                           grid.quad - np.float32([x, y]))
         # Preserve the location of each detected row on the original photo.
