@@ -165,10 +165,11 @@ def test_centred_rows():
     assert result.ok and result.correct == 5 and result.option_counts == counts
 
 
-def test_classroom_example():
+@pytest.mark.parametrize("bordered", [True, False])
+def test_classroom_example(bordered):
     from omr_grader.demo import classroom_example
     from omr_grader.service import decode_image
-    with zipfile.ZipFile(io.BytesIO(classroom_example())) as archive:
+    with zipfile.ZipFile(io.BytesIO(classroom_example(bordered=bordered))) as archive:
         master = read_marked_key(decode_image(archive.read("teacher.png")))
         cfg = OMRConfig(auto_detect=True, answer_key=master.answers,
                         expected_counts=master.counts, expected_grids=master.grid_sizes)

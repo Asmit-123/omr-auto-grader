@@ -1,4 +1,4 @@
-"""Generate A4 templates with one or more bordered answer grids.
+"""Generate A4 templates with one or more answer grids.
 
 Questions run down each column before moving right. All question numbers
 and choice labels sit outside the grid. Teacher and student templates can
@@ -47,7 +47,7 @@ def _panels(questions, choices, width, height):
         yield first, stop, x, 250, dx, dy, radius
 
 
-def _long_sheet(questions, choices, title, width, height, option_counts):
+def _long_sheet(questions, choices, title, width, height, option_counts, bordered):
     img = np.full((height, width, 3), 255, np.uint8)
     font = cv2.FONT_HERSHEY_SIMPLEX
 
@@ -60,7 +60,8 @@ def _long_sheet(questions, choices, title, width, height, option_counts):
     label("Name", 95, 164, .75, 2)
     cv2.line(img, (155, 165), (width - 65, 165), GREY, 2)
     for first, stop, x, y, dx, dy, radius in _panels(questions, choices, width, height):
-        cv2.rectangle(img, (x, y), (round(x + dx * choices), round(y + dy * (stop - first))), GREY, 2)
+        if bordered:
+            cv2.rectangle(img, (x, y), (round(x + dx * choices), round(y + dy * (stop - first))), GREY, 2)
         for c in range(choices):
             label(LETTERS[c], x + dx * (c + .5), y - 14, min(.65, dx / 43), 1)
         for i in range(first, stop):
@@ -75,7 +76,7 @@ def _long_sheet(questions, choices, title, width, height, option_counts):
 
 
 def make_sheet(questions: int, choices: int, title: str = "MULTIPLE CHOICE",
-               width: int = 1240, height: int = 1754, *, option_counts=None) -> np.ndarray:
+               width: int = 1240, height: int = 1754, *, option_counts=None, bordered=True) -> np.ndarray:
     """Blank A4 sheet at 150 dpi. Long exams flow into numbered columns."""
     if not 1 <= questions <= 200 or not 2 <= choices <= len(LETTERS):
         raise ValueError("Print 1 to 200 questions with 2 to 10 options.")
@@ -83,7 +84,7 @@ def make_sheet(questions: int, choices: int, title: str = "MULTIPLE CHOICE",
     if len(counts) != questions or any(not 2 <= n <= choices for n in counts):
         raise ValueError("Supply one valid option count per question.")
     if questions > 30:
-        return _long_sheet(questions, choices, title, width, height, counts)
+        return _long_sheet(questions, choices, title, width, height, counts, bordered)
     img = np.full((height, width, 3), 255, np.uint8)
     font = cv2.FONT_HERSHEY_SIMPLEX
     (tw, _), _ = cv2.getTextSize(title, font, 1.3, 3)
@@ -97,7 +98,8 @@ def make_sheet(questions: int, choices: int, title: str = "MULTIPLE CHOICE",
     gx0, gx1, gy0, gy1 = grid_box(questions, choices, width, height)
     row_h = (gy1 - gy0) / questions
     col_w = (gx1 - gx0) / choices
-    cv2.rectangle(img, (gx0, gy0), (gx1, gy1), GREY, 5)
+    if bordered:
+        cv2.rectangle(img, (gx0, gy0), (gx1, gy1), GREY, 5)
 
     for c in range(choices):
         cx = int(gx0 + col_w * (c + 0.5))

@@ -521,6 +521,202 @@ def _join_divided_columns(gray, grids):
     return columns
 
 
+def _loose_bubbles(mask):
+    """Find round outer contours without treating inner rings or printed letters as options."""
+    contours, hierarchy = cv2.findContours(mask, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    bubbles = []
+    accepted = set()
+    for i, contour in enumerate(contours):
+        x, y, w, h = cv2.boundingRect(contour)
+        if w > mask.shape[1] * .5 or h > mask.shape[0] * .5:
+            continue
+        if min(w, h) < 9 or not .55 < w / h < 1.9 or len(contour) < 6:
+            continue
+        area = cv2.contourArea(contour)
+        if not .51 < area / (w * h) < .88 or area < .83 * cv2.contourArea(cv2.convexHull(contour)):
+            continue
+        parent = hierarchy[0, i, 3]
+        while parent >= 0 and parent not in accepted:
+            parent = hierarchy[0, parent, 3]
+        if parent >= 0:
+            continue
+        accepted.add(i)
+        bubbles.append((x + w // 2, y + h // 2, w, h))
+    if len(bubbles) < 6:
+        return []
+    # Use a repeated size rather than a fixed pixel diameter. Occasional
+    # logos and small rounded characters should not set the bubble scale.
+    boxes = np.asarray(bubbles, dtype=float)
+    sizes = np.log(boxes[:, 2:]).mean(axis=1)
+    bins = np.rint(sizes * 6).astype(int)
+    mode = np.bincount(bins).argmax()
+    typical = np.median(boxes[abs(bins-mode) <= 1, 2:], axis=0)
+    keep = np.all((boxes[:, 2:] > .69*typical) & (boxes[:, 2:] < 1.4*typical), axis=1)
+    return boxes[keep]
+
+
+def _bubble_runs(boxes, tilt):
+    """Link neighbours along the local row direction, leaving column gutters open."""
+    # Search only the next few diameters, not all pairs on a large sheet.
+    bw = np.median(boxes[:, 2])
+    order = np.argsort(boxes[:, 0])
+    xs = boxes[order, 0]
+    pairs = []
+    for k, i in enumerate(order):
+        stop = np.searchsorted(xs, xs[k] + 6*bw)
+        candidates = order[k+1:stop]
+        if not len(candidates):
+            continue
+        dx, dy = (boxes[candidates, :2] - boxes[i, :2]).T
+        # In tall grids, several other rows can lie within the same
+        # horizontal search cone. Prefer the neighbour closest to the axis.
+        residual = abs(dy - tilt*dx)
+        valid = (dx > .85*bw) & (residual < .2*dx)
+        if not valid.any():
+            continue
+        index = np.argmin(np.where(valid, dx + 3*residual, np.inf))
+        pairs.append((i, candidates[index], dx[index], dy[index]/dx[index]))
+    if not pairs:
+        return [], None, None
+    pitch = np.median([d for _, _, d, _ in pairs])
+    slope = np.median([s for _, _, d, s in pairs if d < 1.45*pitch])
+    # Rotate into sheet coordinates for grouping only. Later, take samples
+    # from the original image so rotation does not blur the marks twice.
+    axes = np.array([[1., -slope], [slope, 1.]]) / np.hypot(1, slope)
+    xy = boxes[:, :2] @ axes
+    links = {}
+    targets = set()
+    for i, j, dx, angle in pairs:
+        if .70*pitch < dx < 1.40*pitch and abs(angle-slope) < .14:
+            if j in targets:
+                return [], None, None
+            links[i] = j
+            targets.add(j)
+    runs = []
+    for start in links.keys() - targets:
+        row = [start]
+        while row[-1] in links:
+            row.append(links[row[-1]])
+        runs.append(row)
+    return runs, xy, axes
+
+
+def _bubble_columns(runs, xy, boxes):
+    """Group overlapping rows into vertical runs, including short and centred rows."""
+    bh = np.median(boxes[:, 3])
+    columns = []
+    for row in sorted(runs, key=lambda r: xy[r, 1].mean()):
+        left, right = xy[row[0], 0], xy[row[-1], 0]
+        y = xy[row, 1].mean()
+        for column in reversed(columns):
+            prev = column[-1]
+            overlap = min(right, xy[prev[-1], 0]) - max(left, xy[prev[0], 0])
+            if overlap > 0 and .78*bh < y - xy[prev, 1].mean() < 6*bh:
+                column.append(row)
+                break
+        else:
+            columns.append([row])
+    return [c for c in columns if len(c) >= 3]
+
+
+def _borderless_grids(gray, candidates):
+    """Infer regular panels from repeated bubble runs when no frame was readable."""
+    mask = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+                                 cv2.THRESH_BINARY_INV, 41, 9)
+    boxes = _loose_bubbles(mask)
+    if not 6 <= len(boxes) <= 3000:
+        return []
+    tilt = 0.
+    if candidates and candidates[0][0] > .35 * gray.size:
+        # A paper edge may be visible even without any printed grid.
+        tl, tr, bl, br = candidates[0][1]
+        dx, dy = (tr - tl) + (br - bl)
+        if dx > 0 and abs(dy) < .35*dx:
+            tilt = dy / dx
+    runs, xy, axes = _bubble_runs(boxes, tilt)
+    if not runs:
+        return []
+    columns = _bubble_columns(runs, xy, boxes)
+    grids = []
+    for column in columns:
+        y = np.array([xy[row, 1].mean() for row in column])
+        dy = np.diff(y)
+        if np.any(abs(dy / np.median(dy) - 1) > .32):
+            return []
+        pitch = np.median([gap for row in column for gap in np.diff(xy[row, 0])])
+        # At least one alignment convention must hold for the entire column.
+        # Fit a small amount of drift to allow perspective, but reject a
+        # missing first bubble that would silently shift answer labels.
+        left = np.array([xy[row[0], 0] for row in column])
+        middle = np.array([xy[row, 0].mean() for row in column])
+        for centred, x in ((False, left), (True, middle)):
+            slope, intercept = np.polyfit(y, x, 1)
+            if abs(slope) < .22 and max(abs(x - (slope*y + intercept))) < .28*pitch:
+                break
+        else:
+            return []
+        indices = [i for row in column for i in row]
+        bw, bh = np.median(boxes[indices, 2:], axis=0)
+        # A missed outer contour can turn a double mark into a single
+        # mark. Check the space a longer row would occupy before accepting
+        # a short row. Never manufacture an answer from this evidence.
+        longest = max(map(len, column))
+        for row in column:
+            if len(row) == longest:
+                continue
+            step = (xy[row[-1]] - xy[row[0]]) / (len(row) - 1)
+            for edge, direction in ((row[-1], 1), (row[0], -1)):
+                if direction < 0 and not centred:
+                    continue  # Question numbers can sit to the left.
+                if centred and longest - len(row) < 2:
+                    continue
+                cx, cy = np.rint((xy[edge] + step * direction) @ axes.T).astype(int)
+                rx, ry = int(.50*bw), int(.50*bh)
+                patch = mask[max(0, cy-ry):cy+ry+1, max(0, cx-rx):cx+rx+1]
+                if patch.size and np.count_nonzero(patch) > .15*patch.size:
+                    return []
+        # Do not mistake a broken row for two valid but shorter segments.
+        for row in column:
+            start, end = xy[row[0]], xy[row[-1]]
+            for edge, direction in ((start, -1), (end, 1)):
+                distance = (xy[:, 0] - edge[0]) * direction
+                nearby = (distance > .5*pitch) & (distance < 2.25*pitch)
+                nearby &= abs(xy[:, 1] - edge[1]) < .45*bh
+                if np.any(nearby) and not any(column is not other and
+                        any(nearby[r[0]] or nearby[r[-1]] for r in other) for other in columns):
+                    return []
+        margin = np.array([bw, bh]) * .68
+        lo, hi = xy[indices].min(axis=0)-margin, xy[indices].max(axis=0)+margin
+        width, height = np.ceil(hi-lo).astype(int)
+        quad = np.float32((lo + [[0, 0], [width, 0], [0, height], [width, height]]) @ axes.T)
+        if np.any(quad < 0) or np.any(quad >= gray.shape[::-1]):
+            return []
+        rows = [[tuple(map(int, (*np.rint(xy[i]-lo), *boxes[i, 2:]))) for i in row]
+                for row in column]
+        grids.append(_Grid(width*height, quad, int(width), int(height), rows))
+    return _order_grids(grids)
+
+
+def _borderless_page(gray, candidates):
+    # Rectify a visible sheet of paper before inferring unframed columns.
+    # Keep the inverse transform for annotations and review on the photo.
+    if candidates and candidates[0][0] > .35 * gray.size:
+        corners = candidates[0][1]
+        tl, tr, bl, br = corners
+        width = int((np.linalg.norm(tr-tl) + np.linalg.norm(br-bl))/2)
+        height = int((np.linalg.norm(bl-tl) + np.linalg.norm(br-tr))/2)
+        page = _warp(gray, corners, width, height)
+        panels = _borderless_grids(page, [])
+        if panels:
+            source = np.float32([[0, 0], [width, 0], [0, height], [width, height]])
+            inverse = cv2.getPerspectiveTransform(source, corners)
+            for panel in panels:
+                panel.quad = cv2.perspectiveTransform(panel.quad[None], inverse)[0]
+                panel.area = cv2.contourArea(panel.quad[[0, 1, 3, 2]])
+            return panels
+    return _borderless_grids(gray, candidates)
+
+
 def _locate_grids(gray):
     alternatives = {}
     candidates = _quad_candidates(gray, .006, .97, refine=True, alternates=alternatives)
@@ -528,6 +724,8 @@ def _locate_grids(gray):
     # Check for damaged sibling panels at their original size before joining.
     if len(grids) > 1 and not _missing_panel(candidates, grids):
         grids = _join_divided_columns(gray, grids)
+    if not grids:
+        grids = _borderless_page(gray, candidates)
     return candidates, grids
 
 
@@ -766,8 +964,8 @@ def grade_image(img_bgr: np.ndarray, cfg: OMRConfig, *,
         stages["4 Canny edges"] = cv2.cvtColor(cv2.Canny(blur, 10, 50), cv2.COLOR_GRAY2BGR)
 
     cands, grids = _locate_grids(gray)
-    if not cands:
-        return _fail("No answer grid was found. Make sure the whole sheet is in the photo, flat and well lit.", stages)
+    if not cands and not grids:
+        return _fail("No answer grid was found. Include the full page. Borderless columns need at least three regularly spaced rows.", stages)
     if _missing_panel(cands, grids):
         return _fail("Some boxes resemble answer grids but could not be verified. "
                      "Check that every answer column is visible. If the form has extra fields, "
@@ -940,7 +1138,7 @@ def grade_image(img_bgr: np.ndarray, cfg: OMRConfig, *,
         inner[12:-12, 12:-12] = 255  # keep the printed box border visible
         card_mask = cv2.warpPerspective(inner, m2, (img.shape[1], img.shape[0])) > 0
         annotated[card_mask] = card_back[card_mask]
-    else:  # no grade box on the sheet: print the score in the top-left corner
+    elif min(g.quad[:, 1].min() for g in grids) > 90:  # Never cover answers on a tight crop.
         cv2.rectangle(annotated, (10, 10), (330, 90), (255, 255, 255), cv2.FILLED)
         cv2.putText(annotated, label[0] + "  " + label[1], (18, 58), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (200, 0, 0), 2, cv2.LINE_AA)
     if include_stages:

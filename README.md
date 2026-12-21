@@ -5,7 +5,7 @@ Python app uses OpenCV for bubble detection and Streamlit for the interface.
 
 ## Android app
 
-[Download the Android 0.21.0 APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v0.21.0/OMR-Grader-0.21.0-debug.apk) · [Release notes and checksum](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v0.21.0)
+[Download the Android 0.22.0 APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v0.22.0/OMR-Grader-0.22.0-debug.apk) · [Release notes and checksum](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v0.22.0)
 
 This debug pre-release runs offline on Android 8.0 or later with an up-to-date Android System WebView. Back up saved exams before updating. See the [setup guide and practice exam](android/README.md#first-offline-check) to try grading and recovery.
 
@@ -53,10 +53,10 @@ These instructions describe the local code.
   The supplied key gives 3/5, 60%, grade B2.
 - For a full class, unzip [the 100-question practice exam](examples/practice_exam.zip).
   Under **Auto-detect layout**, select **Read key from a marked sheet**, upload
-  `teacher.png` and check the result against `key.txt`. In **Batch grading**, select
+  `teacher.png` and check the result against `key.txt`. In **Batch**, select
   the three images from `students`. At one point per question with no penalty,
   expect 100, 80 and 60. Sheet B has a blank at Q1 and two marks at Q100.
-  You can also download this example in **How it works**.
+  Open **Guide** to download this example with or without answer grid borders.
 
 ## Set up an exam
 
@@ -71,15 +71,30 @@ answer. For a marked teacher sheet, fill exactly one bubble per question. Check
 all extracted answers. Replace any `?` entries before grading. The reference also
 checks the grid sizes and each row's option count against the student's sheet.
 
-Custom sheets print without a key. Download an A4 PDF or PNG under **Print a sheet**.
+Custom sheets print without a key. Download an A4 PDF or PNG under **Print**.
 Exams over 30 questions use two to four balanced columns. Print at actual size.
 For dense layouts, check that the bubbles can be marked individually and use a scan.
 The printable size limits are separate from automatic layout recognition.
 
+### Borderless sheets
+
+Choose **Auto-detect layout** or **Custom sheet**. The shared engine looks for
+repeated rows of bubbles when it cannot verify a printed frame. Each borderless
+column needs at least three evenly spaced rows. Keep option spacing consistent
+and leave a clear gap between columns (about twice the option spacing or more).
+Rows can have different lengths if they share a left edge or centre line.
+Use a marked reference to check the layout and verify the first and last
+questions of every column. A missing end bubble can resemble a shorter row.
+
+To print one, choose **Custom sheet**, open **Print** and select
+**Print without answer grid borders**. For the practice set, open **Guide**,
+select **Use borderless practice sheets** and download the ZIP.
+Android support starts with version 0.22.0.
+
 ### Photographing an answer sheet
 
 1. Keep the full page upright, flat and evenly lit with all four corners visible.
-2. Use separated rectangular borders around answer grids. Keep question numbers
+2. Use distinct answer columns with or without rectangular borders. Keep question numbers
    and labels outside. Each row needs at least two visible bubble outlines of
    similar size. Use regular spacing and consistent left or centre alignment.
 3. Read each grid top to bottom, moving across a band from left to right.
@@ -93,7 +108,7 @@ A rejection means the engine could not verify a layout or match it to the key.
 Retake the photo, check the key, or use a clearer scan. A partially hidden bubble
 can resemble a shorter row. Very faint marks, heavy shadows, torn borders, sideways
 photos and very dense layouts still require care. Unsupported formats include
-unbordered grids, arbitrary numbering, handwritten names and student ID recognition.
+arbitrary numbering, handwritten names and student ID recognition.
 The app does not join multiple pages into one student's exam. Confirm the detected
 question count on the reference, particularly for photos with cropped margins.
 

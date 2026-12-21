@@ -15,7 +15,7 @@ from benchmarks.evaluate import photograph
 from omr_grader.engine import OMRConfig, grade_image
 
 
-def create_form(seed):
+def create_form(seed, *, bordered=True):
     rng = random.Random(seed)
     columns = rng.randint(1, 4)
     centred = rng.choice([True, False])
@@ -38,7 +38,8 @@ def create_form(seed):
     for panel in range(columns):
         left = 94 + panel * span
         top = 152
-        cv2.rectangle(image, (left, top), (left + width, top + dy * rows), (40, 40, 40), border)
+        if bordered:
+            cv2.rectangle(image, (left, top), (left + width, top + dy * rows), (40, 40, 40), border)
         for c in range(choices):
             cv2.putText(image, chr(65 + c), (left + round((c + .5) * dx) - 6, top - 12),
                         font, .55, (50, 50, 50), 1, cv2.LINE_AA)
@@ -61,8 +62,8 @@ def create_form(seed):
     return image, counts, answers, key, columns, centred, line
 
 
-def evaluate_external(seed, level):
-    image, counts, answers, key, columns, centred, line = create_form(seed)
+def evaluate_external(seed, level, *, bordered=True):
+    image, counts, answers, key, columns, centred, line = create_form(seed, bordered=bordered)
     photo = image if level == "scan" else photograph(image, seed + 101, level)
     result = grade_image(photo, OMRConfig(auto_detect=True, answer_key=key))
     read = [q.selected for q in result.questions]
@@ -82,12 +83,13 @@ def main():
     parser.add_argument("--start", type=int, default=0)
     parser.add_argument("--cases", type=int, default=100)
     parser.add_argument("--level", choices=["normal", "difficult", "scan", "all"], default="all")
+    parser.add_argument("--borderless", action="store_true", help="Generate panels without printed frames")
     args = parser.parse_args()
     cv2.setNumThreads(1)
     with args.output.open("x", newline="") as handle:
         for i in range(args.cases):
             level = ("normal", "difficult", "scan")[i % 3] if args.level == "all" else args.level
-            row = evaluate_external(args.start + i, level)
+            row = evaluate_external(args.start + i, level, bordered=not args.borderless)
             if i == 0:
                 writer = csv.DictWriter(handle, fieldnames=row)
                 writer.writeheader()

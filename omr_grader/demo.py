@@ -7,16 +7,16 @@ from .engine import encode_png
 from .sheet import LETTERS, fill_sheet, make_sheet
 
 
-def classroom_example() -> bytes:
+def classroom_example(*, bordered=True) -> bytes:
     counts = [2] * 20 + [4] * 30 + [5] * 40 + [6] * 10
-    sheet = make_sheet(100, 6, "PRACTICE EXAM    /    100 QUESTIONS", option_counts=counts)
+    sheet = make_sheet(100, 6, "PRACTICE EXAM    /    100 QUESTIONS", option_counts=counts, bordered=bordered)
     rng = random.Random(310)
     key = [rng.randrange(n) for n in counts]
     instructions = """Mixed-option practice exam
 
 1. Choose Auto-detect layout. Enable Read key from a marked sheet.
 2. Upload teacher.png as the reference. Check the 100 answers against key.txt.
-3. In Batch grading, select the three PNG files inside students.
+3. In Batch, select the three PNG files inside students.
 4. With one mark per correct answer and no penalty, expect these results.
 
 A     100 correct                                                  100 / 100

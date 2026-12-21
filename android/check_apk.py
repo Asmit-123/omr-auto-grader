@@ -38,6 +38,12 @@ def run(package):
             "counts": counts, "answers": answers,
             "key": "".join(chr(65 + pick) for pick in key),
         }), encoding="utf8")
+        counts = [2 + i % 4 for i in range(60)]
+        blank = make_sheet(60, 5, option_counts=counts, bordered=False)
+        answers = [[count - 1] for count in counts]
+        assert cv2.imwrite(str(demo / "unframed-key.png"), fill_sheet(blank, 60, 5, answers))
+        answers[11], answers[36] = [], [0, 1]
+        assert cv2.imwrite(str(demo / "unframed-student.png"), fill_sheet(blank, 60, 5, answers))
         for n in [5, 30, 60, 150, 200]:
             counts = [i % 5 + 2 for i in range(n)]
             sheet = make_sheet(n, 6, option_counts=counts)

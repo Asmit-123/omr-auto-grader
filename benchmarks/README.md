@@ -62,3 +62,19 @@ For independent layouts, use `benchmarks.independent.evaluate_external(seed, lev
 These synthetic cases do not estimate accuracy on real classrooms, unrelated form
 designs, different printers or all camera hardware. Test each new form on real
 photos with manually checked answers. A review flag is separate from a rejection.
+
+## Borderless forms
+
+Use a fresh output path for each run. Each level uses the same 60 templates
+with independent generation from the app printer.
+
+```sh
+python -m benchmarks.independent unframed-scan.csv --borderless --start 800 --cases 60 --level scan
+python -m benchmarks.independent unframed-normal.csv --borderless --start 800 --cases 60 --level normal
+python -m benchmarks.independent unframed-difficult.csv --borderless --start 800 --cases 60 --level difficult
+```
+
+In the 0.22.0 engine validation run, the counts of exact reads were 60, 54
+and 48 respectively. The remaining 18 images were rejected. Exact requires
+matching every row length and every selected option, including blanks and
+multiple marks. These synthetic checks do not measure physical camera accuracy.

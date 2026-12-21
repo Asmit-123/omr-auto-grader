@@ -43,7 +43,7 @@ preset = st.sidebar.radio(
 auto = preset == "Auto-detect layout"
 if auto:
     questions, choices, default_key = None, None, ""
-    st.sidebar.caption("Use bordered grids. Continuous columns are read top to bottom, then left to right. Rows can have different option counts. Leave the key empty to inspect the layout.")
+    st.sidebar.caption("Use bordered or borderless grids. Allow at least three rows per borderless column. Read down each column, then move right. Rows can have different option counts. Leave the key empty to inspect the layout.")
 elif preset.startswith("Sample"):
     questions, choices, default_key = 5, 5, "B, E, A, D, C"
     st.sidebar.caption("5 questions · 5 choices (A–E)")
@@ -382,7 +382,12 @@ with tab_print:
         st.write(f"A blank sheet with **{questions} questions and up to {choices} choices**, laid out for this grader. "
                  "Print at 100% on A4, have students fill the bubbles fully, then photograph or scan the sheet.")
         title = st.text_input("Sheet title", "MULTIPLE CHOICE")
-        sheet = make_sheet(questions, choices, title=title, option_counts=layout.get("expected_counts"))
+        borderless = questions >= 3 and st.checkbox(
+            "Print without answer grid borders", key="print_borderless",
+            help="Keep the page margins when printing. Scans and photos work with either style.",
+        )
+        sheet = make_sheet(questions, choices, title=title, option_counts=layout.get("expected_counts"),
+                           bordered=not borderless)
         st.image(cv2.cvtColor(sheet, cv2.COLOR_BGR2RGB), width=420)
         p1, p2 = st.columns(2)
         p1.download_button("⬇ Printable PDF", sheet_to_pdf_bytes(sheet), "omr_sheet.pdf", "application/pdf")
@@ -392,13 +397,15 @@ with tab_print:
 with tab_how:
     st.subheader("Try a 100-question exam")
     st.write("Download and unzip a teacher key, a blank template, and three practice sheets with mixed options.")
-    st.download_button("Download practice exam", classroom_example, "practice_exam.zip", "application/zip")
+    unframed_demo = st.checkbox("Use borderless practice sheets", key="demo_borderless")
+    st.download_button("Download practice exam", lambda: classroom_example(bordered=not unframed_demo),
+                       "borderless_practice.zip" if unframed_demo else "practice_exam.zip", "application/zip")
     st.markdown(
         """
 **How grading works**
 
 1. **Preprocess** the image to identify edges and correct perspective.
-2. **Find grids** using printed borders. Auto-detect reads each grid from top to bottom,
+2. **Find grids** using printed borders or repeated rows of evenly spaced bubbles. Read each grid from top to bottom,
    then moves right. Stacked bands are processed in page order.
 3. **Flatten**: a four-point perspective transform gives a top-down view, even for tilted photos.
 4. **Even out the lighting**: the paper brightness is divided out so shadows and gradients disappear.
@@ -411,7 +418,8 @@ with tab_how:
     st.markdown(
         """
 **For best results**: keep the whole sheet in frame, flat, with even light and no heavy shadow across the grid.
-Fill bubbles fully. A bubble with two marks is flagged and scored as wrong (minus the negative mark, if enabled).
+For borderless sheets, use at least three rows per column with similar bubble sizes and clear gaps between columns.
+Fill bubbles fully. A question with two marks is flagged and scored as wrong (minus the negative mark, if enabled).
         """
     )
 

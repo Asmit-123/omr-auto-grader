@@ -1,9 +1,16 @@
-# OMR Grader for Android 0.21.0
+# OMR Grader for Android 0.22.0
 
-Install `OMR-Grader-0.21.0-debug.apk` on Android 8 or later with a current
+Install `OMR-Grader-0.22.0-debug.apk` on Android 8 or later with a current
 Android System WebView supporting WebAssembly. This debug build upgrades the
 earlier camera app when both use the same signing key. The APK requests only
 camera access. No server, account or first-run download is needed.
+
+## Borderless exams
+
+The same scan and image buttons accept unframed bubbles. Use at least three
+regular rows in each column and a clear gap between columns. Check the
+detected row counts and the first and last choices in each column before
+grading a class. If the layout is uncertain, rescan in even light.
 
 ## Navigating an exam
 
@@ -43,7 +50,7 @@ Grade returns to the open report until you choose **Next student**.
 2. Set marks per correct answer and the wrong-answer penalty before grading.
 3. Enter the optional student name and roll number. Choose **Scan sheet** or open a local student image. For a photo, place one
    upright sheet on a dark surface in even light. Hold the phone parallel to
-   the page and keep all borders in frame. Check the first and last rows.
+   the page and keep all page edges in frame. Check the first and last rows.
 4. Tap **Grade on device**. Compare the annotated sheet with the paper. Review
    flagged rows, correct any misreads and check the updated score.
 5. Wait for **Saved on this device**. Choose **Next student** to continue.
@@ -259,7 +266,7 @@ For an offline package check, run this from the source root with Android
 SDK Build Tools on PATH or pass `--aapt2` followed by its executable path.
 
 ```text
-python -m android.verify_release dist/OMR-Grader-0.21.0-debug.apk
+python -m android.verify_release dist/OMR-Grader-0.22.0-debug.apk
 ```
 
 The verifier checks all packaged assets byte for byte against the local
@@ -271,7 +278,7 @@ establish the origin of compiled Java code or verify runtime behaviour.
 
 From the repository root with project Python dependencies, Node, Playwright
 and Chrome installed, run
-`python -m android.check_apk dist/OMR-Grader-0.21.0-debug.apk`.
+`python -m android.check_apk dist/OMR-Grader-0.22.0-debug.apk`.
 This checks the packaged assets and wheel hashes and exercises the extracted
 assets in offline desktop Chromium with a simulated camera and export bridge.
 It closes and relaunches Chrome on the same test profile to verify recovery,

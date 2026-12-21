@@ -105,3 +105,17 @@ def test_print_custom_without_key():
     at.sidebar.text_area[0].set_value("3, 2").run()
     assert not at.exception and at.sidebar.error
     assert len(at.get("download_button")) == 1
+
+
+def test_borderless_print_and_upload():
+    from omr_grader.engine import encode_png
+    from omr_grader.sheet import fill_sheet, make_sheet
+
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    at.sidebar.radio[0].set_value("Custom sheet").run()
+    at.checkbox(key="print_borderless").check().run()
+    at.sidebar.text_area[0].set_value("ABCD" * 5).run()
+    image = fill_sheet(make_sheet(20, 4, bordered=False), 20, 4, [[i % 4] for i in range(20)])
+    at.get("file_uploader")[0].upload("borderless.png", encode_png(image), "image/png").run()
+    assert not at.exception and not at.error
+    assert at.metric[0].value == "20 / 20"

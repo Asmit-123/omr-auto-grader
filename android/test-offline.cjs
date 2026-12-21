@@ -482,6 +482,15 @@ await click("grade");await finish();
 assert.deepEqual(await page.evaluate(()=>result?.rows.map(q=>q.count)),panels.counts);
 assert.deepEqual(await page.evaluate(()=>result?.rows.map(q=>q.selected)),panels.answers);
 console.log("Independent four-panel photo matched every option count and answer");
+await click("clear");await finish();
+await file("openKey",demo+"/unframed-key.png");
+await file("openStudent",demo+"/unframed-student.png");
+await click("grade");await checkScore("58 / 60");
+assert.deepEqual(await page.evaluate(()=>result.grids),[30,30]);
+assert.deepEqual(await page.evaluate(()=>result.rows.map(q=>q.count)),Array.from({length:60},(_,i)=>2+i%4));
+assert.deepEqual(await page.evaluate(()=>result.rows[11].detected),[]);
+assert.deepEqual(await page.evaluate(()=>result.rows[36].detected),[0,1]);
+console.log("Borderless teacher and student sheets matched with mixed choices");
 for(const q of [5,30,60,150,200]){
  await click("clear");await finish();
  await file("openKey",demo+"/exam"+q+".png");

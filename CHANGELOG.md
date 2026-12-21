@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.23.0.dev0 and Android 0.22.0
+
+- Detect borderless answer columns in scans, photos and marked teacher keys.
+- Add borderless A4 printing, a practice set and reproducible independent layout tests.
+
 ## Android 0.21.0
 
 - Read continuous answer columns across horizontal rules after verifying the combined row spacing and option counts. Filter sparse label fragments and off-centre single-row form fields.
