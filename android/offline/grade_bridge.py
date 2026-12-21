@@ -27,11 +27,29 @@ def run_job(payload):
                     expected_counts=layout.get("counts"), expected_grids=layout.get("grids"),
                     marks_correct=correct, marks_wrong=penalty, ink_level=int(data["ink"]))
     reviews = {int(n): picks for n, picks in data["reviews"].items()}
-    result = grade_image(image, cfg, reviews=reviews, include_stages=False)
+    region = data.get("region")
+    height, width = image.shape[:2]
+    x, y, right, bottom = 0, 0, width, height
+    if region is not None:
+        if not (isinstance(region, list) and len(region) == 4 and all(type(i) is int for i in region)):
+            raise ValueError("Invalid answer area.")
+        x, y, right, bottom = region
+        if not (0 <= x < right <= width and 0 <= y < bottom <= height
+                and min(right-x, bottom-y) >= 64):
+            raise ValueError("Select a larger answer area.")
+    result = grade_image(image[y:bottom, x:right], cfg, reviews=reviews, include_stages=False)
     if not result.ok:
-        raise ValueError(result.error)
-    cv2.cvtColor(result.annotated, cv2.COLOR_BGR2RGBA).tofile("/tmp/feedback.rgba")
-    return dict(score=result.marks, total=result.total_marks, percent=result.percentage,
+        return dict(error=result.error, keyLength=len(answers), grids=result.grid_sizes,
+                    markers=[[[x+cx, y+cy] for cx, cy in row] for row in result.detected_centres])
+    if region is not None:
+        # Keep stored photos, review outlines and duplicate checks in full-page coordinates.
+        for q in result.questions:
+            if q.photo_outline:
+                q.photo_outline = [[(x+u*(right-x))/width, (y+v*(bottom-y))/height]
+                                   for u, v in q.photo_outline]
+        image[y:bottom, x:right] = result.annotated
+    cv2.cvtColor(image if region else result.annotated, cv2.COLOR_BGR2RGBA).tofile("/tmp/feedback.rgba")
+    return dict(region=region, score=result.marks, total=result.total_marks, percent=result.percentage,
                 grade=result.grade, correct=result.correct, wrong=result.wrong,
                 blank=result.skipped, multiple=result.multiple, grids=result.grid_sizes,
                 rows=[dict(number=q.number, count=len(q.fills), detected=q.detected,

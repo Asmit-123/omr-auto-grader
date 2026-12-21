@@ -131,3 +131,52 @@ def test_recovery_requires_agreement(monkeypatch, conflict):
     attempts = iter([second, [], [], [], []])
     monkeypatch.setattr(engine, "_borderless_grids", lambda *args: next(attempts))
     assert not engine._recover_panels(page, first)
+
+
+def pen_sheet(missing=False):
+    image = np.full((470, 850, 3), 225, np.uint8)
+    pen = (94, 36, 42)
+    for n in range(10):
+        i = n % 5
+        for j in range(4):
+            if missing and (n, j) == (2, 3):
+                continue
+            x = 120 + 360*(n//5) + 3*i + (0, 36, 89, 132)[j]
+            y = (89, 134, 208, 262, 319)[i] - i*j
+            axes = (10 + (n+j)%3, 9 + (2*n+j)%3)
+            cv2.ellipse(image, (x, y), axes, 12, 0, 360, pen, 2)
+            if j != 1:
+                continue
+            if n == 5:
+                for sign in (-1, 1):
+                    cv2.line(image, (x-10, y-sign*16), (x+10, y+sign*16), pen, 2)
+            elif n == 6:
+                cv2.ellipse(image, (x, y), axes, 0, 0, 180, pen, -1)
+            elif n == 8:
+                cv2.circle(image, (x, y), 3, pen, -1)
+            elif n != 3:
+                cv2.ellipse(image, (x, y), axes, 12, 0, 360, pen, -1)
+    return image
+
+
+def test_uneven_pen_loops_and_uncertain_marks():
+    image = pen_sheet()
+    key = read_marked_key(image)
+    assert key.grid_sizes == [5, 5]
+    assert key.counts == [4]*10
+    assert key.answers == [1, 1, 1, None, 1, None, None, 1, None, 1]
+    result = grade_image(image, OMRConfig(auto_detect=True, answer_key=[1]*10))
+    assert result.ok
+    assert [q.number for q in result.questions if q.review_reason] == [4, 6, 7, 9]
+    assert result.questions[3].detected == []
+
+
+def test_incomplete_pen_row_and_wrong_key_are_not_graded():
+    cfg = OMRConfig(auto_detect=True, answer_key=[1]*10)
+    assert not grade_image(pen_sheet(missing=True), cfg).ok
+    cfg.answer_key.pop()
+    result = grade_image(pen_sheet(), cfg, include_stages=False)
+    assert not result.ok
+    assert result.grid_sizes == [5, 5]
+    assert list(map(len, result.detected_centres)) == [4]*10
+    assert np.allclose(result.detected_centres[5][0], [480, 89], atol=2)

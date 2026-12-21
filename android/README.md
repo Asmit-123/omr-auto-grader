@@ -1,9 +1,22 @@
-# OMR Grader for Android 0.23.0
+# OMR Grader for Android 0.24.0
 
-Install `OMR-Grader-0.23.0-debug.apk` on Android 8 or later with a current
+Install `OMR-Grader-0.24.0-debug.apk` on Android 8 or later with a current
 Android System WebView supporting WebAssembly. This debug build upgrades the
 earlier camera app when both use the same signing key. The APK requests only
 camera access. No server, account or first-run download is needed.
+
+## Hand-drawn sheets
+
+Keep the photo upright. Draw closed loops in columns separated by clear gaps.
+The extra detection pass needs at least four rows per column and three to ten
+options per row, with a consistent option count within each column. Leave at
+least half the bubbles in each row empty. Review the marked choices before
+using a score, especially crosses, dots, partial fills and erasures.
+
+If a student sheet fails, tap opposite corners of the answer area and retry.
+Include every question and leave space around the outer bubbles. The app keeps
+the original photo. If the preview numbers the rows, compare them with the
+answer key before changing the selected area.
 
 ## Borderless exams
 
@@ -266,7 +279,7 @@ For an offline package check, run this from the source root with Android
 SDK Build Tools on PATH or pass `--aapt2` followed by its executable path.
 
 ```text
-python -m android.verify_release dist/OMR-Grader-0.23.0-debug.apk
+python -m android.verify_release dist/OMR-Grader-0.24.0-debug.apk
 ```
 
 The verifier checks all packaged assets byte for byte against the local
@@ -278,7 +291,7 @@ establish the origin of compiled Java code or verify runtime behaviour.
 
 From the repository root with project Python dependencies, Node, Playwright
 and Chrome installed, run
-`python -m android.check_apk dist/OMR-Grader-0.23.0-debug.apk`.
+`python -m android.check_apk dist/OMR-Grader-0.24.0-debug.apk`.
 This checks the packaged assets and wheel hashes and exercises the extracted
 assets in offline desktop Chromium with a simulated camera and export bridge.
 It closes and relaunches Chrome on the same test profile to verify recovery,

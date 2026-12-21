@@ -1,5 +1,11 @@
 # Changelog
 
+## Android 0.24.0
+
+- Add a shared detection pass for uneven hand-drawn loops when ordinary grid detection finds no candidates. Require matching positions at two contrast settings.
+- Flag uncertain pen marks for review and leave ambiguous reference answers unresolved.
+- Show detected rows on Android when a student layout disagrees with the key. Allow an answer area retry while retaining the original photo.
+
 ## Android 0.23.0
 
 - Recover borderless layouts from visible page edges and repeated bubble detections. Reject conflicting layouts and clipped answer bubbles during recovery.

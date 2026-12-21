@@ -82,6 +82,16 @@
 <div id="queued" hidden>
 <img id="thumb" alt="Selected student sheet">
 <button id="grade">Grade on device</button>
+<div id="diagnosis" hidden>
+<h3>Check the sheet</h3>
+<p id="readIssue" role="alert"></p>
+<p id="gridSummary"></p>
+<button id="checkKey" class="secondary">Check answer key</button>
+<p>To exclude headers or examples, tap two opposite corners around <b>all</b> answer rows. Leave space around the bubbles. Never omit questions to match a shorter key.</p>
+<canvas id="areaPreview" aria-label="Sheet preview. Tap opposite corners of the answer area."></canvas>
+<p id="selectionStatus" role="status"></p>
+<div class="buttons"><button id="resetArea" class="secondary">Reset area</button><button id="retryArea" disabled>Grade area</button></div>
+</div>
 <button id="saveRaw" class="minor">Save original JPEG</button>
 </div>
 </section>

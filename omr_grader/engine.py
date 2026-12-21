@@ -131,6 +131,7 @@ class GradeResult:
     grade_box_found: bool = False
     option_counts: list[int] = field(default_factory=list)
     grid_sizes: list[int] = field(default_factory=list)
+    detected_centres: list[list[list[float]]] = field(default_factory=list)
 
 
 # ----------------------------------------------------------------------------
@@ -417,6 +418,8 @@ class _Grid:
     rows: list
     # Position in the combined rectified preview.
     offset: int = 0
+    freehand: bool = False
+    crossed_rows: tuple = ()
 
 
 def _order_grids(grids):
@@ -814,6 +817,91 @@ def _borderless_page(gray, candidates):
     return panels
 
 
+def _freehand_pass(gray, contrast):
+    """Recover closed pen loops with uneven spacing, without inferring missing cells."""
+    mask = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+                                 cv2.THRESH_BINARY_INV, 41, contrast)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+    contours, tree = cv2.findContours(mask, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
+    boxes = []
+    for i, contour in enumerate(contours):
+        x, y, w, h = cv2.boundingRect(contour)
+        if tree[0, i, 3] >= 0 or min(w, h) < 12 or not .6 <= w/h <= 1.55:
+            continue
+        area = cv2.contourArea(contour)
+        # A cross can protrude beyond a loop. Keep it for review only if
+        # it occupies a verified position in an otherwise complete column.
+        child = tree[0, i, 2]
+        sibling = tree[0, child, 0] if child >= 0 else -1
+        crossed = sibling >= 0 and tree[0, sibling, 0] >= 0 and area >= .45*w*h
+        if not crossed and (area < .54*w*h or area < .86*cv2.contourArea(cv2.convexHull(contour))):
+            continue
+        hollow = child >= 0 and cv2.contourArea(contours[child]) > .18*w*h
+        boxes.append((x+w//2, y+h//2, w, h, hollow, crossed))
+    if len(boxes) < 12:
+        return []
+    size = float(np.median([(w+h)/2 for _, _, w, h, _, _ in boxes]))
+    columns = []
+    for box in sorted(boxes):
+        if not columns or box[0] - columns[-1][-1][0] > 3.3*size:
+            columns.append([])
+        columns[-1].append(box)
+
+    grids = []
+    for column in columns:
+        rows = []
+        for box in sorted(column, key=lambda b: b[1]):
+            if not rows or box[1] - rows[-1][0][1] > .9*size:
+                rows.append([])
+            rows[-1].append(box)
+        if len(rows) < 4 or not 3 <= len(rows[0]) <= 10:
+            return []
+        for row in rows:
+            row.sort()
+            if len(row) != len(rows[0]) or sum(b[4] for b in row) < len(row)/2:
+                return []
+        cells = np.array(rows)
+        xs, ys = cells[:, :, 0], cells[:, :, 1]
+        gaps = np.diff(xs, axis=1)
+        pitch = np.diff(ys.mean(axis=1))
+        if (cells[:, :, 2:4].min() < .62*size or cells[:, :, 2:4].max() > 1.7*size
+                or gaps.min() < size or gaps.max() > 2.9*size
+                or np.ptp(xs, axis=0).max() > 1.35*size
+                or pitch.min() < 1.35*size or pitch.max() > min(4*size, 1.9*pitch.min())):
+            return []
+        pad = int(size)
+        left, top = int(xs.min())-pad, int(ys.min())-pad
+        right, bottom = int(xs.max())+pad, int(ys.max())+pad
+        if min(left, top) < 0 or right > gray.shape[1] or bottom > gray.shape[0]:
+            return []
+        quad = np.float32([[left, top], [right, top], [left, bottom], [right, bottom]])
+        local = [[(x-left, y-top, w, h) for x, y, w, h, _, _ in row] for row in rows]
+        width, height = right-left, bottom-top
+        crossed_rows = tuple(i for i, row in enumerate(rows) if any(b[5] for b in row))
+        grids.append(_Grid(width*height, quad, width, height, local, freehand=True,
+                           crossed_rows=crossed_rows))
+    return grids
+
+
+def _freehand_grids(gray):
+    grids = _freehand_pass(gray, 9)
+    if not grids:
+        return []
+    check = _freehand_pass(gray, 13)
+    if len(grids) != len(check):
+        return []
+    for a, b in zip(grids, check):
+        if list(map(len, a.rows)) != list(map(len, b.rows)):
+            return []
+        a.crossed_rows = tuple(sorted(set(a.crossed_rows + b.crossed_rows)))
+
+        def centres(grid):
+            return np.array(grid.rows)[:, :, :2] + grid.quad[0]
+        if np.max(np.abs(centres(a) - centres(b))) > 2:
+            return []
+    return grids
+
+
 def _locate_grids(gray):
     alternatives = {}
     candidates = _quad_candidates(gray, .006, .97, refine=True, alternates=alternatives)
@@ -823,10 +911,12 @@ def _locate_grids(gray):
         grids = _join_divided_columns(gray, grids)
     if not grids:
         grids = _borderless_page(gray, candidates)
+    if not grids and not candidates:
+        grids = _freehand_grids(gray)
     return candidates, grids
 
 
-def _auto_fills(gray, rows, cfg):
+def _auto_fills(gray, rows, cfg, freehand=False):
     """Measure each real bubble at its own centre. Zero padding is never graded."""
     size = int(np.median([max(w, h) for row in rows for _, _, w, h in row]))
     norm = cv2.GaussianBlur(normalise_lighting(gray, size, size), (3, 3), 0)
@@ -846,7 +936,8 @@ def _auto_fills(gray, rows, cfg):
             # Light shading or an erasure should prompt inspection even when
             # a different, dark option was selected in the same row.
             intensity = float(norm[patch].mean())
-            if 110 <= intensity < 202:
+            if 110 <= intensity < 202 or (freehand and (
+                    .08 <= fills[r, c] < .88 or h > 1.3*w)):
                 faint.add(r)
     return fills, centres, faint
 
@@ -1027,8 +1118,8 @@ def read_marked_key(image: np.ndarray) -> KeyReading:
     faint = set()
     for grid in grids:
         tile = _warp(gray, grid.quad, grid.width, grid.height)
-        values, _, light = _auto_fills(tile, grid.rows, cfg)
-        faint.update(start + i for i in light)
+        values, _, light = _auto_fills(tile, grid.rows, cfg, grid.freehand)
+        faint.update(start + i for i in light.union(grid.crossed_rows))
         fills[start:start+len(grid.rows), :values.shape[1]] = values
         start += len(grid.rows)
     threshold = mark_threshold(fills, cfg)
@@ -1116,14 +1207,19 @@ def grade_image(img_bgr: np.ndarray, cfg: OMRConfig, *,
                 break
     if error:
         # Show exactly what the detector counted even before a key is available.
-        for grid in (grids if include_stages else []):
+        detected_centres = []
+        for grid in grids:
             src = np.float32([[0, 0], [grid.width, 0], [0, grid.height], [grid.width, grid.height]])
             transform = cv2.getPerspectiveTransform(src, grid.quad)
             for row in grid.rows:
                 points = np.float32([[b[0], b[1]] for b in row]).reshape(1, -1, 2)
-                for x, y in cv2.perspectiveTransform(points, transform)[0]:
-                    cv2.circle(contour_view, (round(x), round(y)), 3, (0, 150, 255), -1)
-        return GradeResult(ok=False, error=error, stages=stages, option_counts=counts, grid_sizes=sizes)
+                projected = cv2.perspectiveTransform(points, transform)[0]
+                detected_centres.append(projected.tolist())
+                if include_stages:
+                    for x, y in projected:
+                        cv2.circle(contour_view, (round(x), round(y)), 3, (0, 150, 255), -1)
+        return GradeResult(ok=False, error=error, stages=stages, option_counts=counts,
+                           grid_sizes=sizes, detected_centres=detected_centres)
 
     # Place the rectified grids side by side for inspection. Keep each grid's own
     # inverse transform for mapping the feedback back to the camera image.
@@ -1139,8 +1235,8 @@ def grade_image(img_bgr: np.ndarray, cfg: OMRConfig, *,
         warped[:grid.height, offset:offset+grid.width] = tile
         tile_gray = cv2.cvtColor(tile, cv2.COLOR_BGR2GRAY)
         if detect:
-            values, locations, light = _auto_fills(tile_gray, grid.rows, cfg)
-            faint.update(start + i for i in light)
+            values, locations, light = _auto_fills(tile_gray, grid.rows, cfg, grid.freehand)
+            faint.update(start + i for i in light.union(grid.crossed_rows))
         else:
             locations = bubble_centres(tile_gray, cfg, cw, ch)
             values = read_fills(tile_gray, cfg, cw, ch, locations)

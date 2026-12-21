@@ -48,6 +48,10 @@ function startup() {
             if (data.error) {
                 if (mode === "teacher") returnToStudent();
                 rollbackEdits();
+                if(mode==="student" && !result && data.markers){
+                    showIssue(data);
+                    return;
+                }
                 message(data.error);
                 return;
             }
@@ -64,6 +68,8 @@ function startup() {
                 keyCount();
                 return;
             }
+            $("diagnosis").hidden=true;
+            $("areaPreview").width=0;
             finishQueue=!result;
             const id = result ? result.id : records.length + 1;
             result = {...data, id, saved:{...corrections}};
@@ -90,6 +96,10 @@ function keyCount() {
     $("keyHint").textContent=$("keyCount").textContent || "Add correct answers";
 }
 function invalidate() {
+    $("diagnosis").hidden=true;
+    $("areaPreview").width=0;
+    selection=anchor=null;
+    markers=[];
     current = result = feedback = photoId = null;
     resetQueueStatus();
     editedQuestion=reviewPosition=0;
@@ -211,7 +221,7 @@ async function choosePhoto(src,type) {
         if (src.startsWith("blob:")) URL.revokeObjectURL(src);
     }
 }
-function submit() {
+function submit(region=null) {
     if (!current || working) return;
     if (mode==="student" && !result && !checkStudent()) return;
     const key=$("key").value.trim();
@@ -230,7 +240,7 @@ function submit() {
     const pixels=current.getContext("2d").getImageData(0,0,width,height).data.buffer;
     busy(true);
     message(mode==="teacher"?"Reading the key…":"Grading on device…");
-    worker.postMessage({mode,width,height,pixels,key,layout,reviews:corrections,
+    worker.postMessage({mode,width,height,pixels,key,layout,reviews:corrections,region:result?.region ?? region,
         points:$("points").value,penalty:$("penalty").value,ink:$("ink").value},[pixels]);
 }
 function lockExam(locked) {
@@ -422,7 +432,7 @@ $("picker").onchange=()=>{
     choosePhoto(URL.createObjectURL(file),pickerMode);
 };
 $("cancel").onclick=closeCamera;
-$("grade").onclick=submit;
+$("grade").onclick=()=>submit();
 $("jump").onclick=()=>openQuestion($("jumpNumber").valueAsNumber);
 $("jumpNumber").onkeydown=e=>{if (e.key==="Enter") $("jump").click();};
 $("jumpFlag").onclick=()=>nextFlag(reviewPosition);
@@ -486,3 +496,73 @@ $("quickGrade").onclick=$("continueGrade").onclick=$("startGrading").onclick=()=
 $("quickKey").onclick=()=>navigate("Key");
 $("quickResults").onclick=()=>navigate("Results");
 navigate("Home");
+
+// Area selection is transient until grading succeeds. Keep the original
+// canvas unchanged for retries, export, duplicate checks and later reviews.
+let selection=null, anchor=null, markers=[];
+function drawArea(){
+    const canvas=$("areaPreview");
+    canvas.width=current.width;
+    canvas.height=current.height;
+    const ctx=canvas.getContext("2d");
+    ctx.drawImage(current,0,0);
+    const size=Math.max(9,canvas.width/32);
+    ctx.font="bold "+size+"px sans-serif";
+    ctx.lineWidth=Math.max(2,size/8);
+    ctx.strokeStyle="#5546d9";
+    ctx.fillStyle="#5546d9";
+    markers.forEach((row,i)=>{
+        for(const [x,y] of row){
+            ctx.beginPath();
+            ctx.arc(x,y,size/4,0,2*Math.PI);
+            ctx.stroke();
+        }
+        ctx.fillText(String(i+1),Math.max(0,row[0][0]-size*1.8),row[0][1]);
+    });
+    if(anchor) ctx.fillRect(anchor[0]-size/4,anchor[1]-size/4,size/2,size/2);
+    if(selection){
+        const [x,y,r,b]=selection;
+        ctx.fillStyle="#18204480";
+        ctx.beginPath();
+        ctx.rect(0,0,canvas.width,canvas.height);
+        ctx.rect(x,y,r-x,b-y);
+        ctx.fill("evenodd");
+        ctx.strokeRect(x,y,r-x,b-y);
+    }
+    $("retryArea").disabled=!selection;
+    $("selectionStatus").textContent=selection?"Check that every answer is inside the box.":anchor?
+        "Tap the opposite corner.":"Tap one corner of the answer area.";
+}
+function showIssue(data){
+    markers=data.markers;
+    anchor=selection=null;
+    $("readIssue").textContent=data.error;
+    $("gridSummary").textContent=markers.length?
+        "Rows per grid: "+data.grids.join(" + ")+". Check the numbered rows against the sheet and the key.":
+        "No score saved. Try a clear, upright photo. For a hand-drawn grid, include all bubbles and exclude unrelated drawings.";
+    $("diagnosis").hidden=false;
+    drawArea();
+    $("diagnosis").scrollIntoView({block:"start"});
+}
+$("areaPreview").onclick=event=>{
+    if(working || !current) return;
+    const rect=$("areaPreview").getBoundingClientRect();
+    const point=[Math.round((event.clientX-rect.left)*current.width/rect.width),
+                 Math.round((event.clientY-rect.top)*current.height/rect.height)];
+    if(anchor){
+        const [x,y]=anchor,[u,v]=point;
+        if(Math.min(Math.abs(x-u),Math.abs(y-v))<64){
+            $("selectionStatus").textContent="Select a larger area or reset the first corner.";
+            return;
+        }
+        selection=[Math.min(x,u),Math.min(y,v),Math.max(x,u),Math.max(y,v)];
+        anchor=null;
+    }else{
+        selection=null;
+        anchor=point;
+    }
+    drawArea();
+};
+$("checkKey").onclick=()=>navigate("Key");
+$("resetArea").onclick=()=>{anchor=selection=null;drawArea()};
+$("retryArea").onclick=()=>{if(selection) submit(selection)};
