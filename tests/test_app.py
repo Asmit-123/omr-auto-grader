@@ -89,6 +89,10 @@ def test_reference_key_upload_and_batch():
     at.button[0].click().run()
     assert not at.exception
     assert at.session_state.report.table["Marks"].tolist()[:2] == [4, 5]
+    at.segmented_control(key="batch_filter").set_value("Unreadable").run()
+    assert not at.exception
+    assert next(w for w in at.selectbox if w.label == "Inspect a sheet").options == ["bad.jpg"]
+    assert len(at.session_state.report.table) == 3
 
 
 def test_print_custom_without_key():

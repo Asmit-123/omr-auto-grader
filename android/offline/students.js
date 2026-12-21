@@ -26,13 +26,38 @@ function resetStudent() {
     $("name").value=$("roll").value=$("findStudent").value="";
     checkStudent();
 }
+let scoreBand=null;
+const bandIndex=score=>score<40?0:score<60?1:score<80?2:3;
+function drawBands(){
+    const totals=[0,0,0,0];
+    for(const row of records) totals[bandIndex(row[3])]++;
+    const peak=Math.max(1,...totals);
+    $("resetBand").hidden=scoreBand===null;
+    $("bands").replaceChildren(...["<40%","40-59%","60-79%","80%+"].map((label,i)=>{
+        const button=document.createElement("button");
+        const bar=document.createElement("span");
+        bar.style.height=(4+64*totals[i]/peak)+"px";
+        button.append(element("b",totals[i]),bar,label);
+        button.setAttribute("aria-label",totals[i]+" scored "+["below 40%","40% to below 60%","60% to below 80%","80% or higher"][i]);
+        button.setAttribute("aria-pressed",String(scoreBand===i));
+        button.onclick=()=>{
+            scoreBand=scoreBand===i?null:i;
+            showStudents();
+            $("bands").children[i].focus({preventScroll:true});
+        };
+        return button;
+    }));
+}
+document.getElementById("resetBand").onclick=()=>{scoreBand=null;showStudents()};
 function showStudents() {
+    drawBands();
     const query=normalizeName($("findStudent").value);
     const list=$("history");
     $("draftNotice").hidden=!draftSheets.size;
     $("draftNotice").textContent="Sheets with unconfirmed edits: "+Array.from(draftSheets).sort((a,b)=>a-b).join(", ")+". Open a result to resume.";
     list.replaceChildren();
     for (const row of records.slice().reverse()) {
+        if (scoreBand!==null && bandIndex(row[3])!==scoreBand) continue;
         if ($("pendingOnly").checked && !row[9] && !draftSheets.has(row[0])) continue;
         const label=studentLabel(row);
         if (query && !normalizeName(label).includes(query) &&
@@ -50,7 +75,13 @@ function showStudents() {
         const scores=records.map(row=>Number(row[3]));
         const mean=scores.reduce((sum,p)=>sum+p,0)/scores.length;
         $("meanScore").textContent=mean.toFixed(1)+"%";
-        $("stats").textContent="Average "+mean.toFixed(1)+"% | Highest "+Math.max(...scores)+"% | "+flagged+" sheets to review";
+        $("stats").replaceChildren(...[
+            ["Average",mean.toFixed(1)+"%"],["Highest",Math.max(...scores)+"%"],["To review",flagged]
+        ].map(([label,value])=>{
+            const cell=element("span",label+" ");
+            cell.append(element("b",value));
+            return cell;
+        }));
     }
 }
 function csvIdentity(row) {

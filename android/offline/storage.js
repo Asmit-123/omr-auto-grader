@@ -184,6 +184,7 @@ async function saveEdits() {
     showDraftStatus();
 }
 async function showExam(exam) {
+    scoreBand=null;
     active=exam.id;
     ++draftRevision;
     if (!examDrafts.has(active)) examDrafts.set(active,new Set());
@@ -201,7 +202,7 @@ async function showExam(exam) {
     $("exam").open=!records.length;
     refreshList();
     await resumeQueue();
-    window.scrollTo(0,0);
+    navigate(current ? "Grade" : "Home");
 }
 function showLayout() {
     $("layout").hidden=!layout;

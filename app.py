@@ -4,7 +4,9 @@ Run locally:   streamlit run app.py
 """
 from __future__ import annotations
 
+import base64
 import hashlib
+from pathlib import Path
 
 import cv2
 import pandas as pd
@@ -19,34 +21,17 @@ from omr_grader.sheet import make_sheet, sheet_to_pdf_bytes
 
 st.set_page_config(page_title="OMR Auto-Grader", page_icon="📝", layout="wide")
 
-st.markdown(
-    """
-    <style>
-      .block-container {padding: 4rem clamp(1rem,4vw,4rem) 3rem; max-width: 1200px;}
-      .st-key-exam_header {
-        background:linear-gradient(115deg,#102c43 15%,#075e60);
-        padding:1.5rem 1.75rem 2.25rem; border-radius:20px; box-shadow:0 5px 15px #102c431a;
-      }
-      .st-key-exam_header h1 {color:white; font-size:clamp(1.6rem,3vw,2.3rem); letter-spacing:-.04em; padding:0;}
-      .st-key-exam_header p {color:#d4f4ee; margin:0;}
-      .st-key-exam_header strong {color:#86eacb;}
-      [data-testid="stSidebar"] h1 {font-size:1.45rem; letter-spacing:-.03em;}
-      [data-testid="stMetric"] {background:#eff8f6; border:1px solid #d4e9e4; border-radius:14px; padding:12px 16px;}
-      [data-testid="stMetricValue"] {color:#006456; font-weight:650;}
-      [data-testid="stFileUploaderDropzone"] {border:1.5px dashed #80b5b0; border-radius:14px; padding:1.5rem;}
-      [data-baseweb="tab-list"] {gap:clamp(.75rem,2vw,2rem);}
-      [data-baseweb="tab"] p {font-weight:600;}
-      @media(max-width:600px){
-        .st-key-exam_header {padding:1.2rem 1.2rem 1.9rem;}
-        [data-testid="stTabs"] [role="tablist"] {gap:10px;}
-        [data-testid="stTabs"] [role="tab"] p {font-size:.8rem;}
-        [data-testid="stFileUploaderDropzone"] {padding:.8rem;}
-      }
-      .legend span {display:inline-block; width:12px; height:12px; border-radius:50%; margin:0 6px 0 14px; vertical-align:middle;}
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+assets = Path(__file__).resolve().parent / "omr_grader"
+art = base64.b64encode((assets / "camera/exam.svg").read_bytes()).decode("ascii")
+css = (assets / "dashboard.css").read_text(encoding="utf8").replace("ARTWORK", art)
+st.html(f"<style>{css}</style>")
+
+
+def stat(label, value, icon):
+    return (f'<div class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+            f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+            f'<path d="{icon}"/></svg><div><small>{label}</small><b>{value}</b></div></div>')
+
 
 # --------------------------------------------------------------------------- sidebar: exam setup
 st.sidebar.title("Exam setup")
@@ -161,17 +146,24 @@ elif not auto and questions > MAX_RELIABLE_QUESTIONS:
     st.sidebar.info("Long exams print in columns. Read each column from top to bottom, starting on the left.")
 
 with st.container(key="exam_header", gap="small"):
+    st.html('<div class="tag">GRADING DASHBOARD</div>')
     st.title("OMR Sheet Auto-Grader")
     if cfg_error:
-        st.write("Check **Exam setup** before grading. " + cfg_error)
+        st.write("Check Exam setup before grading.")
     elif cfg.answer_key:
-        layout_label = "Auto-detect layout" if auto else f"{questions} questions"
-        st.write(f"**{layout_label}**  \u00b7  {len(cfg.answer_key)} answers in key  \u00b7  "
-                 f"+{marks_correct:g} correct  \u00b7  {marks_wrong:g} penalty")
+        st.write("Key ready. Choose a sheet to grade.")
     else:
-        st.write("**Auto-detect layout**  \u00b7  Inspect a sheet or add an answer key in Exam setup to grade.")
+        st.write("Inspect a sheet or add a key in Exam setup.")
 
-tab_single, tab_batch, tab_print, tab_how = st.tabs(["Grade one sheet", "Batch grading", "Print a sheet", "How it works"])
+question_total = questions or (len(cfg.answer_key) if cfg and cfg.answer_key else "Auto")
+cards = [
+    stat("Questions" if not auto else "Key length", question_total, "M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"),
+    stat("Per correct", f"+{marks_correct:g}", "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"),
+    stat("Wrong penalty", f"{marks_wrong:g}", "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12h8"),
+]
+st.markdown('<div class="stats">' + "".join(cards) + '</div>', unsafe_allow_html=True)
+
+tab_single, tab_batch, tab_print, tab_how = st.tabs(["Grade one sheet", "Batch", "Print", "Guide"])
 
 
 def show_legend():
@@ -335,7 +327,18 @@ with tab_batch:
             m2.metric("Graded", len(graded))
             m3.metric("Average %", f"{graded['Percentage'].mean():.1f}" if len(graded) else "-")
             m4.metric("Need review", int(df["Needs review"].sum()))
-            st.dataframe(df, hide_index=True, width="stretch")
+            view = st.segmented_control("Filter sheets", ["All", "Needs review", "Unreadable"],
+                                        default="All", key="batch_filter")
+            visible = df
+            if view == "Needs review":
+                visible = df[df["Needs review"]]
+            elif view == "Unreadable":
+                visible = df[df["Status"] != "Graded"]
+            if visible.empty:
+                st.info("No sheets match this filter.")
+            else:
+                st.dataframe(visible, hide_index=True, width="stretch")
+            st.caption("Filters apply to the table and sheet inspection. Totals and downloads include the full batch.")
             d1, d2 = st.columns(2)
             d1.download_button("⬇ Results (CSV)", df.to_csv(index=False), "omr_results.csv", "text/csv")
             d2.download_button("⬇ Results + graded images (ZIP)", report.archive, "omr_graded.zip", "application/zip")
@@ -351,17 +354,19 @@ with tab_batch:
                 grades = graded["Grade"].value_counts().reindex([g for _, g, _ in GRADE_BANDS], fill_value=0)
                 st.vega_lite_chart(
                     pd.DataFrame({"Grade": grades.index, "Sheets": grades.values}),
-                    {"mark": "bar", "height": 180, "encoding": {
+                    {"mark": {"type": "bar", "color": "#5847dc", "cornerRadiusEnd": 5}, "height": 210, "encoding": {
                         "x": {"field": "Grade", "type": "ordinal", "sort": list(grades.index)},
                         "y": {"field": "Sheets", "type": "quantitative", "axis": {"tickMinStep": 1}},
+                        "tooltip": [{"field": "Grade"}, {"field": "Sheets", "type": "quantitative"}],
                     }}, width="stretch",
                 )
-            pick = st.selectbox("Inspect a sheet", names)
-            selected = files[names.index(pick)]
-            sheet_reviews = decisions.setdefault(pick, {})
-            identifier = hashlib.sha256(repr((signature, pick)).encode()).hexdigest()
-            show_result(grade_bytes(selected.getvalue(), cfg, reviews=sheet_reviews),
-                        pick.rsplit(".", 1)[0], sheet_reviews, f"batch_{identifier}")
+            if not visible.empty:
+                pick = st.selectbox("Inspect a sheet", visible["File"].tolist())
+                selected = files[names.index(pick)]
+                sheet_reviews = decisions.setdefault(pick, {})
+                identifier = hashlib.sha256(repr((signature, pick)).encode()).hexdigest()
+                show_result(grade_bytes(selected.getvalue(), cfg, reviews=sheet_reviews),
+                            pick.rsplit(".", 1)[0], sheet_reviews, f"batch_{identifier}")
         else:
             st.session_state.pop("batch_reviews", None)
             st.session_state.pop("report", None)

@@ -1,6 +1,6 @@
-# OMR Grader for Android 0.19.0
+# OMR Grader for Android 0.20.0
 
-Install `OMR-Grader-0.19.0-debug.apk` on Android 8 or later with a current
+Install `OMR-Grader-0.20.0-debug.apk` on Android 8 or later with a current
 Android System WebView supporting WebAssembly. This debug build upgrades the
 earlier camera app when both use the same signing key. The APK requests only
 camera access. No server, account or first-run download is needed.
@@ -9,10 +9,12 @@ camera access. No server, account or first-run download is needed.
 
 Tap the title to rename the current exam. The header shows the number of
 graded sheets, the average percentage and how many sheets have flags or
-unconfirmed edits. Filters leave these class totals unchanged. Use the
-bottom shortcuts to switch between saved exams, the answer key, the current
-student and class results. Grade returns to the open report until you
-choose **Next student**.
+unconfirmed edits. Filters leave these class totals unchanged.
+
+Use Home, Answer key, Grade and Results to change screens without losing
+your place. Tap a score bar in Results to filter the student list. Tap it
+again to clear the filter. Class exports include every student.
+Grade returns to the open report until you choose **Next student**.
 
 ## First offline check
 
@@ -257,7 +259,7 @@ For an offline package check, run this from the source root with Android
 SDK Build Tools on PATH or pass `--aapt2` followed by its executable path.
 
 ```text
-python -m android.verify_release dist/OMR-Grader-0.19.0-debug.apk
+python -m android.verify_release dist/OMR-Grader-0.20.0-debug.apk
 ```
 
 The verifier checks all packaged assets byte for byte against the local
@@ -269,7 +271,7 @@ establish the origin of compiled Java code or verify runtime behaviour.
 
 From the repository root with project Python dependencies, Node, Playwright
 and Chrome installed, run
-`python -m android.check_apk dist/OMR-Grader-0.19.0-debug.apk`.
+`python -m android.check_apk dist/OMR-Grader-0.20.0-debug.apk`.
 This checks the packaged assets and wheel hashes and exercises the extracted
 assets in offline desktop Chromium with a simulated camera and export bridge.
 It closes and relaunches Chrome on the same test profile to verify recovery,

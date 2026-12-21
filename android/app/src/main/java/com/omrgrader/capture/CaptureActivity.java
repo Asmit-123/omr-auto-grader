@@ -105,6 +105,7 @@ public final class CaptureActivity extends Activity {
             try {
                 String type = "application/octet-stream";
                 if (path.endsWith(".html")) type = "text/html";
+                else if (path.endsWith(".svg")) type = "image/svg+xml";
                 else if (path.endsWith(".js")) type = "text/javascript";
                 else if (path.endsWith(".wasm")) type = "application/wasm";
                 else if (path.endsWith(".css")) type = "text/css";

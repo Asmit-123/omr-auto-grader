@@ -1,0 +1,63 @@
+/* The illustration is embedded locally so the dashboard also works offline. */
+.block-container {padding: 3.8rem clamp(1rem,4vw,4.5rem) 3rem; max-width:1250px}
+[data-testid=stMain], [data-testid=stHeader] {background:#f5f6fc}
+[data-testid=stSidebar] {background:white;border-right:1px solid #e4e6f3}
+[data-testid=stSidebar] h1 {font-size:1.4rem;letter-spacing:-.04em}
+[data-testid=stSidebar] textarea {background:#f5f6fc;font-weight:600;letter-spacing:1px}
+[data-testid=stSidebar] [role=radiogroup] {gap:9px}
+[data-testid=stSidebar] [role=radiogroup] label {padding:6px 9px;border-radius:10px}
+[data-testid=stSidebar] [role=radiogroup] label:has(input:checked) {background:#eeecff;color:#4939ba}
+[data-testid=stWidgetLabel] p {font-weight:600;color:#333759}
+.st-key-exam_header {
+ background:url(data:image/svg+xml;base64,ARTWORK) no-repeat right 4% center / auto 98%,
+ radial-gradient(circle at 78% 140%,#a793ff 0,transparent 42%),
+ linear-gradient(115deg,#352783,#6046ed 80%);
+ padding:1.7rem 26% 2.4rem 2rem;border-radius:22px;box-shadow:0 6px 18px #372e8c1a
+}
+.st-key-exam_header h1 {color:white;font-size:clamp(1.6rem,3vw,2.5rem);letter-spacing:-.045em;padding:0}
+.st-key-exam_header p {color:#eae7ff;margin:0;font-size:.96rem}
+.st-key-exam_header .tag {font-size:11px;color:#91fcdc;font-weight:750;letter-spacing:1.8px}
+.stats {margin-bottom:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.stat {display:flex;gap:14px;align-items:center;background:white;padding:18px;border-radius:17px;border:1px solid #e5e6f1;box-shadow:0 3px 7px #25276304}
+.stat svg {width:44px;height:44px;border-radius:13px;padding:10px;background:#ebe9ff;color:#5a46dc;flex-shrink:0}
+.stat:nth-child(2) svg {background:#d6f7ef;color:#087768}
+.stat:last-child svg {background:#fff0d3;color:#a55608}
+.stat small {display:block;font-size:13px;color:#596481}
+.stat b {font-size:21px;letter-spacing:-.5px}
+[data-testid=stTabs] {background:white;padding:12px 26px 24px;border-radius:19px;border:1px solid #e5e6f1}
+[data-testid=stTabs] [role=tablist] {gap:26px}
+[data-testid=stTabs] [role=tab] p {font-weight:600;font-size:15px}
+[data-testid=stTabs] [role=tabpanel] {padding-top:1.35rem}
+[data-testid=stMain] [role=radiogroup] {gap:9px;flex-wrap:wrap}
+[data-testid=stMain] [role=radiogroup] label {border-radius:10px;border:1px solid #e0e2f0;padding:9px 13px;margin:0}
+[data-testid=stMain] [role=radiogroup] label:has(input:checked) {background:#f1efff;border-color:#a79cf4;color:#4939ba}
+[data-testid=stMetric] {background:#f5f4ff;border-radius:14px;padding:12px}
+[data-testid=stMetricValue] {color:#4636b1;font-weight:650}
+[data-testid=stFileUploaderDropzone] {background:#f7f7ff;border:1.5px dashed #a29be1;border-radius:15px;display:flex;flex-direction:column;align-items:center;padding:1.3rem;justify-content:center;gap:10px;min-height:148px}
+[data-testid=stFileUploaderDropzoneInstructions] {flex:0;text-align:center}
+[data-testid=stFileUploaderDropzone] button {background:#5546d9;color:white;border:0;border-radius:10px;padding:.6rem 1.3rem}
+[data-testid=stFileUploaderDropzone] button:hover {background:#4535b9}
+.legend span {display:inline-block;width:12px;height:12px;border-radius:50%;margin:0 6px 0 14px;vertical-align:middle}
+@media(max-width:1000px) {
+ .stat {padding:13px;gap:9px}
+ .stat svg {width:35px;height:35px;padding:7px}
+ .st-key-exam_header {background-size:27% auto,cover,cover}
+}
+@media(max-width:700px) {
+ .st-key-exam_header {padding:1.2rem 35% 1.7rem 1.1rem;background-size:34% auto,cover,cover}
+ .st-key-exam_header h1 {font-size:1.55rem;line-height:1.08;text-wrap:balance}
+ .st-key-exam_header p {font-size:13px}
+ .st-key-exam_header .tag {font-size:10px}
+ .stats {gap:7px}
+ .stat {flex-direction:column;gap:5px;text-align:center;padding:12px 2px;border-radius:13px}
+ .stat small {font-size:11px}
+ .stat b {font-size:16px}
+ [data-testid=stTabs] {padding:8px 12px 16px}
+ [data-testid=stTabs] [role=tablist] {gap:11px}
+ [data-testid=stTabs] [role=tab] p {font-size:12px}
+ [data-testid=stMain] [role=radiogroup] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ [data-testid=stMain] [role=radiogroup]>div {width:100%;height:100%}
+ [data-testid=stMain] [role=radiogroup] label {padding:9px 5px;width:100%;height:100%}
+ [data-testid=stMain] [role=radiogroup] label p {font-size:12px}
+ [data-testid=stFileUploaderDropzone] {padding:1rem;min-height:110px}
+}

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.22.0.dev0
+
+- Android 0.20.0 separates Home, Answer key, Grade and Results and adds a score distribution with student filters.
+- Refresh the web dashboard, show marking settings on mobile and allow filtering batch results by review or read errors.
+
 ## 1.21.0.dev0
 
 - Android 0.19.0 adds an exam dashboard, bottom navigation and a score breakdown. Review totals include unconfirmed edits.

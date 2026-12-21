@@ -87,6 +87,7 @@ function keyCount() {
     const text = $("key").value.trim();
     $("keyCount").textContent = !text ? "" :
         (/^[a-z]+$/i.test(text) ? text.length : text.split(/[\s,;]+/).filter(Boolean).length) + " answers";
+    $("keyHint").textContent=$("keyCount").textContent || "Add correct answers";
 }
 function invalidate() {
     current = result = feedback = photoId = null;
@@ -105,6 +106,8 @@ function invalidate() {
     $("annotated").removeAttribute("src");
     $("original").removeAttribute("src");
     $("student").hidden = false;
+    $("quickGrade").querySelector("b").textContent="Grade a sheet";
+    $("quickGrade").querySelector("small").textContent="Scan or open a photo";
     $("flagOnly").checked = false;
     message();
 }
@@ -213,13 +216,13 @@ function submit() {
     if (mode==="student" && !result && !checkStudent()) return;
     const key=$("key").value.trim();
     if (mode==="student" && (!key || key.includes("?"))) {
-        $("exam").open=true;
+        navigate("Key");
         $("key").focus();
         message("Enter a complete key before grading.");
         return;
     }
     if (mode==="student" && (!$("points").value || !$("penalty").value)) {
-        $("exam").open=true;
+        navigate("Key");
         message("Enter both marking values. Use zero for no penalty.");
         return;
     }
@@ -231,6 +234,7 @@ function submit() {
         points:$("points").value,penalty:$("penalty").value,ink:$("ink").value},[pixels]);
 }
 function lockExam(locked) {
+    $("keyHint").textContent=locked ? "Locked for grading" : $("keyCount").textContent || "Add correct answers";
     $("exam").querySelectorAll("button,textarea,input").forEach(node=>node.disabled=locked);
 }
 function render(id) {
@@ -238,10 +242,13 @@ function render(id) {
     const student=records[id-1]?identity(records[id-1]):studentInputs(false);
     records[id-1] = [id,result.score,result.total,result.percent,result.grade,result.correct,
         result.wrong,result.blank,result.multiple,flags.length,flags.map(q=>q.number).join(" "),...student];
+    if ($("controls").dataset.page!=="Grade") navigate("Grade");
     $("exam").open=false;
     lockExam(true);
     $("report").hidden=$("records").hidden=false;
     $("student").hidden=$("queued").hidden=true;
+    $("quickGrade").querySelector("b").textContent="Open current report";
+    $("quickGrade").querySelector("small").textContent="Review or grade the next student";
     $("studentName").textContent=studentLabel(records[id-1]);
     $("recordCount").textContent=records.length + " graded";
     $("score").textContent=result.score+" / "+result.total;
@@ -264,7 +271,7 @@ function render(id) {
     $("original").src=$("thumb").src;
     questions();
     if (!editedQuestion) {
-        $("report").scrollIntoView({block:"start"});
+        window.scrollTo(0,0);
         return;
     }
     const previous=editedQuestion;
@@ -457,43 +464,25 @@ fetch("view.html").then(response=>response.text()).then(html=>{
 }).catch(()=>message("Camera assets could not be loaded."));
 
 
-// Navigate within the current exam without clearing photos or pending edits.
-const shortcuts={
-    goExams:()=>$("overview"),
-    goKey:()=>$("exam"),
-    goGrade:()=>$("report").hidden ? $("student") : $("report"),
-    goResults:()=>$("records").hidden ? $("emptyResults") : $("records")
-};
-let shortcutPosition, selectedShortcut;
-function highlightSection(){
-    if ($("workflow").hidden) return;
-    const atEnd=window.scrollY+innerHeight>=document.documentElement.scrollHeight-2;
-    let active="goExams";
-    for(const [id,target] of Object.entries(shortcuts)){
-        if(target().getBoundingClientRect().top<innerHeight*.28) active=id;
-    }
-    if(window.scrollY!==shortcutPosition) selectedShortcut=null;
-    if(atEnd && !$("records").hidden) active="goResults";
-    if(selectedShortcut) active=selectedShortcut;
-    for(const id of Object.keys(shortcuts)){
-        if(id===active) $(id).setAttribute("aria-current","location");
+// Only the visible screen changes. Keep the active photo, report and edits mounted.
+const screens={goExams:"Home",goKey:"Key",goGrade:"Grade",goResults:"Results"};
+function navigate(screen) {
+    if (!failedSave && screen!==$("controls").dataset.page) message();
+    $("controls").dataset.page=screen;
+    $("examName").textContent=$("title").value || "Untitled exam";
+    $("pageName").textContent={Key:"Answer key",Grade:"Grading",Results:"Results"}[screen] || "";
+    if(screen==="Key") $("exam").open=true;
+    for (const [id,name] of Object.entries(screens)) {
+        if (screen===name) $(id).setAttribute("aria-current","page");
         else $(id).removeAttribute("aria-current");
     }
+    const heading=screen==="Home"?$("overview"):$("context");
+    heading.tabIndex=-1;
+    heading.focus({preventScroll:true});
+    window.scrollTo(0,0);
 }
-for(const [id,target] of Object.entries(shortcuts)){
-    $(id).onclick=()=>{
-        if(id==="goKey") $("exam").open=true;
-        const section=target();
-        section.tabIndex=-1;
-        section.focus({preventScroll:true});
-        if(id==="goExams") window.scrollTo(0,0);
-        else section.scrollIntoView({block:"start"});
-        shortcutPosition=window.scrollY;
-        selectedShortcut=id;
-        highlightSection();
-    };
-}
-$("startGrading").onclick=()=>$("goGrade").click();
-window.addEventListener("scroll",highlightSection,{passive:true});
-window.addEventListener("resize",highlightSection);
-highlightSection();
+for(const [id,name] of Object.entries(screens)) $(id).onclick=()=>navigate(name);
+$("quickGrade").onclick=$("continueGrade").onclick=$("startGrading").onclick=()=>navigate("Grade");
+$("quickKey").onclick=()=>navigate("Key");
+$("quickResults").onclick=()=>navigate("Results");
+navigate("Home");
