@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' version '8.7.3' }
+
+android {
+    namespace 'com.omrgrader.capture'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.omrgrader.capture'
+        minSdk 26
+        targetSdk 35
+        versionCode 19
+        versionName '0.19.0'
+    }
+    sourceSets.main.assets.srcDirs = ['../../omr_grader/camera', '../offline', "$buildDir/generated/engine"]
+}
+
+tasks.register('copyEngine', Sync) {
+    from '../../omr_grader/engine.py'
+    into "$buildDir/generated/engine"
+}
+
+preBuild.dependsOn copyEngine

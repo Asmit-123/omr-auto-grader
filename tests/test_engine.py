@@ -151,3 +151,70 @@ def test_parse_answer_key():
 @pytest.mark.parametrize("pct,grade", [(100, "A1"), (90, "A1"), (89.9, "A2"), (65, "B2"), (45, "C2"), (39.9, "D"), (0, "D")])
 def test_grade_bands(pct, grade):
     assert grade_for(pct)[0] == grade
+
+
+def variable_grid(counts, answers):
+    """Left-aligned rows of equal-size circles independent of the print template."""
+    image = np.full((100 + 46 * len(counts), 120 + 52 * max(counts), 3), 255, np.uint8)
+    cv2.rectangle(image, (60, 50), (image.shape[1]-60, image.shape[0]-50), (0, 0, 0), 3)
+    for r, count in enumerate(counts):
+        for c in range(count):
+            thickness = -1 if c in answers[r] else 2
+            cv2.circle(image, (86 + 52*c, 73 + 46*r), 14, (0, 0, 0), thickness)
+    return image
+
+
+def test_auto_mixed_photo():
+    counts = [2, 5, 3, 6, 4, 12]
+    answers = [[1], [], [1, 2], [5], [0], [11]]
+    photo = phone_photo(variable_grid(counts, answers), seed=7)
+    cfg = OMRConfig(auto_detect=True, answer_key=[1, 2, 0, 5, 1, 11], marks_wrong=.25)
+    result = grade_image(photo, cfg)
+    assert result.ok, result.error
+    assert result.option_counts == counts
+    assert [q.selected for q in result.questions] == answers
+    assert [len(q.fills) for q in result.questions] == counts
+    assert result.marks == 2.5
+
+
+@pytest.mark.parametrize("key", [[], [1, 1], [2, 1, 1]])
+def test_auto_no_score_for_mismatched_key(key):
+    result = grade_image(variable_grid([2, 4, 3], [[], [], []]), OMRConfig(auto_detect=True, answer_key=key))
+    assert not result.ok and result.option_counts == [2, 4, 3]
+    assert not result.questions
+
+
+@pytest.mark.parametrize("q,c", [(1, 2), (10, 7), (30, 5), (40, 6)])
+def test_auto_photo(q, c):
+    key = random_answers(q, c, 5)
+    sheet = fill_sheet(make_sheet(q, c), q, c, [[a] for a in key])
+    result = grade_image(phone_photo(sheet, seed=2), OMRConfig(auto_detect=True, answer_key=key))
+    assert result.ok and result.option_counts == [c] * q
+    assert result.correct == q
+
+
+def test_auto_many_rows():
+    counts = [3, 5, 4] * 34
+    key = [n - 1 for n in counts]
+    result = grade_image(variable_grid(counts, [[a] for a in key]), OMRConfig(auto_detect=True, answer_key=key))
+    assert result.ok and result.option_counts == counts
+    assert result.correct == 102
+
+
+def test_auto_refuses_rectangle_without_bubbles():
+    image = np.full((500, 500, 3), 255, np.uint8)
+    cv2.rectangle(image, (50, 50), (450, 450), (0, 0, 0), 4)
+    assert not grade_image(image, OMRConfig(auto_detect=True)).ok
+
+
+@pytest.mark.parametrize("name,marks", [("blank_template", 0), ("sheet1", 1), ("sheet2", 3), ("sheet3", 0)])
+def test_auto_original_samples(name, marks):
+    result = grade_image(cv2.imread(str(SAMPLES / f"{name}.jpg")), OMRConfig(auto_detect=True))
+    assert result.ok and result.option_counts == [5] * 5 and result.marks == marks
+
+
+def test_auto_rejects_missing_interior_bubble():
+    image = variable_grid([5] * 4, [[], [], [], []])
+    cv2.circle(image, (86 + 52*2, 73 + 46), 19, (255, 255, 255), -1)
+    result = grade_image(image, OMRConfig(auto_detect=True, answer_key=[0]*4))
+    assert not result.ok

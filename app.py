@@ -4,13 +4,17 @@ Run locally:   streamlit run app.py
 """
 from __future__ import annotations
 
+import hashlib
+
 import cv2
 import pandas as pd
 import streamlit as st
 
 from omr_grader import __version__
-from omr_grader.engine import (GRADE_BANDS, MAX_RELIABLE_QUESTIONS, OMRConfig, encode_png, parse_answer_key)
-from omr_grader.service import (LETTERS, batch_zip, grade_bytes, question_table, sample_files, summary_row)
+from omr_grader.demo import classroom_example
+from omr_grader.guided_camera import guided_camera
+from omr_grader.engine import (GRADE_BANDS, MAX_RELIABLE_QUESTIONS, OMRConfig, encode_png, parse_answer_key, read_marked_key)
+from omr_grader.service import (LETTERS, batch_report, decode_image, grade_bytes, question_table, sample_files, unique_names)
 from omr_grader.sheet import make_sheet, sheet_to_pdf_bytes
 
 st.set_page_config(page_title="OMR Auto-Grader", page_icon="📝", layout="wide")
@@ -18,8 +22,26 @@ st.set_page_config(page_title="OMR Auto-Grader", page_icon="📝", layout="wide"
 st.markdown(
     """
     <style>
-      .block-container {padding-top: 2rem; max-width: 1200px;}
-      div[data-testid="stMetric"] {background: rgba(128,128,128,0.08); border-radius: 10px; padding: 10px 14px;}
+      .block-container {padding: 4rem clamp(1rem,4vw,4rem) 3rem; max-width: 1200px;}
+      .st-key-exam_header {
+        background:linear-gradient(115deg,#102c43 15%,#075e60);
+        padding:1.5rem 1.75rem 2.25rem; border-radius:20px; box-shadow:0 5px 15px #102c431a;
+      }
+      .st-key-exam_header h1 {color:white; font-size:clamp(1.6rem,3vw,2.3rem); letter-spacing:-.04em; padding:0;}
+      .st-key-exam_header p {color:#d4f4ee; margin:0;}
+      .st-key-exam_header strong {color:#86eacb;}
+      [data-testid="stSidebar"] h1 {font-size:1.45rem; letter-spacing:-.03em;}
+      [data-testid="stMetric"] {background:#eff8f6; border:1px solid #d4e9e4; border-radius:14px; padding:12px 16px;}
+      [data-testid="stMetricValue"] {color:#006456; font-weight:650;}
+      [data-testid="stFileUploaderDropzone"] {border:1.5px dashed #80b5b0; border-radius:14px; padding:1.5rem;}
+      [data-baseweb="tab-list"] {gap:clamp(.75rem,2vw,2rem);}
+      [data-baseweb="tab"] p {font-weight:600;}
+      @media(max-width:600px){
+        .st-key-exam_header {padding:1.2rem 1.2rem 1.9rem;}
+        [data-testid="stTabs"] [role="tablist"] {gap:10px;}
+        [data-testid="stTabs"] [role="tab"] p {font-size:.8rem;}
+        [data-testid="stFileUploaderDropzone"] {padding:.8rem;}
+      }
       .legend span {display:inline-block; width:12px; height:12px; border-radius:50%; margin:0 6px 0 14px; vertical-align:middle;}
     </style>
     """,
@@ -27,53 +49,127 @@ st.markdown(
 )
 
 # --------------------------------------------------------------------------- sidebar: exam setup
-st.sidebar.title("📝 Exam setup")
+st.sidebar.title("Exam setup")
 preset = st.sidebar.radio(
     "Sheet type",
-    ["Sample sheet (5 × 5, from the project)", "Custom sheet"],
+    ["Sample sheet (5 × 5, from the project)", "Custom sheet", "Auto-detect layout"],
     help="The sample preset matches the hand-drawn sheets from the project folder.",
 )
-if preset.startswith("Sample"):
+auto = preset == "Auto-detect layout"
+if auto:
+    questions, choices, default_key = None, None, ""
+    st.sidebar.caption("Use bordered grids, ordered left to right. Rows can have different option counts. Leave the key empty to inspect the layout.")
+elif preset.startswith("Sample"):
     questions, choices, default_key = 5, 5, "B, E, A, D, C"
     st.sidebar.caption("5 questions · 5 choices (A–E)")
 else:
-    questions = st.sidebar.number_input("Number of questions", 1, 100, 20)
+    questions = st.sidebar.number_input("Number of questions", 1, 200, 20)
     choices = st.sidebar.number_input("Choices per question", 2, 10, 4)
-    default_key = ", ".join(LETTERS[i % int(choices)] for i in range(int(questions)))
+    default_key = ""
+    st.sidebar.caption("Enter the exam key for grading. Printing works without a key.")
+
+counts_text = None
+if preset == "Custom sheet" and st.sidebar.checkbox("Vary options by question"):
+    counts_text = st.sidebar.text_area(
+        "Options per question", value=", ".join([str(choices)] * questions),
+        help="Set Choices per question to the maximum, then list each row's option count.",
+        key=f"counts_{questions}_{choices}",
+    )
+
+master = None
+master_id = ""
+reference_mode = auto and st.sidebar.checkbox("Read key from a marked sheet")
+if reference_mode:
+    reference = st.sidebar.file_uploader("Teacher's answer sheet", type=["jpg", "jpeg", "png", "bmp", "webp"],
+                                         key="reference")
+    if reference:
+        master_id = hashlib.sha256(reference.getbuffer()).hexdigest()
+        try:
+            if st.session_state.get("reference_id") != master_id:
+                st.session_state.reference_key = read_marked_key(decode_image(reference.getvalue()))
+                st.session_state.reference_id = master_id
+            master = st.session_state.reference_key
+            default_key = ", ".join("?" if a is None else LETTERS[a] if a < 26 else str(a+1)
+                                    for a in master.answers)
+            unresolved = [str(n) for n, a in enumerate(master.answers, 1) if a is None]
+            if unresolved:
+                st.sidebar.warning("Replace ? for questions " + ", ".join(unresolved))
+            st.sidebar.caption(f"Check the {len(master.answers)} detected answers before grading.")
+        except ValueError as error:
+            st.sidebar.error(str(error))
+    else:
+        st.sidebar.info("Upload the marked key first, then student photos.")
+if not master:
+    st.session_state.pop("reference_key", None)
+    st.session_state.pop("reference_id", None)
 
 key_text = st.sidebar.text_area(
     "Answer key", value=default_key, height=90,
     help="Letters or numbers, e.g. B, E, A, D, C  or  BEADC  or  2 5 1 4 3",
-    key=f"key_{preset}_{questions}_{choices}",
+    key=f"key_{preset}_{questions}_{choices}_{master_id}",
 )
 marks_correct = st.sidebar.number_input("Marks per correct answer", 0.25, 100.0, 1.0, 0.25)
 negative = st.sidebar.checkbox("Negative marking")
 marks_wrong = st.sidebar.number_input("Marks deducted per wrong answer", 0.0, 100.0, 0.25, 0.25) if negative else 0.0
 with st.sidebar.expander("Advanced"):
+    ink_level = st.slider(
+        "Ink brightness cutoff", 80, 200, 145, 5,
+        help="Raise this to include pale pencil. Check any flagged erasures or smudges before using the score.",
+    )
     sensitivity = st.slider(
         "Mark sensitivity", 0.15, 0.60, 0.35, 0.05,
-        help="Lower = counts lighter pencil/pen marks. Raise it if stray smudges are being read as answers.",
+        help="Lower values accept smaller marks. Raise to ignore stray smudges.",
     )
+
+layout = {} if auto else {"questions": questions, "choices": choices}
+print_error = None
+if counts_text is not None:
+    try:
+        counts = [int(n) for n in counts_text.replace(",", " ").split()]
+        if len(counts) != questions or any(n < 2 or n > choices for n in counts):
+            print_error = f"Enter {questions} option counts between 2 and {choices}."
+        else:
+            layout["expected_counts"] = counts
+    except ValueError:
+        print_error = "Use whole numbers separated by commas or spaces for the option counts."
 
 cfg, cfg_error = None, None
-try:
-    key = parse_answer_key(key_text, int(choices))
-    cfg = OMRConfig(questions=int(questions), choices=int(choices), answer_key=key,
-                    marks_correct=float(marks_correct), marks_wrong=float(marks_wrong), relative_fill=float(sensitivity))
-    cfg.validate()
-except ValueError as e:
-    cfg_error = str(e)
+if print_error:
+    cfg_error = print_error
+elif reference_mode and master is None:
+    cfg_error = "Upload a marked teacher sheet first."
+elif not auto and not key_text.strip():
+    cfg_error = "Enter the answer key to start grading."
+else:
+    try:
+        key = parse_answer_key(key_text, choices)
+        if master:
+            if len(key) != len(master.counts) or any(a >= n for a, n in zip(key, master.counts)):
+                raise ValueError("Enter one valid answer for each row on the teacher sheet.")
+            layout.update(expected_counts=master.counts, expected_grids=master.grid_sizes)
+        cfg = OMRConfig(**layout, auto_detect=auto, answer_key=key, ink_level=ink_level,
+                        marks_correct=float(marks_correct), marks_wrong=float(marks_wrong),
+                        relative_fill=float(sensitivity))
+        cfg.validate()
+    except ValueError as e:
+        cfg = None
+        cfg_error = str(e)
 
-if cfg_error:
+if cfg_error and (key_text.strip() or print_error):
     st.sidebar.error(cfg_error)
-elif int(questions) > MAX_RELIABLE_QUESTIONS:
-    st.sidebar.warning(
-        f"More than {MAX_RELIABLE_QUESTIONS} questions in one grid was not reliable in testing with phone photos. "
-        "Use a flatbed scan, or split the exam over two sheets."
-    )
+elif not auto and questions > MAX_RELIABLE_QUESTIONS:
+    st.sidebar.info("Long exams print in columns. Read each column from top to bottom, starting on the left.")
 
-st.title("OMR Sheet Auto-Grader")
-st.caption("Photograph or scan a filled OMR sheet and get the score, grade and colour-coded feedback in seconds.")
+with st.container(key="exam_header", gap="small"):
+    st.title("OMR Sheet Auto-Grader")
+    if cfg_error:
+        st.write("Check **Exam setup** before grading. " + cfg_error)
+    elif cfg.answer_key:
+        layout_label = "Auto-detect layout" if auto else f"{questions} questions"
+        st.write(f"**{layout_label}**  \u00b7  {len(cfg.answer_key)} answers in key  \u00b7  "
+                 f"+{marks_correct:g} correct  \u00b7  {marks_wrong:g} penalty")
+    else:
+        st.write("**Auto-detect layout**  \u00b7  Inspect a sheet or add an answer key in Exam setup to grade.")
 
 tab_single, tab_batch, tab_print, tab_how = st.tabs(["Grade one sheet", "Batch grading", "Print a sheet", "How it works"])
 
@@ -89,10 +185,59 @@ def show_legend():
     )
 
 
-def show_result(res, label: str):
+def review_state(source_id, signature):
+    """Reset decisions when the input photo, exam settings or file order changes."""
+    key = f"{source_id}_reviews"
+    if st.session_state.get(key, {}).get("signature") != signature:
+        st.session_state[key] = {"signature": signature, "sheets": {}}
+    return st.session_state[key]["sheets"]
+
+
+def review_controls(result, reviews, source_id):
+    pending = [q.number for q in result.questions if q.review_reason]
+    if pending:
+        st.warning("Check these questions before using the score: " + ", ".join(map(str, pending)))
+    if reviews:
+        st.caption("Teacher decisions included for questions " + ", ".join(map(str, sorted(reviews))))
+    with st.expander("Review or correct an answer"):
+        st.caption("Changes apply to this session and reset if you change the upload list or exam settings. Check the original photo. Confirm the marked options, or clear all options to confirm a blank.")
+        st.image(result.stages["1 Original"], channels="BGR", width="stretch")
+        numbers = pending + [q.number for q in result.questions if not q.review_reason]
+        number = st.selectbox("Question", numbers, key=f"{source_id}_question")
+        q = result.questions[number-1]
+        choices = [LETTERS[i] if i < len(LETTERS) else str(i+1) for i in range(len(q.fills))]
+        detected = ", ".join(choices[i] for i in q.detected) or "blank"
+        st.caption(f"Detected answer — {detected}")
+        picks = st.multiselect("Confirmed options", choices, default=[choices[i] for i in q.selected],
+                               key=f"{source_id}_{number}_{q.reviewed}_options")
+        confirm, undo = st.columns(2)
+        if confirm.button("Confirm answer", key=f"{source_id}_confirm"):
+            reviews[number] = sorted(choices.index(c) for c in picks)
+            st.session_state.pop("batch_signature", None)
+            st.rerun()
+        if undo.button("Restore detection", disabled=not q.reviewed, key=f"{source_id}_undo"):
+            reviews.pop(number, None)
+            st.session_state.pop("batch_signature", None)
+            st.rerun()
+
+
+def show_result(res, label: str, reviews, source_id):
+    if res.option_counts and (auto or len(res.grid_sizes) > 1 or cfg.expected_counts):
+        counts = res.option_counts
+        options = f"{counts[0]} per question" if len(set(counts)) == 1 else ", ".join(map(str, counts))
+        st.write(f"Detected **{len(counts)} questions**. Options in row order: {options}")
+        if len(res.grid_sizes) > 1:
+            st.caption("Questions per grid in reading order — " + " · ".join(map(str, res.grid_sizes)))
+        if max(res.grid_sizes) > MAX_RELIABLE_QUESTIONS:
+            st.warning("Check the detected rows carefully. Dense phone photos can merge adjacent bubbles.")
+        if not res.ok and res.stages:
+            st.image(list(res.stages.values())[-1], channels="BGR", caption="Detected bubbles and grid order", width="stretch")
+        if not cfg.answer_key:
+            st.info("Enter the answer key in Exam setup to grade this sheet.")
+            return
     if not res.ok:
         st.error(res.error)
-        if res.stages:
+        if res.stages and not res.option_counts:
             with st.expander("What the grader saw"):
                 st.image(cv2.cvtColor(res.stages["1 Original"], cv2.COLOR_BGR2RGB), width="stretch")
         return
@@ -102,9 +247,7 @@ def show_result(res, label: str):
     c3.metric("Grade", res.grade, res.remark, delta_color="off")
     c4.metric("Correct / Wrong", f"{res.correct} / {res.wrong}")
     c5.metric("Skipped / Multiple", f"{res.skipped} / {res.multiple}")
-    if res.multiple or res.skipped:
-        st.warning("Some questions were skipped or have more than one mark. Check them below before using this score.")
-
+    review_controls(res, reviews, source_id)
     left, right = st.columns([3, 2])
     with left:
         st.image(cv2.cvtColor(res.annotated, cv2.COLOR_BGR2RGB), caption="Graded sheet", width="stretch")
@@ -115,8 +258,8 @@ def show_result(res, label: str):
             df.style.apply(lambda r: [""] * len(r) if r["Result"] == "Correct" else ["background-color: rgba(230,0,0,0.12)"] * len(r), axis=1),
             hide_index=True, width="stretch", height=min(60 + 35 * len(df), 520),
         )
-        st.download_button("⬇ Graded image (PNG)", encode_png(res.annotated), f"{label}_graded.png", "image/png")
-        st.download_button("⬇ Question table (CSV)", df.to_csv(index=False), f"{label}_questions.csv", "text/csv")
+        st.download_button("⬇ Graded image (PNG)", encode_png(res.annotated), f"{label}_graded.png", "image/png", key=f"{source_id}_png")
+        st.download_button("⬇ Question table (CSV)", df.to_csv(index=False), f"{label}_questions.csv", "text/csv", key=f"{source_id}_csv")
     with st.expander("Pipeline stages (what the grader did)"):
         names = list(res.stages)
         cols = st.columns(4)
@@ -127,47 +270,65 @@ def show_result(res, label: str):
 # --------------------------------------------------------------------------- single sheet
 with tab_single:
     if cfg is None:
-        st.info("Fix the setup in the sidebar to continue.")
+        st.info(cfg_error)
     else:
-        source = st.radio("Image source", ["Upload a file", "Use the camera", "Try a project sample"], horizontal=True)
+        source = st.radio("Image source", ["Upload a file", "Guided camera", "Use the camera", "Try a project sample"], horizontal=True)
         data, label = None, "sheet"
         if source == "Upload a file":
             up = st.file_uploader("Photo or scan of the OMR sheet", type=["jpg", "jpeg", "png", "bmp", "webp"])
             if up:
                 data, label = up.getvalue(), up.name.rsplit(".", 1)[0]
+        elif source == "Guided camera":
+            data, label = guided_camera(), "guided"
         elif source == "Use the camera":
             cam = st.camera_input("Hold the whole sheet in view, flat and well lit")
             if cam:
                 data, label = cam.getvalue(), "camera"
         else:
             samples = sample_files()
-            if not preset.startswith("Sample"):
+            if not auto and not preset.startswith("Sample"):
                 st.info("The project samples are 5 × 5 sheets. Switch the sidebar to the sample preset to use them.")
             elif samples:
                 pick = st.selectbox("Sample", list(samples))
                 data, label = samples[pick].read_bytes(), pick
         if data:
-            with st.spinner("Grading…"):
-                res = grade_bytes(data, cfg)
-            show_result(res, label)
+            with st.spinner("Grading..."):
+                digest = hashlib.sha256(data + repr(cfg).encode()).hexdigest()
+                single_reviews = review_state("single", digest).setdefault(0, {})
+                res = grade_bytes(data, cfg, reviews=single_reviews)
+            show_result(res, label, single_reviews, f"single_{digest}")
 
 # --------------------------------------------------------------------------- batch
 with tab_batch:
-    if cfg is None:
-        st.info("Fix the setup in the sidebar to continue.")
+    if auto and cfg and not cfg.answer_key:
+        st.info("Enter the answer key before batch grading.")
+    elif cfg is None:
+        st.info(cfg_error)
     else:
         files = st.file_uploader("Upload all the sheets for this exam", type=["jpg", "jpeg", "png", "bmp", "webp"],
                                  accept_multiple_files=True, key="batch")
         if files:
-            results, rows = [], []
-            bar = st.progress(0.0, text="Grading…")
-            for i, f in enumerate(files):
-                res = grade_bytes(f.getvalue(), cfg)
-                results.append((f.name, res))
-                rows.append(summary_row(f.name, res))
-                bar.progress((i + 1) / len(files), text=f"Graded {i + 1} of {len(files)}")
-            bar.empty()
-            df = pd.DataFrame(rows)
+            compact = st.checkbox("Smaller ZIP with JPEG images", value=len(files) > 10,
+                                  help="Use JPEG for the batch photos. Individual downloads are always PNG.")
+            names = unique_names(f.name for f in files)
+            # Keep only the current user's latest report. Never share student uploads
+            # through a process-wide cache or retain all intermediate photos.
+            signature = (repr(cfg), tuple((name, hashlib.sha256(f.getbuffer()).digest())
+                                          for name, f in zip(names, files)))
+            decisions = review_state("batch", signature)
+            if st.session_state.get("batch_signature") != (signature, compact):
+                bar = st.progress(0.0, text="Grading...")
+
+                def graded_files():
+                    for i, (name, f) in enumerate(zip(names, files), 1):
+                        yield name, grade_bytes(f.getvalue(), cfg, reviews=decisions.get(name), include_stages=False)
+                        bar.progress(i / len(files), text=f"Graded {i} of {len(files)}")
+
+                st.session_state.report = batch_report(graded_files(), compact=compact)
+                st.session_state.batch_signature = (signature, compact)
+                bar.empty()
+            report = st.session_state.report
+            df = report.table
             graded = df[df["Status"] == "Graded"]
             m1, m2, m3, m4 = st.columns(4)
             m1.metric("Sheets", len(df))
@@ -177,21 +338,46 @@ with tab_batch:
             st.dataframe(df, hide_index=True, width="stretch")
             d1, d2 = st.columns(2)
             d1.download_button("⬇ Results (CSV)", df.to_csv(index=False), "omr_results.csv", "text/csv")
-            d2.download_button("⬇ Results + graded images (ZIP)", batch_zip(results), "omr_graded.zip", "application/zip")
+            d2.download_button("⬇ Results + graded images (ZIP)", report.archive, "omr_graded.zip", "application/zip")
             if len(graded):
-                st.bar_chart(graded["Grade"].value_counts().reindex([g for _, g, _ in GRADE_BANDS]).fillna(0), height=220)
-            pick = st.selectbox("Inspect a sheet", [n for n, _ in results])
-            show_result(dict(results)[pick], pick.rsplit(".", 1)[0])
+                with st.expander("Class performance by question"):
+                    st.caption("Includes all graded sheets, even those awaiting review. Unreadable sheets are excluded.")
+                    analysis = report.questions.sort_values(["Correct %", "Question"])
+                    st.dataframe(analysis, hide_index=True, width="stretch",
+                                 column_config={"Correct %": st.column_config.ProgressColumn(
+                                     "Correct %", min_value=0., max_value=100., format="%.1f%%")})
+                    st.download_button("Download question analysis", analysis.to_csv(index=False),
+                                       "question_analysis.csv", "text/csv")
+                grades = graded["Grade"].value_counts().reindex([g for _, g, _ in GRADE_BANDS], fill_value=0)
+                st.vega_lite_chart(
+                    pd.DataFrame({"Grade": grades.index, "Sheets": grades.values}),
+                    {"mark": "bar", "height": 180, "encoding": {
+                        "x": {"field": "Grade", "type": "ordinal", "sort": list(grades.index)},
+                        "y": {"field": "Sheets", "type": "quantitative", "axis": {"tickMinStep": 1}},
+                    }}, width="stretch",
+                )
+            pick = st.selectbox("Inspect a sheet", names)
+            selected = files[names.index(pick)]
+            sheet_reviews = decisions.setdefault(pick, {})
+            identifier = hashlib.sha256(repr((signature, pick)).encode()).hexdigest()
+            show_result(grade_bytes(selected.getvalue(), cfg, reviews=sheet_reviews),
+                        pick.rsplit(".", 1)[0], sheet_reviews, f"batch_{identifier}")
+        else:
+            st.session_state.pop("batch_reviews", None)
+            st.session_state.pop("report", None)
+            st.session_state.pop("batch_signature", None)
 
 # --------------------------------------------------------------------------- printable sheet
 with tab_print:
-    if cfg is None:
-        st.info("Fix the setup in the sidebar to continue.")
+    if auto:
+        st.info("Choose Custom sheet to design a printable exam with uniform or mixed options.")
+    elif print_error:
+        st.info(print_error)
     else:
-        st.write(f"A blank sheet with **{cfg.questions} questions × {cfg.choices} choices**, laid out for this grader. "
+        st.write(f"A blank sheet with **{questions} questions and up to {choices} choices**, laid out for this grader. "
                  "Print at 100% on A4, have students fill the bubbles fully, then photograph or scan the sheet.")
         title = st.text_input("Sheet title", "MULTIPLE CHOICE")
-        sheet = make_sheet(cfg.questions, cfg.choices, title=title)
+        sheet = make_sheet(questions, choices, title=title, option_counts=layout.get("expected_counts"))
         st.image(cv2.cvtColor(sheet, cv2.COLOR_BGR2RGB), width=420)
         p1, p2 = st.columns(2)
         p1.download_button("⬇ Printable PDF", sheet_to_pdf_bytes(sheet), "omr_sheet.pdf", "application/pdf")
@@ -199,13 +385,16 @@ with tab_print:
 
 # --------------------------------------------------------------------------- how it works
 with tab_how:
+    st.subheader("Try a 100-question exam")
+    st.write("Download and unzip a teacher key, a blank template, and three practice sheets with mixed options.")
+    st.download_button("Download practice exam", classroom_example, "practice_exam.zip", "application/zip")
     st.markdown(
         """
-**Pipeline** (the same idea as the project report, hardened for real photos)
+**How grading works**
 
-1. **Preprocess**: grayscale, Gaussian blur, Canny edges.
-2. **Find the answer grid**: candidate rectangles are tested and the one whose bubbles sit on a regular
-   rows × columns lattice wins, so the paper edge or a table edge is never mistaken for the grid.
+1. **Preprocess** the image to identify edges and correct perspective.
+2. **Find grids** using printed borders. Auto-detect reads each grid from top to bottom,
+   then moves right. Stacked bands are processed in page order.
 3. **Flatten**: a four-point perspective transform gives a top-down view, even for tilted photos.
 4. **Even out the lighting**: the paper brightness is divided out so shadows and gradients disappear.
 5. **Read the bubbles**: the inside of each bubble is measured, so the printed outline never counts as a mark.

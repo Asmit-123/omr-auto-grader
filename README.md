@@ -1,103 +1,173 @@
 # OMR Sheet Auto-Grader
 
-Photograph or scan a filled multiple-choice OMR sheet and get the score, percentage, grade and colour-coded
-feedback in seconds. A web app built with Python, OpenCV and Streamlit. No special scanner needed.
+Grade multiple-choice answer sheets from a scan, phone photo, or camera capture. The
+Python app uses OpenCV for bubble detection and Streamlit for the interface.
 
-This is the finished product of the project in the reports: the prototype (`Main.py` / `utils.py`) was a
-fixed 5 × 5 script with a hard-coded key; this version is a configurable, tested, deployable web app.
-
-**Live app:** https://omr-auto-grader.streamlit.app/
-
-## What it does
-
-| Feature | Status |
-|---|---|
-| Any number of questions x choices (tested 5 to 30 questions, 4 to 5 choices per grid) | done |
-| Answer key typed in the UI (`B, E, A, D, C`, `BEADC` or `2 5 1 4 3`) | done |
-| Marks per question and optional **negative marking** (score never drops below 0) | done |
-| Correct / wrong / **skipped** / **multiple marks** detection | done |
-| Grade bands A1 to D from the report (Table 6) | done |
-| Colour feedback drawn onto your original photo, score written in the GRADE box | done |
-| Upload, **live camera** or sample input | done |
-| **Batch grading**, summary table, CSV and ZIP of graded images, "needs review" flags | done |
-| Printable blank sheet generator (PDF/PNG) for any question count | done |
-| Handles tilt, perspective, shadows, noise, sheet photographed on a table | done (tested) |
-| Never crashes on a bad photo; shows what the grader saw instead | done |
+For offline Android grading, see the [phone setup and practice check](android/README.md#first-offline-check).
+It covers a sample exam, restarting with unfinished work, checking expected scores and making a backup.
 
 ## Run locally
 
-```bash
+The container uses Python 3.12. Local checks used Python 3.14. In a Windows PowerShell terminal in the project folder, run
+
+```powershell
 python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-streamlit run app.py               # opens http://localhost:8501
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-Try it immediately: choose **Grade one sheet -> Try a project sample**. With the default key `B, E, A, D, C`,
-`sheet2` scores 3/5 (60%, grade B2).
+On macOS or Linux, use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe`.
+The app normally opens at [localhost:8501](http://localhost:8501).
 
-## Deploy
+The [hosted app](https://omr-auto-grader.streamlit.app/) may be on an earlier release.
+These instructions describe the local code.
 
-The app is one container, so any host works.
+## Try it with sample data
 
-**Streamlit Community Cloud (free, easiest)**
-1. Push this folder to a GitHub repo.
-2. Go to share.streamlit.io, click **New app**, pick the repo, main file `app.py`, and deploy.
-   It installs `requirements.txt` automatically.
+- For a five-question example, choose **Try a project sample** and select **sheet2**.
+  The supplied key gives 3/5, 60%, grade B2.
+- For a full class, unzip [the 100-question practice exam](examples/practice_exam.zip).
+  Under **Auto-detect layout**, select **Read key from a marked sheet**, upload
+  `teacher.png` and check the result against `key.txt`. In **Batch grading**, select
+  the three images from `students`. At one point per question with no penalty,
+  expect 100, 80 and 60. Sheet B has a blank at Q1 and two marks at Q100.
+  You can also download this example in **How it works**.
 
-**Render (free tier, uses the included Dockerfile)**
-1. Push to GitHub, then Render -> **New + -> Blueprint** -> pick the repo (`render.yaml` is included).
+## Set up an exam
 
-**Any Docker host (Railway, Fly.io, Cloud Run, your own server)**
-```bash
+| Mode | When to use it |
+| --- | --- |
+| Auto-detect layout | Count rows and choices from each image. Leave the key empty to see the detected layout and bubble centres before grading. |
+| Custom sheet | Print a new exam or check a known layout. Select 1–200 questions and 2–10 choices. For mixed rows, set the maximum and enable **Vary options by question**. |
+| Sample sheet | Use the supplied 5 × 5 project samples and their preset answer key. |
+
+Type a key as `BEADC`, `B, E, A, D, C` or `2 5 1 4 3`. Each row has one correct
+answer. For a marked teacher sheet, fill exactly one bubble per question. Check
+all extracted answers. Replace any `?` entries before grading. The reference also
+checks the grid sizes and each row's option count against the student's sheet.
+
+Custom sheets print without a key. Download an A4 PDF or PNG under **Print a sheet**.
+Exams over 30 questions use two to four balanced columns. Print at actual size.
+For dense layouts, check that the bubbles can be marked individually and use a scan.
+The printable size limits are separate from automatic layout recognition.
+
+### Photographing an answer sheet
+
+1. Keep the full page upright, flat and evenly lit with all four corners visible.
+2. Use separated rectangular borders around answer grids. Keep question numbers
+   and labels outside. Each row needs at least two visible bubble outlines of
+   similar size. Use regular spacing and consistent left or centre alignment.
+3. Read each grid top to bottom, moving across a band from left to right.
+   Stacked bands are read from top to bottom. Options are numbered from the left.
+   Check the detected order before grading. The app does not read printed numbers.
+4. Choose **Guided camera** to request the rear camera on HTTPS or localhost.
+   **Upload a file** also works with a photo taken separately. Supported uploads include JPG,
+   PNG, BMP and WebP, up to 25 MB per file. PDF is a print format only.
+
+A rejection means the engine could not verify a layout or match it to the key.
+Retake the photo, check the key, or use a clearer scan. A partially hidden bubble
+can resemble a shorter row. Very faint marks, heavy shadows, torn borders, sideways
+photos and very dense layouts still require care. Unsupported formats include
+unbordered grids, arbitrary numbering, handwritten names and student ID recognition.
+The app does not join multiple pages into one student's exam. Confirm the detected
+question count on the reference, particularly for photos with cropped margins.
+
+## Guided capture and physical verification
+
+**Guided camera** analyses the preview locally for page framing, contrast,
+focus and movement. On a darker background, keep all four edges visible
+until capture. A frozen frame is only a preview. Select **Use this photo**
+to send that image to the current Streamlit server, or retake it. Manual
+capture remains available. The requested rear lens depends on the device
+and browser. If live capture is unavailable, use **Upload a file**.
+
+The [Android app](android/README.md) bundles the same Python grading engine.
+Scan or type a key, capture or open a student sheet, review answers and export
+JPEG and CSV files offline. The app saves exams, results and photos on the device.
+Reopen any graded sheet from Class results. Export important records separately.
+
+To check independently labelled real photographs, use a private local directory.
+Cover student identifiers and use anonymous filenames. Copy
+[the example CSV](examples/expected.csv), then give each photo a filename, its
+space-separated option counts and the student's actual marks in reading order.
+Use `-` for a blank and `B+D` for two marks. For instance, `image.jpg,2 4 5,A - B+D`
+has three questions. Run from the project root with your CSV and folder paths.
+
+```sh
+python -m benchmarks.field_check examples/expected.csv samples
+node --test tests/camera.test.cjs
+```
+
+The first command checks the four bundled examples. It reports mismatched
+questions and rejections separately. It never infers expected marks from the
+grader. The second command runs optional JavaScript capture checks using Node.
+
+## Review and export
+
+The app reports marks, percentage, grade, and the numbers correct, wrong, skipped
+and multiply marked. Incorrect and multiply marked answers incur the configured
+penalty. Blank answers receive zero and total marks cannot fall below zero.
+
+Check flagged questions, particularly light pencil and erasures. Use **Review or
+correct an answer** to select the student's actual choices against the original
+photo. Confirm no options to record a blank. **Restore detection** undoes that
+decision. Confirmed choices update the score and feedback image. The question
+CSV retains the original detection and the reviewed answer.
+
+Review decisions and reports are session-local. Save downloads before changing
+uploads, exam settings or file order, or closing the app. There is no database.
+Batch names come from filenames. Identical stems receive distinct suffixes.
+
+- A single sheet exports a graded PNG and question CSV.
+- A batch exports a summary CSV and a ZIP with `results.csv`, graded images,
+  question tables and, if any sheets were graded, `question_analysis.csv`.
+  Class statistics include graded sheets awaiting review and exclude unreadable
+  sheets. An unusual batch layout is flagged for comparison.
+  For more than ten uploads the ZIP defaults to JPEG to save memory and download
+  time. Clear **Smaller ZIP with JPEG images** if you need lossless PNGs.
+
+## Engine API
+
+```python
+import cv2
+from omr_grader.engine import OMRConfig, grade_image, read_marked_key
+
+master = read_marked_key(cv2.imread("teacher.png"))
+if any(answer is None for answer in master.answers):
+    raise ValueError("Review the teacher key before grading")
+config = OMRConfig(
+    auto_detect=True,
+    answer_key=master.answers,
+    expected_counts=master.counts,
+    expected_grids=master.grid_sizes,
+)
+result = grade_image(cv2.imread("students/B.png"), config)
+if result.ok:
+    print(result.grid_sizes, result.option_counts, result.marks)
+else:
+    print(result.error)
+```
+
+Python keys and options use zero-based indexes. For a preview, pass
+`OMRConfig(auto_detect=True, answer_key=[])` and inspect `result.option_counts`
+and `result.grid_sizes`. The result is ungraded until a valid key is supplied.
+Optional `reviews={1: [0], 2: []}` confirms A for Q1 and a blank for Q2.
+Review keys are one-based question numbers.
+
+## Testing and deployment
+
+Install `requirements-dev.txt` and run `python -m pytest -q`. For reproducible
+photo sweeps see [benchmark instructions](benchmarks/README.md) and [recorded results](benchmarks/RESULTS.md). Simulated photos
+measure performance under their specified transformations. Validate any new
+printed form against independently checked real sheets before relying on scores.
+
+Deploy Streamlit with `app.py` as the entry point. For Docker run
+
+```sh
 docker build -t omr-grader .
-docker run -p 8501:8501 omr-grader        # honours $PORT on hosts that set it
+docker run -p 8501:8501 omr-grader
 ```
 
-Health check endpoint: `/_stcore/health`. Upload limit is 25 MB per file (`.streamlit/config.toml`).
-
-## Using it well
-
-* Use **Print a sheet** to make sheets this grader is designed for. Fill bubbles fully.
-* **On a phone, use "Upload a file"**, not the camera box: it opens your phone's own camera app on the back camera.
-  The in-page camera box cannot be forced to the back camera (a limit of the Streamlit web app; the planned Android
-  app will handle this properly).
-* Keep the whole sheet in frame, flat, with even light. Heavy shadow across the grid is the main cause of misreads.
-* Your own sheet design also works if it has one bordered answer grid with bubbles in a regular rows x columns
-  layout (like the hand-drawn project sheets), with an optional bordered box below it for the grade.
-* Questions with two marks or no mark are flagged so you can review them.
-* **Known limit:** one grid of more than about 30 questions was not reliable on phone photos because the rows get
-  too thin. Split longer exams over two sheets, or use a flatbed scan.
-
-## Project layout
-
-```
-app.py                  Streamlit web app (UI only)
-omr_grader/engine.py    detection, perspective warp, lighting normalisation, bubble reading, grading
-omr_grader/service.py   decoding uploads, result tables, CSV / ZIP export
-omr_grader/sheet.py     printable sheet generator
-samples/                the project's hand-drawn sample sheets
-tests/                  30 tests (real samples, synthetic phone photos, UI smoke tests)
-Dockerfile, render.yaml, .streamlit/config.toml, requirements.txt
-```
-
-## Tests
-
-```bash
-pip install -r requirements-dev.txt
-pytest
-```
-
-The suite grades the original project sheets, plus randomly filled generated sheets that are tilted,
-perspective-skewed, shadowed, noisy and placed on a table background, and drives the real UI.
-
-## How it works
-
-1. Grayscale, blur, Canny edges.
-2. Candidate rectangles are tested; the one whose bubbles sit centred in a rows x columns lattice is the answer grid
-   (so the paper edge is never picked by mistake).
-3. Four-point perspective transform flattens the grid, keeping the real cell proportions.
-4. Paper brightness is divided out, so shadows and gradients disappear.
-5. The inside of each bubble is measured, so printed outlines never count as marks. The threshold adapts to how dark
-   this sheet's pen is.
-6. Grading, score card and colour feedback are warped back onto the original photo.
+The container uses `PORT` (default 8501) with health endpoint `/_stcore/health`.
+Render configuration is in `render.yaml`. Hosting student photos requires an
+appropriate private deployment and access controls.

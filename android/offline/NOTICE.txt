@@ -1,0 +1,10 @@
+OMR Grader offline runtime
+
+Pyodide 0.27.7, distributed unmodified under MPL 2.0.
+Source: https://github.com/pyodide/pyodide/tree/0.27.7
+License: pyodide-license.txt
+CPython 3.12: python-license.txt
+NumPy 2.0.2 and OpenCV Python 4.10.0.84 are included as original Pyodide wheels,
+with their license and third-party notices inside each wheel's dist-info directory.
+Runtime source distribution: https://cdn.jsdelivr.net/pyodide/v0.27.7/full/
+All runtime files are bundled with the app, including the wheel integrity manifest.

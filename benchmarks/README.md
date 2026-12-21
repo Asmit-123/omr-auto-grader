@@ -1,0 +1,64 @@
+# Reproduce the layout checks
+
+Run from the repository root in the project Python environment. Each command writes
+a **new** CSV, refusing to overwrite existing results. The benchmarks run in one
+process with one OpenCV thread. The sample jobs below can take an hour or more.
+
+```sh
+python -m benchmarks.evaluate normal.csv --level normal --start 70000 --cases 3600 --exhaustive
+python -m benchmarks.evaluate difficult.csv --level difficult --start 80000 --cases 3600 --exhaustive
+python -m benchmarks.evaluate scans.csv --level scan --start 90000 --cases 3600 --exhaustive --configured
+python -m benchmarks.evaluate samples.csv --samples --start 100000 --cases 800
+python -m benchmarks.evaluate random.csv --start 110000 --cases 1600
+python -m benchmarks.independent external.csv --start 12000 --cases 9000
+python -m benchmarks.reference pairs.csv --start 120000 --cases 3000
+python -m benchmarks.reference freshpairs.csv --start 130000 --cases 6000
+python -m benchmarks.print_roundtrip
+python -m benchmarks.print_roundtrip --exhaustive
+python -m benchmarks.print_roundtrip --exhaustive --dpi 300
+python -m benchmarks.classroom --size 25
+python -m benchmarks.classroom --size 100 --compact
+```
+
+For a quick check, reduce `--cases` to 20. For an exhaustive run, each 3,600-case
+cycle covers every printable question/choice combination twice. The second pass
+varies option counts on sheets with three or more choices. The generator also
+includes blank sheets, last-option patterns, skips, multiple marks and incorrect
+answers. Configured mode passes supplied counts to check against detections.
+
+Normal and difficult images simulate camera roll, perspective, a table background,
+lighting gradients, random noise, blur and JPEG compression. Difficult cases
+use greater tilt and brightness variation, and a smaller apparent image.
+The sample run repeatedly transforms four original 5 × 5 images.
+The independent generator uses a separate drawing implementation with different
+aspect ratios, spacing, line thickness, outlines, jitter and alignment.
+
+Each reference case takes two separately simulated photos of the same exam.
+The teacher key must match every expected choice and row size before the
+student photo is graded. The check then compares the answers, score,
+number correct and multiple marks to the source. It uses two points per
+correct answer and a half-point penalty, with a minimum score of zero.
+
+The PDF check requires Poppler's `pdftoppm` on PATH, or supply
+`--renderer /path/to/pdftoppm`. It renders A4 sheets at 150 and 300 dpi,
+checks the physical dimensions, reads the blank page, and simulates a student
+filling that rendered template. The exhaustive variant checks all 1,800 size combinations at each requested resolution. It does not require a printer.
+
+The classroom check runs the batch report and verifies its files and summary
+counts in memory. Allocation figures are from Python tracemalloc and do not
+measure total process memory, OpenCV native buffers or browser storage.
+
+| Status | Meaning |
+| --- | --- |
+| exact | All selected bubble indexes and row option counts agree with the source. |
+| rejected | No score was issued. See the reason column. |
+| misread | A score was issued with at least one layout or selection discrepancy, even if the numeric score happened to match. |
+
+Reproduce a single standard exhaustive case with
+`benchmarks.evaluate.evaluate(seed, level, True, original_start)`. Preserve the
+original start value because it controls the position within the sweep.
+For independent layouts, use `benchmarks.independent.evaluate_external(seed, level)`.
+
+These synthetic cases do not estimate accuracy on real classrooms, unrelated form
+designs, different printers or all camera hardware. Test each new form on real
+photos with manually checked answers. A review flag is separate from a rejection.

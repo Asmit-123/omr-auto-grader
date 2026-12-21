@@ -1,0 +1,83 @@
+"""Compare the offline APK with this checkout and its Android build settings."""
+import argparse
+from collections import Counter
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+import subprocess
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def sources(root=ROOT):
+    expected = {"assets/engine.py": root / "omr_grader/engine.py"}
+    for folder in (root / "android/offline", root / "omr_grader/camera"):
+        for path in folder.rglob("*"):
+            if not path.is_file() or "__pycache__" in path.parts:
+                continue
+            name = "assets/" + path.relative_to(folder).as_posix()
+            if name in expected:
+                raise ValueError(f"Colliding source assets: {name}")
+            expected[name] = path
+    return expected
+
+
+def verify_assets(archive, expected):
+    names = [i.filename for i in archive.infolist() if not i.is_dir()]
+    duplicates = [name for name, count in Counter(names).items() if count > 1]
+    if duplicates:
+        raise ValueError(f"Duplicate entries: {duplicates}")
+    if not {"classes.dex", "AndroidManifest.xml"} <= set(names):
+        raise ValueError("Missing Android manifest or executable")
+    actual = {name for name in names if name.startswith("assets/")}
+    if actual != set(expected):
+        raise ValueError(f"Asset list differs: {sorted(actual.symmetric_difference(expected))}")
+    for name, source in expected.items():
+        if archive.read(name) != source.read_bytes():
+            raise ValueError(f"Asset differs: {name}")
+
+
+def verify_badging(output, gradle):
+    package = re.search(r"^package: (.*)$", output, re.M)
+    if not package:
+        raise ValueError("Missing package metadata")
+    info = dict(re.findall(r"(\w+)='([^']+)'", package.group(1)))
+    info.update(re.findall(r"^(minSdkVersion|sdkVersion|targetSdkVersion):'(\d+)'", output, re.M))
+    # Older build tools label the minimum SDK as sdkVersion.
+    info.setdefault("minSdkVersion", info.get("sdkVersion"))
+    for setting, key in [("applicationId", "name"), ("versionCode", "versionCode"),
+                         ("versionName", "versionName"), ("minSdk", "minSdkVersion"),
+                         ("targetSdk", "targetSdkVersion")]:
+        match = re.search(rf"^\s*{setting}\s+['\"]?([\w.]+)", gradle, re.M)
+        if not match or match.group(1) != info.get(key):
+            raise ValueError(f"Mismatch in {setting}")
+    permissions = re.findall(r"^\s*uses-(?:implied-)?permission[^:]*:\s+name='([^']+)'",
+                             output, re.M)
+    if set(permissions) != {"android.permission.CAMERA"}:
+        raise ValueError(f"Expected camera permission only, got {permissions}")
+    return {key: info[key] for key in ("name", "versionName", "versionCode", "minSdkVersion",
+                                       "targetSdkVersion")} | {"permissions": sorted(set(permissions))}
+
+
+def verify(apk, aapt2):
+    expected = sources()
+    with ZipFile(apk) as archive:
+        verify_assets(archive, expected)
+        bad = archive.testzip()
+        if bad:
+            raise ValueError(f"Corrupt ZIP entry: {bad}")
+    output = subprocess.run([str(aapt2), "dump", "badging", str(apk)], check=True,
+                            capture_output=True, encoding="utf-8").stdout
+    info = verify_badging(output, (ROOT / "android/app/build.gradle").read_text(encoding="utf8"))
+    return {**info, "matched_assets": len(expected), "apk": apk.name,
+            "bytes": apk.stat().st_size, "sha256": sha256(apk.read_bytes()).hexdigest()}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("apk", type=Path)
+    parser.add_argument("--aapt2", default="aapt2", help="Path to Android SDK aapt2")
+    args = parser.parse_args()
+    print(json.dumps(verify(args.apk, args.aapt2), indent=2))

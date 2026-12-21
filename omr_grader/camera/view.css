@@ -1,0 +1,12 @@
+.capture{max-width:560px;margin:0 auto;font:16px/1.45 system-ui,sans-serif;color:inherit}
+.capture [hidden]{display:none!important}
+.capture .viewport{position:relative;width:fit-content;max-width:100%;margin:auto;background:#142039;border-radius:14px;overflow:hidden}
+.capture video,.capture canvas{display:block;max-height:58vh;max-width:100%;width:auto;height:auto}
+.capture .outline{position:absolute;inset:5% 7%;border:2px dashed #fff;border-radius:8px;box-shadow:0 0 0 100vmax #09132944;pointer-events:none}
+.capture .ready{border:3px solid #39e8a6}
+.capture .hint{margin:12px 0;font-weight:600}
+.capture input{accent-color:#2058ce;width:18px;height:18px;vertical-align:middle}
+.capture .actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.capture button{font:inherit;font-weight:600;cursor:pointer;border:1px solid #2563eb;border-radius:9px;background:#2058ce;color:white;min-height:46px;padding:8px 18px}
+.capture .reset,.capture .stop{background:transparent;color:inherit;border-color:#8696af}
+.capture small{display:block;opacity:.78;font-size:13px}

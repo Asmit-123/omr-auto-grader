@@ -1,0 +1,40 @@
+// Load the Python runtime, wheels, and engine exclusively from the APK.
+async function boot() {
+    const indexURL = new URL("runtime/", self.location.href).href;
+    importScripts(indexURL + "pyodide.js");
+    const py = await loadPyodide({indexURL});
+    await py.loadPackage(["numpy","opencv-python"]);
+    for (const file of ["engine.py","grade_bridge.py"]) {
+        const response = await fetch(file);
+        if (!response.ok) throw new Error("Missing asset: " + file);
+        py.FS.writeFile(file, await response.text());
+    }
+    py.runPython("from grade_bridge import response");
+    self.onmessage = ({data}) => {
+        const {pixels, ...job} = data;
+        try {
+            py.FS.writeFile("/tmp/sheet.rgba", new Uint8Array(pixels));
+            py.globals.set("request_json",JSON.stringify(job));
+            const result = JSON.parse(py.runPython("response(request_json)"));
+            if (!result.error && job.mode === "student") {
+                const bytes = py.FS.readFile("/tmp/feedback.rgba");
+                result.feedback = bytes.buffer;
+                self.postMessage(result,[bytes.buffer]);
+            } else {
+                self.postMessage(result);
+            }
+        } catch (error) {
+            console.error(error);
+            self.postMessage({error:"Reading failed. Try another image or restart the app."});
+        } finally {
+            for (const name of ["/tmp/feedback.rgba","/tmp/sheet.rgba"]) {
+                if (py.FS.analyzePath(name).exists) py.FS.unlink(name);
+            }
+        }
+    };
+    self.postMessage({ready:true});
+}
+boot().catch(error => {
+    console.error(error);
+    self.postMessage({failed:true});
+});

@@ -1,5 +1,101 @@
 # Changelog
 
+## 1.21.0.dev0
+
+- Android 0.19.0 adds an exam dashboard, bottom navigation and a score breakdown. Review totals include unconfirmed edits.
+- Show active exam settings and key status above the web grading tabs and refresh the interface on both platforms.
+
+## 1.20.0.dev0 (local development)
+
+- Add a local APK verifier, complete asset checks and an offline practice walkthrough for Android 0.18.0. The installed app is unchanged.
+
+## 1.19.0.dev0 (local development)
+
+- Android 0.18.0 reuses an answer key and settings in a new class without student data. Repeated copies and restores get distinct suggested names.
+
+## 1.18.0.dev0 (local development)
+
+- Android 0.17.0 shows queued photos and draft counts in Saved exams. Add regression checks for interrupted grading and isolation across exams.
+
+## 1.17.0.dev0 (local development)
+
+- Android 0.16.0 saves one ungraded photo and student identity per exam and resumes them after restart. Saving the grade clears the pending record atomically.
+
+## 1.16.0.dev0 (local development)
+
+- Android 0.15.0 saves pending review edits locally by sheet and recovers them after restart. Drafts stay separate from grades and exports.
+
+## 1.15.0.dev0 (local development)
+
+- Android 0.14.0 validates sheet images and answer consistency before publishing restored exams. Rebuild duplicate detection for older backups.
+
+## 1.14.0.dev0 (local development)
+
+- Android 0.13.0 keeps pending corrections through filter changes and individual confirmations. Review, confirm or discard several edits together.
+
+## 1.13.0.dev0 (local development)
+
+- Android 0.12.0 warns about repeated photos, protects pending student work and preserves student mode when cancelling teacher image selection.
+
+## 1.12.0.dev0 (local development)
+
+- Map detected rows back onto the original photo and add zoomable, aligned review in Android 0.11.0.
+
+## 1.11.0.dev0 (local development)
+
+- Android 0.10.0 adds sortable per-question class statistics and an aggregate CSV export.
+
+## 1.10.0.dev0 (local development)
+
+- Android 0.9.0 streams a combined class answers CSV with per-question marks, detected and confirmed selections, and student details.
+
+## 1.9.0.dev0 (local development)
+
+- Retry additional observed edges when panel detection fails. Include the shared engine in Android 0.8.0 and add independent photo regressions.
+
+## 1.8.0.dev0 (local development)
+
+- Android 0.7.0 adds question jumps, next-flag navigation, automatic review advancement and a class filter for unresolved flags.
+
+## 1.7.0.dev0 (local development)
+
+- Android 0.6.0 streams local exam backups and restores them as separate copies with checksums and staged writes.
+
+## 1.6.0.dev0 (local development)
+
+- Android 0.5.0 adds storage estimates, quota warnings and a cancellable check for missing student records and photos.
+
+## 1.5.0.dev0 (local development)
+
+- Add optional student names, roll numbers, duplicate checks, search and student details in both CSV exports to Android 0.4.0.
+- Show class averages, highest percentage and number of sheets needing review.
+
+## 1.4.0.dev0 (local development)
+
+- Save multiple named exams, keys, grading settings, photos and detailed results in Android 0.3.0.
+- Resume grading and correct earlier sheets after restarting. Verify persistence in offline Chrome.
+
+## 1.3.0.dev0 (local development)
+
+- Bundle the Python grading engine and its runtime in Android 0.2.0 for offline grading.
+- Add scanned and typed keys, mixed layouts, review, scoring and local JPEG and CSV exports on Android.
+- Exercise packaged assets in offline Chromium with simulated camera input.
+
+## 1.2.0.dev0 (local development)
+
+- Add guided camera capture to Streamlit with on-device frame checks and manual confirmation.
+- Share the capture screen with a camera-only Android companion.
+- Add a local comparison tool for independently labelled photos.
+
+## 1.1.0.dev0 (local development)
+
+- Detect multiple answer grids in reading order and count options per row.
+- Generate mixed-option A4 templates and split long exams into columns.
+- Read marked teacher keys, check layouts and flag uncertain marks for review.
+- Record teacher corrections in scores, annotated images and question exports.
+- Process batch images incrementally and include class question analysis in the ZIP.
+- Add a 100-question practice exam, regression tests and synthetic photo benchmarks.
+
 ## 1.0.1
 - Replaced the deprecated `use_container_width` setting with `width="stretch"`; minimum Streamlit is now 1.66.
 - App footer and package now show the version number.

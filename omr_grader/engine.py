@@ -1,13 +1,8 @@
-"""OMR engine: sheet detection, perspective correction, bubble reading, grading.
+"""Detect, rectify and grade one or more OMR panels in an upright photo.
 
-This is a generalised, hardened version of the original prototype (Main.py / utils.py):
-
-* any number of questions x choices (the prototype was fixed at 5 x 5)
-* configurable answer key, marks per correct answer and negative marking
-* adaptive mark threshold instead of a fixed pixel count
-* detects multiple marks and skipped questions explicitly
-* validates the detected grid so a page border / table edge is not mistaken for it
-* never raises on a bad photo: returns a result with ``error`` set instead
+Auto mode determines question and choice counts from visible outlines.
+Custom mode verifies the detected layout and supports a fixed-grid fallback
+for short uniform forms. See GradeResult.error when a layout is rejected.
 """
 from __future__ import annotations
 
@@ -55,16 +50,28 @@ class OMRConfig:
     answer_key: list[int] = field(default_factory=lambda: [1, 4, 0, 3, 2])  # 0-based
     marks_correct: float = 1.0
     marks_wrong: float = 0.0  # marks deducted per wrong answer (negative marking)
-    ink_level: int = 105  # lighting-normalised grey level (0-255) below which a pixel counts as pen ink
+    ink_level: int = 145  # lighting-normalised grey level (0-255) below which a pixel counts as pen ink
     interior: float = 0.55  # fraction of the bubble radius that is measured (keeps the outline out)
     min_fill: float = 0.20  # a bubble must be at least this inked to count as marked
     relative_fill: float = 0.35  # ...and at least this fraction of a typical filled bubble
     cell_px: int = 80  # size of one bubble cell in the flattened sheet
     max_side: int = 2800  # input images are scaled so the longer side is at most this
 
+    auto_detect: bool = False
+    expected_counts: Optional[list[int]] = None
+    expected_grids: Optional[list[int]] = None
+
     def validate(self) -> None:
-        if not 1 <= self.questions <= 100:
-            raise ValueError("questions must be between 1 and 100")
+        if self.expected_counts is not None and not self.auto_detect:
+            if len(self.expected_counts) != self.questions:
+                raise ValueError("Enter one option count for each question.")
+            if any(n < 2 or n > self.choices for n in self.expected_counts):
+                raise ValueError(f"Option counts must be between 2 and {self.choices}.")
+        if self.auto_detect:
+            # Validate against the observed rows only after locating the bubbles.
+            return
+        if not 1 <= self.questions <= 200:
+            raise ValueError("questions must be between 1 and 200")
         if not 2 <= self.choices <= 10:
             raise ValueError("choices must be between 2 and 10")
         if len(self.answer_key) != self.questions:
@@ -72,6 +79,8 @@ class OMRConfig:
                 f"answer key has {len(self.answer_key)} entries but there are {self.questions} questions"
             )
         for i, a in enumerate(self.answer_key):
+            if self.expected_counts and a >= self.expected_counts[i]:
+                raise ValueError(f"Answer {i + 1} exceeds that row's option count.")
             if not 0 <= a < self.choices:
                 raise ValueError(f"answer key entry {i + 1} is outside the {self.choices} available choices")
 
@@ -84,6 +93,22 @@ class QuestionResult:
     correct: int  # 0-based index of the right answer
     fills: list[float]
     marks: float
+    detected: list[int] = field(default_factory=list)
+    reviewed: bool = False
+    uncertain: bool = False
+    photo_outline: Optional[list[list[float]]] = None  # normalized corners in reading order
+
+    @property
+    def review_reason(self):
+        if self.reviewed:
+            return ""
+        if self.uncertain:
+            return "Borderline mark"
+        if self.status == STATUS_SKIPPED:
+            return "Blank"
+        if self.status == STATUS_MULTIPLE:
+            return "Multiple"
+        return ""
 
 
 @dataclass
@@ -104,6 +129,8 @@ class GradeResult:
     warped: Optional[np.ndarray] = None  # flattened answer grid with feedback
     stages: dict[str, np.ndarray] = field(default_factory=dict)  # pipeline images for debugging
     grade_box_found: bool = False
+    option_counts: list[int] = field(default_factory=list)
+    grid_sizes: list[int] = field(default_factory=list)
 
 
 # ----------------------------------------------------------------------------
@@ -122,7 +149,35 @@ def reorder(points: np.ndarray) -> np.ndarray:
     return out
 
 
-def _quad_candidates(gray: np.ndarray, min_frac: float, max_frac: float):
+def _fit_frame(contour, corners):
+    """Fit straight sides to the contour, excluding rounded or blurred corners."""
+    points = contour.reshape(-1, 2).astype(np.float32)
+    lines = []
+    for a, b in zip(corners, np.roll(corners, -1, axis=0)):
+        direction = b - a
+        length = np.linalg.norm(direction)
+        if length < 20:
+            return corners
+        tangent = direction / length
+        normal = np.array([-tangent[1], tangent[0]])
+        along = (points - a) @ tangent
+        distance = np.abs((points - a) @ normal)
+        edge = points[(along > .08 * length) & (along < .92 * length) & (distance < min(.035 * length + 10, 28))]
+        if len(edge) < 8:
+            return corners
+        vx, vy, x, y = cv2.fitLine(edge, cv2.DIST_L2, 0, .01, .01).ravel()
+        lines.append(np.float32([vy, -vx, vx*y - vy*x]))
+    refined = []
+    for i, line in enumerate(lines):
+        x, y, z = np.cross(lines[i-1], line)
+        if abs(z) < .5:
+            return corners
+        refined.append([x/z, y/z])
+    result = np.float32(refined)
+    return result if np.max(np.abs(result - corners)) < 30 else corners
+
+
+def _quad_candidates(gray: np.ndarray, min_frac: float, max_frac: float, refine=False, alternates=None):
     """All convex 4-corner contours with a plausible area, biggest first (de-duplicated)."""
     h, w = gray.shape[:2]
     img_area = float(h * w)
@@ -136,14 +191,18 @@ def _quad_candidates(gray: np.ndarray, min_frac: float, max_frac: float):
 
     found: list[tuple[float, np.ndarray]] = []
     for em in edge_maps:
-        contours, _ = cv2.findContours(em, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+        contours, _ = cv2.findContours(em, cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE if refine else cv2.CHAIN_APPROX_SIMPLE)
         for c in contours:
             area = cv2.contourArea(c)
             if area < min_frac * img_area or area > max_frac * img_area:
                 continue
             peri = cv2.arcLength(c, True)
-            approx = cv2.approxPolyDP(c, 0.02 * peri, True)
+            approx = cv2.approxPolyDP(c, .02 * peri, True)
             if len(approx) == 4 and cv2.isContourConvex(approx):
+                if refine:
+                    approx = _fit_frame(c, approx.reshape(4, 2).astype(np.float32))
+                    approx[:, 0] = np.clip(approx[:, 0], 0, w - 1)
+                    approx[:, 1] = np.clip(approx[:, 1], 0, h - 1)
                 found.append((area, reorder(approx)))
 
     found.sort(key=lambda t: t[0], reverse=True)
@@ -151,8 +210,10 @@ def _quad_candidates(gray: np.ndarray, min_frac: float, max_frac: float):
     for area, quad in found:
         centre = quad.mean(axis=0)
         dup = False
-        for a2, q2 in unique:
-            if np.linalg.norm(centre - q2.mean(axis=0)) < 0.03 * max(h, w) and abs(area - a2) / a2 < 0.25:
+        for index, (a2, q2) in enumerate(unique):
+            if np.linalg.norm(centre - q2.mean(axis=0)) < 0.03 * max(h, w) and abs(area - a2) / a2 < 0.35:
+                if alternates is not None:
+                    alternates.setdefault(index, []).append((area, quad))
                 dup = True
                 break
         if not dup:
@@ -223,19 +284,245 @@ def _pick_grid(gray: np.ndarray, cands, cfg: OMRConfig):
         if score > best_score + 1e-9 or (abs(score - best_score) <= 0.05 and best is not None and area < best[0]):
             best, best_score = (area, quad), max(score, best_score)
     if best is None or best_score < 0.35:
-        # nothing looked like a bubble grid; fall back to the largest quad (prototype behaviour)
-        return (cands[0] if cands else None), best_score
+        return None, best_score
     return best, best_score
+
+
+def _detect_rows(gray: np.ndarray, clean_edges=False):
+    """Find bubble outlines, including filled ones, without a supplied grid size."""
+    mask = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+                                 cv2.THRESH_BINARY_INV, 41, 9)
+    # Separate outlines touching the frame. Only remove long, straight strokes,
+    # since cutting a fixed strip can erase the first option under perspective.
+    for plane in (mask, mask.T):
+        length = max(12, int(.32 * plane.shape[1]))
+        lines = cv2.morphologyEx(plane, cv2.MORPH_OPEN, np.ones((1, length), np.uint8))
+        limit = min(24, len(plane) // 10)
+        for edge, strokes in ((plane, lines), (plane[::-1], lines[::-1])):
+            region = edge[:limit]
+            region[strokes[:limit] != 0] = 0
+    # A short attached border fragment can distort an otherwise valid ellipse.
+    # Opening just the edge strips avoids breaking fine outlines elsewhere.
+    for plane in ((mask, mask.T) if clean_edges else ()):
+        limit = min(10, len(plane) // 12)
+        if limit >= 3:
+            for strip in (plane[:limit], plane[-limit:]):
+                strip[:] = cv2.morphologyEx(strip, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    contours, hierarchy = cv2.findContours(mask, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    bubbles = []
+    accepted = set()
+    for i, contour in enumerate(contours):
+        x, y, w, h = cv2.boundingRect(contour)
+        if min(w, h) < 9 or w > gray.shape[1] * .55 or not .45 < w / h < 2.6:
+            continue
+        if not .51 < cv2.contourArea(contour) / (w * h) < .90:
+            continue
+        # Skip inner edges and pen marks enclosed by an accepted outline.
+        parent = hierarchy[0, i, 3]
+        while parent >= 0 and parent not in accepted:
+            parent = hierarchy[0, parent, 3]
+        if parent < 0:
+            accepted.add(i)
+            bubbles.append((x + w // 2, y + h // 2, w, h))
+    if not bubbles:
+        return []
+    bw, bh = np.median(np.array(bubbles)[:, 2:], axis=0)
+    rows = []
+    for b in sorted(bubbles, key=lambda b: b[1]):
+        x, y, w, h = b
+        if not (.58 * bw <= w <= 1.6 * bw and .58 * bh <= h <= 1.6 * bh):
+            continue
+        if not rows or y - rows[-1][0][1] > .55 * bh:
+            rows.append([])
+        rows[-1].append(b)
+    for row in rows:
+        row.sort()
+        if len(row) < 2:
+            return []
+        gaps = np.diff([b[0] for b in row])
+        if min(gaps) < .75 * bw or max(gaps) > 1.55 * min(gaps):
+            return []
+    if not rows:
+        return []
+    # A missing leading bubble shifts all option labels. Require a common
+    # starting column or a centred row when the choice count varies.
+    if len(rows) > 1:
+        left = np.median([row[0][0] for row in rows])
+        centre = np.median([(row[0][0] + row[-1][0]) / 2 for row in rows])
+        pitches = [np.median(np.diff([b[0] for b in row])) for row in rows]
+        typical = np.median(pitches)
+        # The alignment convention must hold across the whole panel. Allowing
+        # individual rows to switch convention can hide a lost first option.
+        left_aligned = centred = True
+        for row, step in zip(rows, pitches):
+            tolerance = .38 * min(step, typical)
+            left_aligned = left_aligned and abs(row[0][0] - left) <= tolerance
+            centred = centred and abs((row[0][0] + row[-1][0]) / 2 - centre) <= tolerance
+            if not (left_aligned or centred):
+                return []
+            # In a two-option row either end can survive even when several
+            # middle marks are obscured. Check the space between them.
+            if step > 1.5 * typical:
+                for first, second in zip(row, row[1:]):
+                    x0, x1 = round(first[0] + .65*bw), round(second[0] - .65*bw)
+                    y = round((first[1] + second[1]) / 2)
+                    radius = round(bh * .45)
+                    gap = mask[max(0, y-radius):y+radius+1, x0:x1]
+                    if np.count_nonzero(gap) > .08 * bw * bh:
+                        return []
+        # Check both outside margins. Every row can be missing its first
+        # option, so even a uniform set of row lengths is insufficient.
+        rx, ry = max(2, int(bw * .43)), max(2, int(bh * .43))
+        for row, dx in zip(rows, pitches):
+            for (x0, y, _, _), direction in ((row[0], -1), (row[-1], 1)):
+                x = x0 + direction * dx
+                while rx < x < gray.shape[1] - rx:
+                    centre_x = round(x)
+                    region = mask[max(0, y-ry):y+ry+1, centre_x-rx:centre_x+rx+1]
+                    if np.count_nonzero(region) > .10 * region.size:
+                        return []
+                    x += direction * dx
+    # A missing row or an enclosing page border must not shift question numbers.
+    pitch = gray.shape[0] / len(rows)
+    if pitch - bh < 3 and len(set(map(len, rows))) > 1:
+        # On tightly packed small grids a merged outline can mimic a shorter row.
+        return []
+    centres = [np.median([b[1] for b in row]) for row in rows]
+    if max(centres[0], gray.shape[0] - centres[-1]) > .92 * pitch:
+        return []
+    if np.any(np.abs(np.diff(centres) - pitch) > .36 * pitch):
+        return []
+    return rows
+
+
+@dataclass
+class _Grid:
+    area: float
+    quad: np.ndarray
+    width: int
+    height: int
+    rows: list
+    # Position in the combined rectified preview.
+    offset: int = 0
+
+
+def _order_grids(grids):
+    """Read across each horizontal band, top to bottom inside each grid."""
+    if len(grids) < 2:
+        return grids
+    # Project top edges onto the sheet axes so camera roll does not reorder columns.
+    angle = np.median([np.arctan2(*(g.quad[1] - g.quad[0])[::-1]) for g in grids])
+    horizontal = np.array([np.cos(angle), np.sin(angle)])
+    vertical = np.array([-np.sin(angle), np.cos(angle)])
+    pending = sorted(grids, key=lambda g: g.quad[0] @ vertical)
+    ordered = []
+    while pending:
+        first = pending[0]
+        first_height = np.linalg.norm(first.quad[2] - first.quad[0])
+        band = [g for g in pending if (g.quad[0] - first.quad[0]) @ vertical
+                < .35 * min(first_height, np.linalg.norm(g.quad[2] - g.quad[0]))]
+        ordered.extend(sorted(band, key=lambda g: g.quad[0] @ horizontal))
+        pending = [g for g in pending if all(g is not member for member in band)]
+    return ordered
+
+
+def _auto_grids(gray, candidates, alternates=None):
+    matches = []
+    # Prefer inner grids over an enclosing page outline.
+    for index in reversed(range(min(len(candidates), 24))):
+        area, quad = candidates[index]
+        polygon = quad[[0, 1, 3, 2]]
+        if any(cv2.pointPolygonTest(polygon, tuple(map(float, g.quad.mean(axis=0))), False) >= 0
+               for g in matches):
+            continue
+        # A label or smudge may be attached to the outer frame. Only if its
+        # layout fails, try the other observed edges of this same panel.
+        # Both threshold maps can produce several nested edges on thick
+        # borders. Keep the inner edge available if wider candidates fail.
+        alternatives = (alternates or {}).get(index, [])[:7]
+        for area, quad in [candidates[index], *alternatives]:
+            tl, tr, bl, br = quad
+            width = int((np.linalg.norm(tr - tl) + np.linalg.norm(br - bl)) / 2)
+            height = int((np.linalg.norm(bl - tl) + np.linalg.norm(br - tr)) / 2)
+            if min(width, height) < 12:
+                continue
+            tile = _warp(gray, quad, width, height)
+            rows = _detect_rows(tile) or _detect_rows(tile, clean_edges=True)
+            if not rows and 60 <= width < 290 and height > width:
+                # Rectify small panels directly at higher resolution. Sampling
+                # from the camera image avoids a second interpolation step.
+                enlarged = _warp(gray, quad, 2 * width, 2 * height)
+                rows = _detect_rows(enlarged) or _detect_rows(enlarged, clean_edges=True)
+                if rows:
+                    width *= 2
+                    height *= 2
+            if rows:
+                matches.append(_Grid(area, quad, width, height, rows))
+                break
+    return _order_grids(matches)
+
+
+def _missing_panel(candidates, grids):
+    """Look for an unreadable sibling panel before accepting a partial exam."""
+    for area, quad in candidates:
+        centre = tuple(map(float, quad.mean(axis=0)))
+        if any(cv2.pointPolygonTest(g.quad[[0, 1, 3, 2]], centre, False) >= 0 for g in grids):
+            continue
+        for grid in grids:
+            # Exclude a page frame that contains one or more complete grids.
+            if not .5 < area / grid.area < 2.0:
+                continue
+            if cv2.pointPolygonTest(quad[[0, 1, 3, 2]], tuple(map(float, grid.quad.mean(axis=0))), False) >= 0:
+                continue
+            width, height = (np.linalg.norm(quad[i] - quad[0]) for i in (1, 2))
+            gw, gh = (np.linalg.norm(grid.quad[i] - grid.quad[0]) for i in (1, 2))
+            if .6*gw < width < 1.6*gw and .75*gh < height < 1.3*gh:
+                return True
+    return False
+
+
+def _locate_grids(gray):
+    alternatives = {}
+    candidates = _quad_candidates(gray, .006, .97, refine=True, alternates=alternatives)
+    return candidates, _auto_grids(gray, candidates, alternatives)
+
+
+def _auto_fills(gray, rows, cfg):
+    """Measure each real bubble at its own centre. Zero padding is never graded."""
+    size = int(np.median([max(w, h) for row in rows for _, _, w, h in row]))
+    norm = cv2.GaussianBlur(normalise_lighting(gray, size, size), (3, 3), 0)
+    ink = norm < cfg.ink_level
+    faint = set()
+    fills = np.zeros((len(rows), max(map(len, rows))), np.float32)
+    centres = {}
+    for r, row in enumerate(rows):
+        for c, (x, y, w, h) in enumerate(row):
+            centres[r, c] = (x, y, int(.45 * min(w, h)))
+            # Keep the entire sampling rectangle inside the clear interior,
+            # allowing for thick outlines and blur on small camera images.
+            fraction = cfg.interior * (.30 if min(w, h) < 22 else .38)
+            dx, dy = max(1, int(w * fraction)), max(1, int(h * fraction))
+            patch = np.s_[y-dy:y+dy+1, x-dx:x+dx+1]
+            fills[r, c] = ink[patch].mean()
+            # Light shading or an erasure should prompt inspection even when
+            # a different, dark option was selected in the same row.
+            intensity = float(norm[patch].mean())
+            if 110 <= intensity < 202:
+                faint.add(r)
+    return fills, centres, faint
 
 
 def _pick_grade_box(cands, grid_quad: np.ndarray, grid_area: float, shape):
     """Optional box below the grid where the score is printed."""
-    gy_bottom = grid_quad[:, 1].max()
+    edges = grid_quad.reshape(-1, 4, 2)
+    bottom = edges[:, 3] - edges[:, 2]
+    slope = np.median(bottom[:, 1] / np.maximum(1, bottom[:, 0]))
+    gy_bottom = np.max(grid_quad[:, 1] - slope * grid_quad[:, 0])
     best = None
     for area, quad in cands:
-        if area >= grid_area * 0.98 or area < grid_area * 0.02:
+        if area >= grid_area * 0.98 or area < grid_area * 0.01:
             continue
-        cy = quad[:, 1].mean()
+        cy = np.mean(quad[:, 1] - slope * quad[:, 0])
         if cy <= gy_bottom:
             continue
         if best is None or area > best[0]:
@@ -296,12 +583,16 @@ def bubble_centres(warped_gray: np.ndarray, cfg: OMRConfig, cw: int, ch: int) ->
     return out
 
 
-def decide_marks(fills: np.ndarray, cfg: OMRConfig) -> list[list[int]]:
-    """Which bubbles count as marked in each row? Threshold adapts to how dark this sheet's pen is."""
+def mark_threshold(fills: np.ndarray, cfg: OMRConfig) -> float:
+    """Adapt the mark threshold to typical ink coverage on this sheet."""
     row_max = fills.max(axis=1)
     strong = row_max[row_max >= cfg.min_fill]
     ref = float(np.percentile(strong, 75)) if strong.size else 0.0
-    threshold = max(cfg.min_fill, cfg.relative_fill * ref)
+    return max(cfg.min_fill, cfg.relative_fill * ref)
+
+
+def decide_marks(fills: np.ndarray, cfg: OMRConfig) -> list[list[int]]:
+    threshold = mark_threshold(fills, cfg)
     return [[int(i) for i in np.where(row >= threshold)[0]] for row in fills]
 
 
@@ -365,51 +656,178 @@ def _fail(msg: str, stages: dict) -> GradeResult:
     return GradeResult(ok=False, error=msg, stages=stages)
 
 
-def grade_image(img_bgr: np.ndarray, cfg: OMRConfig) -> GradeResult:
+@dataclass
+class KeyReading:
+    answers: list[Optional[int]]
+    counts: list[int]
+    grid_sizes: list[int]
+
+
+def _resize_input(image, max_side):
+    h, w = image.shape[:2]
+    scale = min(1.0, max_side / max(h, w))
+    if scale >= 1:
+        return image
+    return cv2.resize(image, (max(1, int(w * scale)), max(1, int(h * scale))), interpolation=cv2.INTER_AREA)
+
+
+def read_marked_key(image: np.ndarray) -> KeyReading:
+    """Read a teacher's marked reference. Keep ambiguous or blank rows unresolved."""
+    if image is None or not image.size:
+        raise ValueError("Upload a readable photo of the answer sheet.")
+    cfg = OMRConfig(auto_detect=True, answer_key=[])
+    gray = cv2.cvtColor(_resize_input(image, cfg.max_side), cv2.COLOR_BGR2GRAY)
+    candidates, grids = _locate_grids(gray)
+    if _missing_panel(candidates, grids):
+        raise ValueError("Part of the teacher sheet could not be read. Retake the full page or use a scan.")
+    if not grids:
+        raise ValueError("Could not identify the answer grids on the reference sheet.")
+    counts = [len(row) for grid in grids for row in grid.rows]
+    fills = np.zeros((len(counts), max(counts)), np.float32)
+    start = 0
+    faint = set()
+    for grid in grids:
+        tile = _warp(gray, grid.quad, grid.width, grid.height)
+        values, _, light = _auto_fills(tile, grid.rows, cfg)
+        faint.update(start + i for i in light)
+        fills[start:start+len(grid.rows), :values.shape[1]] = values
+        start += len(grid.rows)
+    threshold = mark_threshold(fills, cfg)
+    answers = []
+    for row, picks in zip(fills, decide_marks(fills, cfg)):
+        certain = len(answers) not in faint and len(picks) == 1 and not np.any(np.abs(row - threshold) <= .10)
+        answers.append(picks[0] if certain else None)
+    return KeyReading(answers, counts, [len(grid.rows) for grid in grids])
+
+
+def grade_image(img_bgr: np.ndarray, cfg: OMRConfig, *,
+                reviews: Optional[dict[int, list[int]]] = None, include_stages: bool = True) -> GradeResult:
+    """Grade a photo with optional teacher decisions keyed by 1-based question number.
+
+    As with the answer key, options are zero-based. An empty list confirms a blank.
+    The original detection is retained for exports. Disable stages for bulk jobs.
+    """
     cfg.validate()
     if img_bgr is None or img_bgr.size == 0:
         return _fail("The image could not be read.", {})
 
-    h0, w0 = img_bgr.shape[:2]
-    scale = min(1.0, cfg.max_side / max(h0, w0))
-    img = cv2.resize(img_bgr, (int(w0 * scale), int(h0 * scale)), interpolation=cv2.INTER_AREA) if scale < 1 else img_bgr.copy()
+    img = _resize_input(img_bgr, cfg.max_side)
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    stages: dict[str, np.ndarray] = {"1 Original": img}
-    stages["2 Grayscale"] = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
-    blur = cv2.GaussianBlur(gray, (5, 5), 1)
-    stages["3 Blurred"] = cv2.cvtColor(blur, cv2.COLOR_GRAY2BGR)
-    stages["4 Canny edges"] = cv2.cvtColor(cv2.Canny(blur, 10, 50), cv2.COLOR_GRAY2BGR)
+    stages = {}
+    if include_stages:
+        stages["1 Original"] = img
+        stages["2 Grayscale"] = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
+        blur = cv2.GaussianBlur(gray, (5, 5), 1)
+        stages["3 Blurred"] = cv2.cvtColor(blur, cv2.COLOR_GRAY2BGR)
+        stages["4 Canny edges"] = cv2.cvtColor(cv2.Canny(blur, 10, 50), cv2.COLOR_GRAY2BGR)
 
-    cands = _quad_candidates(gray, min_frac=0.02, max_frac=0.97)
+    cands, grids = _locate_grids(gray)
     if not cands:
         return _fail("No answer grid was found. Make sure the whole sheet is in the photo, flat and well lit.", stages)
-    picked, score = _pick_grid(gray, cands, cfg)
-    if picked is None:
-        return _fail("No answer grid was found.", stages)
-    grid_area, grid_quad = picked
+    if _missing_panel(cands, grids):
+        return _fail("A possible answer grid is unreadable. Include the whole page in a clear scan or photo.", stages)
+    detect = bool(grids)
+    if detect:
+        counts = [len(row) for g in grids for row in g.rows]
+        sizes = [len(g.rows) for g in grids]
+    else:
+        if cfg.auto_detect or cfg.questions > MAX_RELIABLE_QUESTIONS or cfg.expected_counts is not None:
+            return _fail("Could not verify the bubble grids. Retake the photo in even light or scan the sheet.", stages)
+        # With explicit uniform dimensions only, retain the original lattice
+        # reader for damaged outlines if most cells have a verified centre.
+        picked, fit = _pick_grid(gray, cands, cfg)
+        if picked is None or fit < .85:
+            return _fail("No answer grid was found.", stages)
+        grid_area, grid_quad = picked
+        cw, ch = cell_size(grid_quad, cfg)
+        grids = [_Grid(grid_area, grid_quad, cfg.choices * cw, cfg.questions * ch, [])]
+        counts = [cfg.choices] * cfg.questions
+        sizes = [cfg.questions]
 
-    contour_view = img.copy()
-    cv2.polylines(contour_view, [grid_quad.astype(np.int32).reshape(-1, 1, 2)[[0, 1, 3, 2]]], True, (0, 255, 0), 4)
-    grade_quad = _pick_grade_box(cands, grid_quad, grid_area, gray.shape)
-    if grade_quad is not None:
-        cv2.polylines(contour_view, [grade_quad.astype(np.int32).reshape(-1, 1, 2)[[0, 1, 3, 2]]], True, (255, 0, 0), 3)
-    stages["5 Detected grid (green) / grade box (blue)"] = contour_view
+    grade_quad = _pick_grade_box(cands, np.vstack([g.quad for g in grids]),
+                                 sum(g.area for g in grids), gray.shape)
+    if include_stages:
+        contour_view = img.copy()
+        for n, grid in enumerate(grids, 1):
+            polygon = grid.quad.astype(np.int32)[[0, 1, 3, 2]]
+            cv2.polylines(contour_view, [polygon], True, (0, 190, 0), 4)
+            if len(grids) > 1:
+                x, y = polygon[0]
+                cv2.putText(contour_view, str(n), (x, max(30, y - 8)), cv2.FONT_HERSHEY_SIMPLEX,
+                            1, (0, 125, 0), 3, cv2.LINE_AA)
+        if grade_quad is not None:
+            cv2.polylines(contour_view, [grade_quad.astype(np.int32)[[0, 1, 3, 2]]], True, (255, 0, 0), 3)
+        stages["5 Detected grids (green) / grade box (blue)"] = contour_view
 
-    cw, ch = cell_size(grid_quad, cfg)
-    gw, gh = cfg.choices * cw, cfg.questions * ch
-    warped = _warp(img, grid_quad, gw, gh)
-    warped_gray = cv2.cvtColor(warped, cv2.COLOR_BGR2GRAY)
-    stages["6 Flattened grid"] = warped
+    error = None
+    if cfg.expected_grids is not None and sizes != cfg.expected_grids:
+        error = "Detected grid order or size differs from the answer sheet."
+    elif cfg.expected_counts is not None and counts != cfg.expected_counts:
+        error = "Detected layout differs from the specified options per question."
+    elif cfg.expected_counts is None and not cfg.auto_detect and any(n != cfg.choices for n in counts):
+        error = "Detected option counts differ from the custom sheet settings."
+    elif len(cfg.answer_key) != len(counts):
+        error = f"Detected {len(counts)} questions but the key has {len(cfg.answer_key)} entries."
+    else:
+        for n, (answer, count) in enumerate(zip(cfg.answer_key, counts), 1):
+            if not 0 <= answer < count:
+                error = f"Question {n} has {count} options. Check the answer key or photo."
+                break
+    if error:
+        # Show exactly what the detector counted even before a key is available.
+        for grid in (grids if include_stages else []):
+            src = np.float32([[0, 0], [grid.width, 0], [0, grid.height], [grid.width, grid.height]])
+            transform = cv2.getPerspectiveTransform(src, grid.quad)
+            for row in grid.rows:
+                points = np.float32([[b[0], b[1]] for b in row]).reshape(1, -1, 2)
+                for x, y in cv2.perspectiveTransform(points, transform)[0]:
+                    cv2.circle(contour_view, (round(x), round(y)), 3, (0, 150, 255), -1)
+        return GradeResult(ok=False, error=error, stages=stages, option_counts=counts, grid_sizes=sizes)
 
-    centres = bubble_centres(warped_gray, cfg, cw, ch)
-    fills = read_fills(warped_gray, cfg, cw, ch, centres)
+    # Place the rectified grids side by side for inspection. Keep each grid's own
+    # inverse transform for mapping the feedback back to the camera image.
+    gh, gw = max(g.height for g in grids), sum(g.width for g in grids)
+    warped = np.full((gh, gw, 3), 255, np.uint8)
+    fills = np.zeros((len(counts), max(counts)), np.float32)
+    centres = {}
+    offset = start = 0
+    faint = set()
+    for grid, length in zip(grids, sizes):
+        grid.offset = offset
+        tile = _warp(img, grid.quad, grid.width, grid.height)
+        warped[:grid.height, offset:offset+grid.width] = tile
+        tile_gray = cv2.cvtColor(tile, cv2.COLOR_BGR2GRAY)
+        if detect:
+            values, locations, light = _auto_fills(tile_gray, grid.rows, cfg)
+            faint.update(start + i for i in light)
+        else:
+            locations = bubble_centres(tile_gray, cfg, cw, ch)
+            values = read_fills(tile_gray, cfg, cw, ch, locations)
+        fills[start:start+length, :values.shape[1]] = values
+        for (r, c), (x, y, radius) in locations.items():
+            centres[start+r, c] = (offset+x, y, radius)
+        offset += grid.width
+        start += length
+    if include_stages:
+        stages["6 Flattened grids"] = warped
+    if detect:
+        # Every auto-detected bubble has an explicit centre.
+        cw, ch = gw // max(counts), gh // max(sizes)
     marked = decide_marks(fills, cfg)
+    threshold = mark_threshold(fills, cfg)
+    reviews = reviews or {}
+    for number, picks in reviews.items():
+        if not 1 <= number <= len(counts) or any(not 0 <= i < counts[number-1] for i in picks):
+            raise ValueError("Review does not match this layout.")
 
     questions: list[QuestionResult] = []
     correct = wrong = skipped = multiple = 0
     marks = 0.0
-    for r in range(cfg.questions):
-        sel = marked[r]
+    for r, count in enumerate(counts):
+        reviewed = r + 1 in reviews
+        sel = sorted(set(reviews[r+1])) if reviewed else marked[r]
+        row_values = fills[r, :count]
+        uncertain = r in faint or bool(np.any(np.abs(row_values - threshold) <= .10))
         key = cfg.answer_key[r]
         if not sel:
             status, m = STATUS_SKIPPED, 0.0
@@ -424,21 +842,47 @@ def grade_image(img_bgr: np.ndarray, cfg: OMRConfig) -> GradeResult:
             status, m = STATUS_WRONG, -cfg.marks_wrong
             wrong += 1
         marks += m
-        questions.append(QuestionResult(r + 1, status, sel, key, [round(float(f), 3) for f in fills[r]], m))
+        questions.append(QuestionResult(
+            r + 1, status, sel, key, [round(float(f), 3) for f in row_values], m,
+            detected=marked[r], reviewed=reviewed, uncertain=uncertain,
+        ))
 
-    total = cfg.questions * cfg.marks_correct
+    total = len(counts) * cfg.marks_correct
     marks = max(marks, 0.0)
     pct = round(100.0 * marks / total, 1) if total else 0.0
     grade, remark = grade_for(pct)
 
     # feedback on the flattened grid
     overlay = _draw_feedback(warped, questions, cw, ch, centres)
-    warped_marked = _blend(warped, overlay)
-    stages["7 Feedback on flattened grid"] = warped_marked
+    warped_marked = None
+    if include_stages:
+        warped_marked = _blend(warped, overlay)
+        stages["7 Feedback on flattened grid"] = warped_marked
+    del warped, tile
 
     # warp feedback (and the score card) back onto the original photo
-    inv = cv2.getPerspectiveTransform(np.float32([[0, 0], [gw, 0], [0, gh], [gw, gh]]), grid_quad)
-    back = cv2.warpPerspective(overlay, inv, (img.shape[1], img.shape[0]))
+    back = np.zeros_like(img)
+    question_index = 0
+    for grid in grids:
+        w, h = grid.width, grid.height
+        tile = overlay[:h, grid.offset:grid.offset+w]
+        x, y, rw, rh = cv2.boundingRect(grid.quad)
+        inv = cv2.getPerspectiveTransform(np.float32([[0, 0], [w, 0], [0, h], [w, h]]),
+                                          grid.quad - np.float32([x, y]))
+        # Preserve the location of each detected row on the original photo.
+        # Use the same inverse projection as the feedback overlay.
+        for row in grid.rows:
+            left = min(cx - bw * .65 for cx, _, bw, _ in row)
+            right = max(cx + bw * .65 for cx, _, bw, _ in row)
+            top = min(cy - bh * .65 for _, cy, _, bh in row)
+            bottom = max(cy + bh * .65 for _, cy, _, bh in row)
+            box = np.float32([[[left, top], [right, top], [right, bottom], [left, bottom]]])
+            points = cv2.perspectiveTransform(box, inv)[0] + np.float32([x, y])
+            points /= np.float32([img.shape[1], img.shape[0]])
+            questions[question_index].photo_outline = np.clip(points, 0, 1).tolist()
+            question_index += 1
+        region = back[y:y+rh, x:x+rw]
+        cv2.max(region, cv2.warpPerspective(tile, inv, (rw, rh)), dst=region)
     annotated = _blend(img, back)
 
     label = [f"{marks:g}/{total:g}", f"{pct:g}%  Grade {grade}"]
@@ -453,16 +897,17 @@ def grade_image(img_bgr: np.ndarray, cfg: OMRConfig) -> GradeResult:
     else:  # no grade box on the sheet: print the score in the top-left corner
         cv2.rectangle(annotated, (10, 10), (330, 90), (255, 255, 255), cv2.FILLED)
         cv2.putText(annotated, label[0] + "  " + label[1], (18, 58), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (200, 0, 0), 2, cv2.LINE_AA)
-    stages["8 Final result"] = annotated
+    if include_stages:
+        stages["8 Final result"] = annotated
 
     return GradeResult(
-        ok=True, questions=questions, correct=correct, wrong=wrong, skipped=skipped, multiple=multiple,
+        ok=True, option_counts=counts, grid_sizes=sizes, questions=questions, correct=correct, wrong=wrong, skipped=skipped, multiple=multiple,
         marks=round(marks, 2), total_marks=total, percentage=pct, grade=grade, remark=remark,
         annotated=annotated, warped=warped_marked, stages=stages, grade_box_found=grade_quad is not None,
     )
 
 
-def parse_answer_key(text: str, choices: int) -> list[int]:
+def parse_answer_key(text: str, choices: Optional[int]) -> list[int]:
     """'B, E, A, D, C' / 'BEADC' / '2 5 1 4 3' -> [1, 4, 0, 3, 2]."""
     tokens = [t for t in text.replace(",", " ").replace(";", " ").split() if t]
     if len(tokens) == 1 and tokens[0].isalpha() and len(tokens[0]) > 1:
@@ -471,11 +916,13 @@ def parse_answer_key(text: str, choices: int) -> list[int]:
     for t in tokens:
         if t.isdigit():
             idx = int(t) - 1
-        elif len(t) == 1 and t.isalpha():
+        elif len(t) == 1 and t.isascii() and t.isalpha():
             idx = ord(t.upper()) - ord("A")
         else:
             raise ValueError(f"Could not read '{t}' in the answer key")
-        if not 0 <= idx < choices:
+        if idx < 0:
+            raise ValueError("Answer numbers start at 1")
+        if choices is not None and idx >= choices:
             raise ValueError(f"'{t}' is outside the {choices} available choices")
         out.append(idx)
     return out
