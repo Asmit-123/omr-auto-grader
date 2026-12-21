@@ -3,8 +3,33 @@
 Grade multiple-choice answer sheets from a scan, phone photo, or camera capture. The
 Python app uses OpenCV for bubble detection and Streamlit for the interface.
 
-For offline Android grading, see the [phone setup and practice check](android/README.md#first-offline-check).
-It covers a sample exam, restarting with unfinished work, checking expected scores and making a backup.
+## Android app
+
+[Download the Android 0.20.0 APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v0.20.0/OMR-Grader-0.20.0-debug.apk) · [Release notes and checksum](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v0.20.0)
+
+This debug pre-release runs offline on Android 8.0 or later with an up-to-date Android System WebView. Back up saved exams before updating. See the [setup guide and practice exam](android/README.md#first-offline-check) to try grading and recovery.
+
+## Screenshots
+
+### Android
+
+The Android previews use the packaged interface in Chromium at phone size. Physical device testing is pending. The student names and grades are sample data.
+
+| Home | Answer key | Grade a sheet |
+| --- | --- | --- |
+| ![Active exam and quick actions](docs/screenshots/home.png) | ![Answer key and marking settings](docs/screenshots/key.png) | ![Student details and photo capture](docs/screenshots/grade.png) |
+
+| Student report | Class results |
+| --- | --- |
+| ![Individual score and flagged answers](docs/screenshots/report.png) | ![Class average and interactive score distribution](docs/screenshots/results.png) |
+
+### Web app on desktop
+
+![Desktop grading dashboard with exam setup and file upload](docs/screenshots/web.png)
+
+### Web app on mobile
+
+![Mobile grading dashboard with scoring rules and photo input options](docs/screenshots/narrow.png)
 
 ## Run locally
 
