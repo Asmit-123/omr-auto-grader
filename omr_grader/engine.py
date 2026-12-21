@@ -346,6 +346,19 @@ def _detect_rows(gray: np.ndarray, clean_edges=False):
         return []
     # A missing leading bubble shifts all option labels. Require a common
     # starting column or a centred row when the choice count varies.
+    # Reject text fragments and roll-number boxes clustered in a corner
+    # of a much wider form field. Use the widest row for mixed choices.
+    span = max(row[-1][0] - row[0][0] + bw for row in rows)
+    if span < .35 * gray.shape[1]:
+        return []
+    if len(rows) == 1:
+        # Without repeated rows, require plausible spacing and balanced
+        # margins. Booklet selectors often have a label above the bubbles.
+        row = rows[0]
+        centre_y = np.median([b[1] for b in row])
+        if (abs(centre_y / gray.shape[0] - .5) > .12
+                or span - bw > 5 * bw * (len(row) - 1)):
+            return []
     if len(rows) > 1:
         left = np.median([row[0][0] for row in rows])
         centre = np.median([(row[0][0] + row[-1][0]) / 2 for row in rows])
@@ -481,10 +494,41 @@ def _missing_panel(candidates, grids):
     return False
 
 
+def _join_divided_columns(gray, grids):
+    """Treat a shared horizontal rule as part of a continuous bubble column."""
+    columns = []
+    for lower in grids:
+        for i, upper in enumerate(columns):
+            # Both ends of the divider must coincide to within a fraction
+            # of one question pitch, even in the original camera perspective.
+            pitch = min(np.linalg.norm(g.quad[2] - g.quad[0]) / len(g.rows)
+                        for g in (upper, lower))
+            if np.max(np.linalg.norm(upper.quad[2:] - lower.quad[:2], axis=1)) > .15 * pitch:
+                continue
+            quad = np.vstack((upper.quad[:2], lower.quad[2:]))
+            width = max(upper.width, lower.width)
+            height = upper.height + lower.height
+            tile = _warp(gray, quad, width, height)
+            rows = _detect_rows(tile) or _detect_rows(tile, clean_edges=True)
+            # Require regular spacing across the divider and an independent
+            # match for every option count before changing reading order.
+            if list(map(len, rows)) != list(map(len, upper.rows + lower.rows)):
+                continue
+            columns[i] = _Grid(upper.area + lower.area, quad, width, height, rows)
+            break
+        else:
+            columns.append(lower)
+    return columns
+
+
 def _locate_grids(gray):
     alternatives = {}
     candidates = _quad_candidates(gray, .006, .97, refine=True, alternates=alternatives)
-    return candidates, _auto_grids(gray, candidates, alternatives)
+    grids = _auto_grids(gray, candidates, alternatives)
+    # Check for damaged sibling panels at their original size before joining.
+    if len(grids) > 1 and not _missing_panel(candidates, grids):
+        grids = _join_divided_columns(gray, grids)
+    return candidates, grids
 
 
 def _auto_fills(gray, rows, cfg):
@@ -725,7 +769,9 @@ def grade_image(img_bgr: np.ndarray, cfg: OMRConfig, *,
     if not cands:
         return _fail("No answer grid was found. Make sure the whole sheet is in the photo, flat and well lit.", stages)
     if _missing_panel(cands, grids):
-        return _fail("A possible answer grid is unreadable. Include the whole page in a clear scan or photo.", stages)
+        return _fail("Some boxes resemble answer grids but could not be verified. "
+                     "Check that every answer column is visible. If the form has extra fields, "
+                     "try cropping to all answer columns together.", stages)
     detect = bool(grids)
     if detect:
         counts = [len(row) for g in grids for row in g.rows]

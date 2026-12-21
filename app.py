@@ -43,7 +43,7 @@ preset = st.sidebar.radio(
 auto = preset == "Auto-detect layout"
 if auto:
     questions, choices, default_key = None, None, ""
-    st.sidebar.caption("Use bordered grids, ordered left to right. Rows can have different option counts. Leave the key empty to inspect the layout.")
+    st.sidebar.caption("Use bordered grids. Continuous columns are read top to bottom, then left to right. Rows can have different option counts. Leave the key empty to inspect the layout.")
 elif preset.startswith("Sample"):
     questions, choices, default_key = 5, 5, "B, E, A, D, C"
     st.sidebar.caption("5 questions · 5 choices (A–E)")
@@ -51,7 +51,7 @@ else:
     questions = st.sidebar.number_input("Number of questions", 1, 200, 20)
     choices = st.sidebar.number_input("Choices per question", 2, 10, 4)
     default_key = ""
-    st.sidebar.caption("Enter the exam key for grading. Printing works without a key.")
+    st.sidebar.caption("Count questions across all columns. Enter one key answer per question in reading order. Printing works without a key.")
 
 counts_text = None
 if preset == "Custom sheet" and st.sidebar.checkbox("Vary options by question"):

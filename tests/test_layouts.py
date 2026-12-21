@@ -248,3 +248,42 @@ def test_review_outline_tracks_bubbles_across_panels():
                 cx = x + (option + .5)*dx
                 assert cv2.pointPolygonTest(box, (cx, cy), False) >= 0
             assert cv2.pointPolygonTest(box, (x + .5*dx, cy + dy), False) < 0
+
+
+@pytest.mark.parametrize("columns,rows,choices,split", [(2, 10, 4, 5), (3, 8, 5, 4), (2, 12, 3, 4), (2, 9, 6, 3)])
+def test_divided_columns_with_form_fields(columns, rows, choices, split):
+    # Generate a numbered-column layout independently of the print template.
+    # A horizontal rule midway through a column must not change reading order.
+    width, step = choices * 50, 48
+    sheet = np.full((rows * step + 370, columns * (width + 90) + 60, 3), 255, np.uint8)
+    blue = (138, 88, 31)
+    for x, y in [(40, 30), (sheet.shape[1] - 260, 30), (40, sheet.shape[0] - 100)]:
+        cv2.rectangle(sheet, (x, y), (x + 220, y + 70), blue, 2)
+    for i in range(4):
+        # Booklet selector with room for a label above the bubbles.
+        cv2.circle(sheet, (sheet.shape[1] - 230 + 50*i, 79), 13, blue, 2)
+    for x in (63, 85):
+        cv2.circle(sheet, (x, 60), 7, blue, 2)
+    answers, counts = [], []
+    for col in range(columns):
+        left, top = 90 + col * (width + 90), 180
+        cv2.rectangle(sheet, (left - 50, top - 40), (left + width, top + rows*step), blue, 3)
+        cv2.line(sheet, (left, top - 40), (left, top + rows*step), blue, 2)
+        for r in range(rows):
+            y = top + r*step
+            if r % split == 0:
+                cv2.line(sheet, (left - 50, y), (left + width, y), blue, 2)
+            n = choices if choices != 6 else choices - (r % 3)
+            counts.append(n)
+            pick = (r + col) % n
+            answers.append(pick)
+            for j in range(n):
+                cv2.circle(sheet, (left + 25 + 50*j, y + step//2), 15, blue, -1 if j == pick else 2)
+    cfg = OMRConfig(questions=len(answers), choices=choices, answer_key=answers,
+                    expected_counts=counts if len(set(counts)) > 1 else None)
+    result = grade_image(sheet, cfg)
+    assert result.ok, result.error
+    assert result.option_counts == counts
+    assert result.grid_sizes == [rows] * columns
+    assert [q.detected for q in result.questions] == [[a] for a in answers]
+    assert read_marked_key(sheet).answers == answers

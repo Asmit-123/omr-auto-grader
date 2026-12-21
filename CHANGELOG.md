@@ -1,5 +1,10 @@
 # Changelog
 
+## Android 0.21.0
+
+- Read continuous answer columns across horizontal rules after verifying the combined row spacing and option counts. Filter sparse label fragments and off-centre single-row form fields.
+- Add regression tests for divided two- and three-column forms, including different option counts within one column.
+
 ## 1.22.0.dev0
 
 - Android 0.20.0 separates Home, Answer key, Grade and Results and adds a score distribution with student filters.

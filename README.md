@@ -5,7 +5,7 @@ Python app uses OpenCV for bubble detection and Streamlit for the interface.
 
 ## Android app
 
-[Download the Android 0.20.0 APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v0.20.0/OMR-Grader-0.20.0-debug.apk) · [Release notes and checksum](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v0.20.0)
+[Download the Android 0.21.0 APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v0.21.0/OMR-Grader-0.21.0-debug.apk) · [Release notes and checksum](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v0.21.0)
 
 This debug pre-release runs offline on Android 8.0 or later with an up-to-date Android System WebView. Back up saved exams before updating. See the [setup guide and practice exam](android/README.md#first-offline-check) to try grading and recovery.
 
