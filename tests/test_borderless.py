@@ -81,11 +81,13 @@ def test_isolated_bubbles_are_not_an_exam():
         read_marked_key(image)
 
 
-# Original rejected photos from seeds 0-59. Keep the answers independent
+# Previously rejected photos. Keep the answers independent
 # of the estimator, including blank rows and multiple marks.
 @pytest.mark.parametrize("seed,level", [
     (48, "normal"), (51, "normal"),
     *((seed, "difficult") for seed in (1, 4, 14, 20, 22, 26, 27, 37, 42, 44, 48, 49, 51, 56, 57)),
+    *((seed, "normal") for seed in (801, 818, 853)),
+    *((seed, "difficult") for seed in (805, 830, 843, 844, 1610, 1611, 1632, 1658)),
 ])
 def test_borderless_recovery(seed, level):
     sheet, counts, answers, key, columns, *_ = create_form(seed, bordered=False)
@@ -102,19 +104,23 @@ def test_borderless_recovery(seed, level):
     assert all(q.photo_outline for q in result.questions)
     marked = read_marked_key(image)
     assert marked.counts == counts
+    assert marked.grid_sizes == result.grid_sizes
     assert all(value is None or [value] == picks for value, picks in zip(marked.answers, answers))
 
 
-def test_clipped_bubbles_still_rejected():
-    sheet, _, _, key, *_ = create_form(51, bordered=False)
-    image = photograph(sheet, 152, "difficult")[:, :-18]
+@pytest.mark.parametrize("seed,trim", [(51, 18), (801, 0), (1635, 0)])
+def test_clipped_bubbles_still_rejected(seed, trim):
+    sheet, _, _, key, *_ = create_form(seed, bordered=False)
+    image = photograph(sheet, seed + 101, "difficult")
+    if trim:
+        image = image[:, :-trim]
     result = grade_image(image, OMRConfig(auto_detect=True, answer_key=key))
     assert not result.ok and not result.questions
     with pytest.raises(ValueError):
         read_marked_key(image)
 
 
-@pytest.mark.parametrize("conflict", ["single", "shifted", "shortened"])
+@pytest.mark.parametrize("conflict", ["single", "shifted", "shortened", "late_conflict", "strict_single"])
 def test_recovery_requires_agreement(monkeypatch, conflict):
     import omr_grader.engine as engine
 
@@ -122,14 +128,22 @@ def test_recovery_requires_agreement(monkeypatch, conflict):
     first = engine._borderless_grids(page, [])
     assert first
     second = engine._borderless_grids(page, [])
-    if conflict == "shifted":
+    if conflict in ("shifted", "late_conflict"):
         second[0].quad[:, 0] += 15
     elif conflict == "shortened":
         second[0].rows[0].pop()
     else:
         second = []
-    attempts = iter([second, [], [], [], []])
-    monkeypatch.setattr(engine, "_borderless_grids", lambda *args: next(attempts))
+    if conflict == "late_conflict":
+        # The original pass and one extra contrast agree. A subsequent
+        # disagreement must still veto the recovered layout.
+        attempts = iter([[]]*5 + [engine._borderless_grids(page, []), second])
+    elif conflict == "strict_single":
+        first = []
+        attempts = iter([[]]*9 + [engine._borderless_grids(page, [])])
+    else:
+        attempts = iter([second])
+    monkeypatch.setattr(engine, "_borderless_grids", lambda *args, **kw: next(attempts, []))
     assert not engine._recover_panels(page, first)
 
 

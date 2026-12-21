@@ -522,7 +522,7 @@ def _join_divided_columns(gray, grids):
     return columns
 
 
-def _loose_bubbles(mask):
+def _loose_bubbles(mask, min_ratio=.69):
     """Find round outer contours without treating inner rings or printed letters as options."""
     contours, hierarchy = cv2.findContours(mask, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
     bubbles = []
@@ -552,7 +552,7 @@ def _loose_bubbles(mask):
     bins = np.rint(sizes * 6).astype(int)
     mode = np.bincount(bins).argmax()
     typical = np.median(boxes[abs(bins-mode) <= 1, 2:], axis=0)
-    keep = np.all((boxes[:, 2:] > .69*typical) & (boxes[:, 2:] < 1.4*typical), axis=1)
+    keep = np.all((boxes[:, 2:] > min_ratio*typical) & (boxes[:, 2:] < 1.4*typical), axis=1)
     return boxes[keep]
 
 
@@ -620,11 +620,11 @@ def _bubble_columns(runs, xy, boxes):
     return [c for c in columns if len(c) >= 3]
 
 
-def _borderless_grids(gray, candidates, cutoff=9):
+def _borderless_grids(gray, candidates, cutoff=9, min_ratio=.69):
     """Infer regular panels from repeated bubble runs when no frame was readable."""
     mask = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
                                  cv2.THRESH_BINARY_INV, 41, cutoff)
-    boxes = _loose_bubbles(mask)
+    boxes = _loose_bubbles(mask, min_ratio)
     if not 6 <= len(boxes) <= 3000:
         return []
     tilt = 0.
@@ -714,7 +714,16 @@ def _paper_outline(gray):
     contour = max(contours, key=cv2.contourArea)
     if cv2.contourArea(contour) < .35 * gray.size:
         return None
-    outline = cv2.approxPolyDP(contour, .004 * cv2.arcLength(contour, True), True)[:, 0]
+    # Text crossing the crop boundary can create small notches. Use the
+    # convex envelope only if the ordinary contour cannot give four edges.
+    quad = _paper_sides(contour, contour, w, h)
+    if quad is None:
+        quad = _paper_sides(contour, cv2.convexHull(contour), w, h)
+    return quad
+
+
+def _paper_sides(contour, boundary, w, h):
+    outline = cv2.approxPolyDP(boundary, .004 * cv2.arcLength(boundary, True), True)[:, 0]
     sides = []
     limit = np.array([w-3, h-3])
     for a, b in zip(outline, np.roll(outline, -1, axis=0)):
@@ -732,7 +741,7 @@ def _paper_outline(gray):
             return None
         points.append([x/z, y/z])
     quad = _fit_frame(contour, np.float32(points))
-    if not cv2.isContourConvex(quad) or np.any(abs(quad / [w, h] - .5) > .67):
+    if not cv2.isContourConvex(quad) or np.any(abs(quad / [w, h] - .5) > .8):
         return None
     result = reorder(quad)
     return result if cv2.isContourConvex(result[[0, 1, 3, 2]]) else None
@@ -750,13 +759,29 @@ def _recover_panels(page, initial):
     matches = 0
     reference = None
     # Retain the standard detection when it worked on a newly fitted page.
-    for scale, cutoff in ((1, 9), (1, 5), (1, 18), (1, 32), (1.5, 12), (2, 9)):
+    standard = ((1, 9), (1, 5), (1, 18), (1, 32), (1.5, 12), (2, 9))
+    # Retry at intermediate contrasts only when the original passes
+    # failed to corroborate a grid. A conflict always terminates recovery.
+    extra = ((1, 3), (1, 7), (1, 30), (1, 36))
+    # Small joined digits can resemble bubbles. Only filter these when
+    # no normal segmentation succeeded, and require two matching reads.
+    strict = ((1, 7), (1, 18))
+    for index, (scale, cutoff) in enumerate(standard + extra + strict):
+        if index == len(standard) and matches >= 2:
+            break
+        if index == len(standard) + len(extra) and matches:
+            break
         # Bound memory on phones. Upsampling is only for small, jagged contours.
         if page.size * scale**2 > 6000000:
             continue
         image = page if scale == 1 else cv2.resize(
             page, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
-        grids = initial if (scale, cutoff) == (1, 9) else _borderless_grids(image, [], cutoff)
+        if index == 0:
+            grids = initial
+        elif index >= len(standard) + len(extra):
+            grids = _borderless_grids(image, [], cutoff, min_ratio=.76)
+        else:
+            grids = _borderless_grids(image, [], cutoff)
         if not grids:
             continue
         signature = []
@@ -779,14 +804,15 @@ def _recover_panels(page, initial):
 
 
 def _borderless_page(gray, candidates):
-    # Keep the original reading path first. Only recover a page when the
-    # existing outline detector and direct bubble search both fail.
+    # A tilted page crossing the photo boundary can leave a convincing
+    # fragment of a column. Rectify it before accepting a partial run.
     framed = bool(candidates) and candidates[0][0] > .35 * gray.size
-    if not framed:
+    corners = candidates[0][1] if framed else _paper_outline(gray)
+    clipped = corners is not None and (np.any(corners < 0) or np.any(corners >= gray.shape[::-1]))
+    if not framed and not clipped:
         direct = _borderless_grids(gray, candidates)
         if direct:
             return direct
-    corners = candidates[0][1] if framed else _paper_outline(gray)
     if corners is None:
         return []
     tl, tr, bl, br = corners
@@ -813,7 +839,9 @@ def _borderless_page(gray, candidates):
             bounds = np.float32([[x+u*w/2, y+v*h/2] for row in panel.rows for x, y, w, h in row
                                  for u in (-1, 1) for v in (-1, 1)])
             points = cv2.perspectiveTransform(bounds[None], transform)[0]
-            if np.any(points < 0) or np.any(points >= gray.shape[::-1]):
+            # A cropped contour can shrink to the last pixel and appear
+            # complete. Require visible space beyond its projected bounds.
+            if np.any(points <= 0) or np.any(points >= np.array(gray.shape[::-1])-1):
                 return []
     return panels
 

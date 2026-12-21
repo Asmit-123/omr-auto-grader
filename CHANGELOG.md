@@ -1,5 +1,10 @@
 # Changelog
 
+## Android 0.26.0
+
+- Improve printed borderless sheet detection for clipped page corners, uneven contrast and blurred row numbers. Reject cropped bubbles and conflicting layouts.
+- Add regression tests for all 13 prior rejections and check scores in the independent benchmark.
+
 ## Android 0.25.0
 
 - Require printed answer grids for student and reference scans. Remove recovery for hand-drawn loops and reject irregular bubble shapes combined with inconsistent row alignment.

@@ -127,3 +127,33 @@ additional images. The 540 printed borderless cases above retained 527 exact
 reads and 13 rejections. These results measure specific simulated layouts.
 Geometry alone cannot reliably identify whether a regular grid was drawn
 by hand or printed.
+
+## Printed borderless recovery after Android 0.25.0
+
+Reproduce the results with the three `benchmarks.independent` commands above,
+using starts 0, 800, 1600 and 2400 and a unique CSV path per run. Compare with
+commit `c89d745`. The updated benchmark checks the number and length of columns,
+the option count and selected bubbles on every row, and the final score.
+A correct answer earns one point. Wrong and multiple answers cost 0.25 each.
+Blanks earn zero, and the minimum total is zero.
+
+| Images | Exact | Rejected | Wrong layout, answer or score |
+| --- | ---: | ---: | ---: |
+| Original 540 with Android 0.25.0 | 527 | 13 | 0 |
+| Original 540 with updated engine | 538 | 2 | 0 |
+| Additional 180 with updated engine, seeds 2400-2459 | 177 | 3 | 0 |
+
+### Findings from the 13 rejections
+
+| Photo level and seed | What happened | Outcome |
+| --- | --- | --- |
+| Normal 801, difficult 1632 and 1658 | The original photo yielded only 26/36, 4/64 and 63/64 rows respectively. | Rectifying the clipped page before grouping recovered all rows. |
+| Normal 818 and 853, difficult 830, 844 and 1610 | Only one contrast or scale produced a complete grid. Others lost outlines, included extra contours or broke row alignment. | Additional contrast settings confirmed matching positions and option counts. |
+| Difficult 805 and 843 | A notch at the crop boundary or a page corner outside the old search margin prevented a four-sided fit. | Fit the outer page edges and verify that the bubbles remain in frame. |
+| Difficult 1611 | Blurred question numbers were counted as small bubbles. | Two passes with a tighter minimum relative bubble size agreed on all 126 rows. |
+| Difficult 801 and 1635 | The crop cuts through answer bubbles. In 1635 the direct read found only 10/34 rows, and even the rectified first row touches the image edge. | Reject both student and teacher scans. |
+
+Run `python -m pytest tests/test_borderless.py` to check these cases. Recovery
+does not use the key to infer missing rows. Conflicting successful passes
+veto recovery even after two earlier passes agree. The results describe
+synthetic images and do not establish a physical-camera error rate.

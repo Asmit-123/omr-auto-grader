@@ -65,16 +65,21 @@ def create_form(seed, *, bordered=True):
 def evaluate_external(seed, level, *, bordered=True):
     image, counts, answers, key, columns, centred, line = create_form(seed, bordered=bordered)
     photo = image if level == "scan" else photograph(image, seed + 101, level)
-    result = grade_image(photo, OMRConfig(auto_detect=True, answer_key=key))
+    result = grade_image(photo, OMRConfig(auto_detect=True, answer_key=key, marks_wrong=.25),
+                         include_stages=False)
     read = [q.selected for q in result.questions]
-    layout = result.option_counts == counts
+    layout = (result.option_counts == counts
+              and result.grid_sizes == [len(counts) // columns] * columns)
+    expected = max(0, sum(1 if picks == [answer] else -.25 if picks else 0
+                          for picks, answer in zip(answers, key)))
     status = "rejected"
     if result.ok:
-        status = "exact" if layout and read == answers else "misread"
+        status = "exact" if layout and read == answers and result.marks == expected else "misread"
     errors = [str(i + 1) for i, (a, b) in enumerate(zip(answers, read)) if a != b]
     return dict(seed=seed, level=level, columns=columns, centred=int(centred), line=line,
                 questions=len(counts), options=max(counts), status=status, layout=int(layout),
-                wrong=" ".join(errors), rows=len(result.option_counts), reason=result.error or "")
+                wrong=" ".join(errors), expected_marks=expected,
+                marks=result.marks if result.ok else "", rows=len(result.option_counts), reason=result.error or "")
 
 
 def main():

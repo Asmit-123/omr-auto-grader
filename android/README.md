@@ -1,6 +1,6 @@
-# OMR Grader for Android 0.25.0
+# OMR Grader for Android 0.26.0
 
-Install `OMR-Grader-0.25.0-debug.apk` on Android 8 or later with a current
+Install `OMR-Grader-0.26.0-debug.apk` on Android 8 or later with a current
 Android System WebView supporting WebAssembly. This debug build upgrades the
 earlier camera app when both use the same signing key. The APK requests only
 camera access. No server, account or first-run download is needed.
@@ -277,7 +277,7 @@ For an offline package check, run this from the source root with Android
 SDK Build Tools on PATH or pass `--aapt2` followed by its executable path.
 
 ```text
-python -m android.verify_release dist/OMR-Grader-0.25.0-debug.apk
+python -m android.verify_release dist/OMR-Grader-0.26.0-debug.apk
 ```
 
 The verifier checks all packaged assets byte for byte against the local
@@ -289,7 +289,7 @@ establish the origin of compiled Java code or verify runtime behaviour.
 
 From the repository root with project Python dependencies, Node, Playwright
 and Chrome installed, run
-`python -m android.check_apk dist/OMR-Grader-0.25.0-debug.apk`.
+`python -m android.check_apk dist/OMR-Grader-0.26.0-debug.apk`.
 This checks the packaged assets and wheel hashes and exercises the extracted
 assets in offline desktop Chromium with a simulated camera and export bridge.
 It closes and relaunches Chrome on the same test profile to verify recovery,
