@@ -1,3 +1,11 @@
 pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+// AAPT2 is resolved as a project dependency during resource linking.
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
 rootProject.name = "OMR Capture"
 include ":app"
