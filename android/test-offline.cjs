@@ -81,6 +81,32 @@ const fs=require('node:fs'), assert=require("node:assert/strict");
     await click(id);
     assert.equal(await page.locator("#dock [aria-current]").getAttribute("id"),id);
  }
+ await click("openStudio");
+ const studio=page.frameLocator("#studioFrame");
+ await studio.locator('[data-view=design]').click();
+ assert.ok(await studio.locator("body").evaluate(dom=>dom.scrollWidth<=innerWidth));
+ const photo=await studio.locator("#sheet").evaluate(sheet=>{
+   const ctx=sheet.getContext("2d");
+   function mark(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill()}
+   sheet.positions.forEach((row,i)=>mark(...row[i%4]));
+   [0,1,2,3].forEach((v,i)=>mark(740+v*42,180+i*48,12));
+   const copy=document.createElement("canvas");
+   copy.width=sheet.height;copy.height=sheet.width;
+   const rotated=copy.getContext("2d");
+   rotated.translate(copy.width,0);rotated.rotate(Math.PI/2);rotated.drawImage(sheet,0,0);
+   return copy.toDataURL().split(",")[1]
+ });
+ await studio.locator('[data-view=scan]').click();
+ await studio.locator("#photos").setInputFiles({name:"studio.png",mimeType:"image/png",buffer:Buffer.from(photo,"base64")});
+ await studio.locator("#review").waitFor({timeout:60000});
+ assert.match(await studio.locator("#score").innerText(),/10 \/ 10/);
+ assert.equal(await studio.locator("#roll").inputValue(),"0123");
+ await studio.locator("#verified").check();
+ await studio.locator("#record").click();
+ await studio.locator('[data-view=results]').click();
+ assert.match(await studio.locator("#ranking").innerText(),/0123/);
+ await studio.locator("#exit").click();
+ console.log("Studio rotated form, roll, scoring and class results passed");
  await click("quickKey");
  assert.ok(await page.isVisible("#key") && await page.isHidden("#overview"));
  await click("continueGrade");

@@ -1,0 +1,30 @@
+"""Streamlit transport for the shared Studio. No global student data."""
+from pathlib import Path
+import cv2
+import numpy as np
+import streamlit as st
+from streamlit.components.v1 import declare_component
+from .camera.studio_engine import scan
+from .guided_camera import decode_photo
+
+_component = declare_component("exam_studio", path=str(Path(__file__).with_name("camera") / "studio"))
+
+
+def render_studio():
+    last = st.session_state.get("studio_reply")
+    job = _component(reply=last, key="exam_studio_v1", default=None)
+    if not isinstance(job, dict) or not isinstance(job.get("id"), str):
+        return
+    if last and last["id"] == job["id"]:
+        return
+    try:
+        photo = cv2.imdecode(np.frombuffer(decode_photo(job["image"]), np.uint8), cv2.IMREAD_COLOR)
+        if photo is None:
+            raise ValueError("Upload a readable JPEG.")
+        reply = scan(photo, job)
+    except ValueError as exc:
+        reply = {"error": str(exc)}
+    except (KeyError, TypeError, OverflowError, cv2.error):
+        reply = {"error": "Invalid scan. Check the photo and layout."}
+    st.session_state.studio_reply = dict(reply, id=job["id"])
+    st.rerun()

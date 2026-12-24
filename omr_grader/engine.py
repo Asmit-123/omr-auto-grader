@@ -98,6 +98,17 @@ class QuestionResult:
     uncertain: bool = False
     photo_outline: Optional[list[list[float]]] = None  # normalized corners in reading order
 
+    # Distance to the nearest decision boundary in fill-fraction units.
+    # This is a diagnostic, not a probability of correctness.
+    margin: float = 0.0
+    photo_centres: list = field(default_factory=list)
+
+    @property
+    def confidence(self):
+        if self.uncertain or len(self.detected) != 1 or self.margin <= .10:
+            return "Review"
+        return "Clear" if self.margin >= .22 else "Check"
+
     @property
     def review_reason(self):
         if self.reviewed:
@@ -1241,6 +1252,7 @@ def grade_image(img_bgr: np.ndarray, cfg: OMRConfig, *,
         questions.append(QuestionResult(
             r + 1, status, sel, key, [round(float(f), 3) for f in row_values], m,
             detected=marked[r], reviewed=reviewed, uncertain=uncertain,
+            margin=round(float(np.min(np.abs(row_values - threshold))), 4),
         ))
 
     total = len(counts) * cfg.marks_correct
@@ -1277,6 +1289,9 @@ def grade_image(img_bgr: np.ndarray, cfg: OMRConfig, *,
             box = np.float32([[[left, top], [right, top], [right, bottom], [left, bottom]]])
             points = cv2.perspectiveTransform(box, inv)[0] + np.float32([x, y])
             points /= np.float32([img.shape[1], img.shape[0]])
+            centres_xy = np.float32([[b[:2] for b in row]])
+            projected = cv2.perspectiveTransform(centres_xy, inv)[0] + np.float32([x, y])
+            questions[question_index].photo_centres = (projected / np.float32(img.shape[1::-1])).tolist()
             questions[question_index].photo_outline = np.clip(points, 0, 1).tolist()
             question_index += 1
         region = back[y:y+rh, x:x+rw]

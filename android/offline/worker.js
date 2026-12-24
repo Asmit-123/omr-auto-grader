@@ -4,7 +4,7 @@ async function boot() {
     importScripts(indexURL + "pyodide.js");
     const py = await loadPyodide({indexURL});
     await py.loadPackage(["numpy","opencv-python"]);
-    for (const file of ["engine.py","grade_bridge.py"]) {
+    for (const file of ["engine.py","studio_engine.py","grade_bridge.py"]) {
         const response = await fetch(file);
         if (!response.ok) throw new Error("Missing asset: " + file);
         py.FS.writeFile(file, await response.text());
@@ -16,6 +16,7 @@ async function boot() {
             py.FS.writeFile("/tmp/sheet.rgba", new Uint8Array(pixels));
             py.globals.set("request_json",JSON.stringify(job));
             const result = JSON.parse(py.runPython("response(request_json)"));
+            if (job.mode === "studio") result.studioId = job.id;
             if (!result.error && job.mode === "student") {
                 const bytes = py.FS.readFile("/tmp/feedback.rgba");
                 result.feedback = bytes.buffer;
@@ -25,7 +26,7 @@ async function boot() {
             }
         } catch (error) {
             console.error(error);
-            self.postMessage({error:"Reading failed. Try another image or restart the app."});
+            self.postMessage({studioId:job.id,error:"Reading failed. Try another image or restart the app."});
         } finally {
             for (const name of ["/tmp/feedback.rgba","/tmp/sheet.rgba"]) {
                 if (py.FS.analyzePath(name).exists) py.FS.unlink(name);

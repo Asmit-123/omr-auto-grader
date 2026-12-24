@@ -29,6 +29,7 @@
 </section>
 <div id="actions">
 <h2>Quick actions</h2>
+<button id="openStudio"><span><b>Exam Studio</b><small>Design sheets, manage sets and analyse results</small></span></button>
 <button id="quickGrade"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M8 5l2-2h4l2 2h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg><span><b>Grade a sheet</b><small>Scan or open a photo</small></span></button>
 <button id="quickKey"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 9l1 1 2-2m3 1h3M8 15l1 1 2-2m3 1h3"/></svg><span><b>Answer key</b><small id="keyHint">Add correct answers</small></span></button>
 <button id="quickResults"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M4 20V10h3v10zm7 0V4h3v16zm7 0v-7h3v7z"/></svg><span><b>Class results</b><small>Review scores and export</small></span></button>
@@ -187,6 +188,9 @@
 <button id="retry"  hidden>Restart engine</button>
 <input type="file" id="picker" accept="image/*" hidden>
 </main>
+<dialog id="studioDialog" style="width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border:0;padding:0">
+<iframe id="studioFrame" title="Exam Studio" allow="camera" style="display:block;width:100%;height:100%;border:none"></iframe>
+</dialog>
 <script src="capture.js"></script>
 <script src="storage.js"></script>
 <script src="students.js"></script>

@@ -5,6 +5,13 @@ Android System WebView supporting WebAssembly. This debug build upgrades the
 earlier camera app when both use the same signing key. The APK requests only
 camera access. No server, account or first-run download is needed.
 
+## Exam Studio
+
+Open **Exam Studio** on Home to design and grade printed forms. See the
+[shared guide](../docs/exam-studio.md) for paper sets, calibration, roll
+bubbles, section scoring, reports and JSON transfer. Studio and classic
+grading have separate libraries. Export both before clearing app data.
+
 ## Printed answer grids
 
 Use printed grids for student sheets and reference keys. Fill the bubbles by

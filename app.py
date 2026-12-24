@@ -163,7 +163,11 @@ cards = [
 ]
 st.markdown('<div class="stats">' + "".join(cards) + '</div>', unsafe_allow_html=True)
 
-tab_single, tab_batch, tab_print, tab_how = st.tabs(["Grade one sheet", "Batch", "Print", "Guide"])
+tab_single, tab_batch, tab_print, tab_how, studio_tab = st.tabs(["Grade one sheet", "Batch", "Print", "Guide", "Exam Studio"])
+with studio_tab:
+    st.caption("Studio has its own keys and local records. The sidebar applies to the classic tabs. Photos sent for grading are processed by this Streamlit server.")
+    from omr_grader.studio import render_studio
+    render_studio()
 
 
 def show_legend():
@@ -246,6 +250,7 @@ def show_result(res, label: str, reviews, source_id):
         show_legend()
     with right:
         df = question_table(res)
+        df["Mark confidence"] = [q.confidence for q in res.questions]
         st.dataframe(
             df.style.apply(lambda r: [""] * len(r) if r["Result"] == "Correct" else ["background-color: rgba(230,0,0,0.12)"] * len(r), axis=1),
             hide_index=True, width="stretch", height=min(60 + 35 * len(df), 520),

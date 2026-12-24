@@ -1,0 +1,1631 @@
+"use strict";
+const $ = (id) => document.getElementById(id),
+  val = (id) => $(id).value.trim();
+const offline = Boolean(window.studioOffline);
+const android = new URLSearchParams(location.search).has("android");
+const uid = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) =>
+    n.toString(16).padStart(2, "0"),
+  ).join("");
+const el = (tag, text) => {
+  const x = document.createElement(tag);
+  x.textContent = text;
+  return x;
+};
+function say(text, error = false) {
+  $("status").textContent = text;
+  $("status").className = error ? "error" : "";
+}
+function wrap(fn) {
+  return async (...args) => {
+    try {
+      await fn(...args);
+    } catch (e) {
+      say(e.message || String(e), true);
+    }
+  };
+}
+function click(id, fn) {
+  $(id).onclick = wrap(fn);
+}
+function tell(type, body) {
+  parent.postMessage(
+    { isStreamlitMessage: true, type: "streamlit:" + type, ...body },
+    "*",
+  );
+}
+function height() {
+  if (!android && !offline)
+    tell("setFrameHeight", {
+      height: Math.ceil(document.body.getBoundingClientRect().height) + 24,
+    });
+}
+let db = { version: 1, exams: [] },
+  exam,
+  readout,
+  raw,
+  aligned,
+  manual = [],
+  calibrating = false,
+  busy = false,
+  queue = [],
+  stream,
+  overlay = true,
+  logo,
+  dirty = false,
+  timer,
+  lastHash;
+const storageKey = "omr.studio.1";
+function persist(next) {
+  const json = JSON.stringify(next);
+  requireThat(
+    !lastHash || localStorage.getItem(storageKey) === lastHash,
+    "Studio changed in another tab. Reload before saving.",
+  );
+  localStorage.setItem(storageKey, json);
+  lastHash = json;
+  db = next;
+}
+function saveExam(next) {
+  validate(next);
+  next.updated = Date.now();
+  persist({
+    ...db,
+    active: next.id,
+    exams: [next, ...db.exams.filter((x) => x.id !== next.id)],
+  });
+  exam = next;
+  fillLibrary();
+}
+function blank() {
+  return {
+    id: uid(),
+    name: "Practice exam",
+    keys: { A: "ABCDABCDA B".replace(" ", ""), B: "", C: "", D: "" },
+    sections: [{ label: "All", last: 10, points: 1, penalty: 0 }],
+    counts: [],
+    bonus: [],
+    cancel: [],
+    roster: [],
+    results: [],
+    digits: 4,
+    paper: "A4",
+    columns: 1,
+    options: 4,
+    school: "",
+  };
+}
+function fillLibrary() {
+  $("library").replaceChildren(
+    ...db.exams.map((x) => new Option(x.name + " · " + x.results.length, x.id)),
+  );
+  $("library").value = exam.id;
+}
+function loadExam(x) {
+  exam = x;
+  dirty = false;
+  fillLibrary();
+  clearScan();
+  queue = [];
+  $("queue").textContent = "";
+  for (const k of ["name", "school", "digits", "paper", "columns", "options"])
+    $(k).value = x[k] ?? "";
+  for (const k of ["bonus", "cancel", "counts"]) $(k).value = x[k].join(", ");
+  $("sections").value = x.sections
+    .map((s) => [s.label, s.last, s.points, s.penalty].join(", "))
+    .join("\n");
+  $("roster").value = x.roster
+    .map((s) => [s.roll, s.name].join(", "))
+    .join("\n");
+  for (const k of sets) $("key" + k).value = x.keys[k];
+  for (const id of ["paperSet", "set", "group"])
+    $(id).replaceChildren(
+      ...sets.filter((k) => x.keys[k]).map((k) => new Option("Set " + k, k)),
+    );
+  $("template").textContent = x.layout
+    ? "Saved layout · " +
+      x.layout.grids.join(" + ") +
+      " rows" +
+      (x.layout.corners ? " · calibrated" : "")
+    : "No locked layout. Learn one from a verified scan.";
+  $("scanTitle").textContent = x.name + " · " + x.keys.A.length + " questions";
+  $("forget").hidden = !x.layout;
+  $("paperRoll").value = "";
+  $("logo").value = "";
+  logo = null;
+}
+function parseRoster(text) {
+  return text
+    .split(/\r?\n/)
+    .filter((s) => s.trim())
+    .map((line) => {
+      const [roll, ...name] = line.split(",");
+      return { roll: roll.trim(), name: name.join(",").trim() };
+    });
+}
+function readForm() {
+  const keys = Object.fromEntries(
+    sets.map((k) => [
+      k,
+      val("key" + k)
+        .replace(/[,\s]+/g, "")
+        .toUpperCase(),
+    ]),
+  );
+  const sections = val("sections")
+    ? val("sections")
+        .split(/\r?\n/)
+        .map((row) => {
+          const a = row.split(",").map((x) => x.trim());
+          requireThat(
+            a.length === 4 && a.every(Boolean),
+            "Use four values per section.",
+          );
+          return {
+            label: a[0],
+            last: Number(a[1]),
+            points: Number(a[2]),
+            penalty: Number(a[3]),
+          };
+        })
+    : [{ label: "All", last: keys.A.length, points: 1, penalty: 0 }];
+  const counts = list(val("counts"));
+  requireThat(
+    !exam.layout || counts.join() === exam.counts.join(),
+    "Reset the locked layout before changing counts.",
+  );
+  return validate({
+    ...exam,
+    keys,
+    sections,
+    counts,
+    name: val("name"),
+    bonus: list(val("bonus")),
+    cancel: list(val("cancel")),
+    roster: parseRoster(val("roster")),
+  });
+}
+function saveForm() {
+  const draft = readForm();
+  if (exam.results.length) {
+    const changed = exam.results.filter(
+      (r) => grade(exam, r).score !== grade(draft, r).score,
+    ).length;
+    if (
+      !confirm(
+        "Regrade " +
+          exam.results.length +
+          " saved students with these settings? " +
+          changed +
+          " scores will change. Original responses will be preserved.",
+      )
+    )
+      return;
+  }
+  saveExam(draft);
+  loadExam(draft);
+  say("Saved. Reports now use these keys and rules.");
+}
+function view(id) {
+  if (busy) throw Error("Wait for the scan to finish.");
+  requireThat(
+    !dirty || id === "setup",
+    "Save your exam edits before continuing.",
+  );
+  if (id !== "scan") stopCamera();
+  if (["setup", "design", "data"].includes(id) && raw) {
+    if (
+      !confirm(
+        "Discard the open scan and queued photos before editing the exam?",
+      )
+    )
+      return;
+    queue = [];
+    clearScan();
+  }
+  document.querySelectorAll("section").forEach((s) => (s.hidden = s.id !== id));
+  document
+    .querySelectorAll("nav button")
+    .forEach((b) => b.classList.toggle("active", b.dataset.view === id));
+  say("");
+  if (id === "results") reports();
+  if (id === "design") design();
+  if (id === "data") storageInfo();
+  window.scrollTo(0, 0);
+  height();
+}
+function storageInfo() {
+  const date = localStorage.getItem("omr.studio.backup");
+  $("storageInfo").textContent =
+    db.exams.length +
+    " exams · " +
+    db.exams.reduce((n, x) => n + x.results.length, 0) +
+    " results · Last backup requested " +
+    (date ? new Date(+date).toLocaleString() : "never");
+}
+async function download(name, blob) {
+  if (android) {
+    requireThat(
+      blob.size < 25 * 1024 * 1024,
+      "Document exceeds the Android export limit.",
+    );
+    const fr = new FileReader();
+    fr.onload = () =>
+      LocalExport.saveStudio(name.split(".").pop(), fr.result.split(",")[1]);
+    fr.readAsDataURL(blob);
+  } else {
+    const a = el("a", "");
+    a.download = name;
+    a.href = URL.createObjectURL(blob);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  }
+}
+async function excelLibrary() {
+  if (!window.ExcelJS)
+    await new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.onload = resolve;
+      script.onerror = () => reject(Error("Spreadsheet module unavailable."));
+      script.src = "excel.js";
+      document.head.append(script);
+    });
+}
+async function importRoster() {
+  const f = $("rosterFile").files[0];
+  if (!f) return;
+  requireThat(f.size < 3000000, "Choose a roster below 3 MB.");
+  let lines;
+  if (/\.xlsx$/i.test(f.name)) {
+    await excelLibrary();
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(await f.arrayBuffer());
+    const sheet = wb.worksheets[0];
+    requireThat(sheet.rowCount <= 5001, "Choose a roster up to 5000 students.");
+    lines = [];
+    sheet.eachRow((row) =>
+      lines.push(row.getCell(1).text + "," + row.getCell(2).text),
+    );
+  } else lines = (await f.text()).split(/\r?\n/);
+  requireThat(
+    /^roll(?: number)?,\s*name/i.test(lines[0].trim()),
+    "First row must be Roll,Name.",
+  );
+  $("roster").value = lines.slice(1).join("\n");
+  dirty = true;
+  say("Check the names and save the roster.");
+}
+function canvas(w, h) {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  return c;
+}
+async function bitmap(url) {
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  return img;
+}
+async function fileImage(file) {
+  requireThat(file && file.size <= 25 * 1024 ** 2, "Use a photo below 25 MB.");
+  const url = URL.createObjectURL(file);
+  try {
+    return await bitmap(url);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+function copyTo(target, source) {
+  target.width = source.width;
+  target.height = source.height;
+  target.getContext("2d").drawImage(source, 0, 0);
+}
+function writePDF(c, name) {
+  // One high-resolution JPEG page, with byte offsets for the PDF cross-reference table.
+  const width = c.height === 1812 ? 612 : 595,
+    height = c.height === 1812 ? 792 : 842;
+  const bytes = Uint8Array.from(
+    atob(c.toDataURL("image/jpeg", 0.97).split(",")[1]),
+    (v) => v.charCodeAt(0),
+  );
+  const parts = [],
+    offsets = [0];
+  let length = 0;
+  function add(part) {
+    parts.push(part);
+    length += part.length;
+  }
+  function obj(n, content) {
+    offsets[n] = length;
+    add(n + " 0 obj\n" + content + "\nendobj\n");
+  }
+  add("%PDF-1.4\n");
+  obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2, "<< /Type /Pages /Count 1 /Kids [3 0 R] >>");
+  obj(
+    3,
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " +
+      width +
+      " " +
+      height +
+      "] /Resources << /XObject << /PageImage 5 0 R >> >> /Contents 4 0 R >>",
+  );
+  const draw = "q " + width + " 0 0 " + height + " 0 0 cm /PageImage Do Q\n";
+  obj(4, "<< /Length " + draw.length + " >>\nstream\n" + draw + "endstream");
+  offsets[5] = length;
+  add(
+    "5 0 obj\n<< /Type /XObject /Subtype /Image /Width " +
+      c.width +
+      " /Height " +
+      c.height +
+      " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " +
+      bytes.length +
+      " >>\nstream\n",
+  );
+  add(bytes);
+  add("\nendstream\nendobj\n");
+  const start = length;
+  add("xref\n0 6\n0000000000 65535 f \n");
+  for (const p of offsets.slice(1))
+    add(String(p).padStart(10, "0") + " 00000 n \n");
+  add("trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n" + start + "\n%%EOF\n");
+  return download(name, new Blob(parts, { type: "application/pdf" }));
+}
+
+function formSettings() {
+  const f = {
+    paper: val("paper"),
+    school: val("school"),
+    columns: Number(val("columns")),
+    digits: Number(val("digits")),
+    options: Number(val("options")),
+  };
+  for (const [k, a, b] of [
+    ["columns", 1, 5],
+    ["digits", 0, 6],
+    ["options", 2, 10],
+  ])
+    requireThat(
+      val(k) !== "" && Number.isInteger(f[k]) && f[k] >= a && f[k] <= b,
+      "Check " + k + " (" + a + "–" + b + ").",
+    );
+  return f;
+}
+function design() {
+  $("designIssue").textContent = "";
+  $("print").disabled = true;
+  const page = $("sheet");
+  page.width = 1400;
+  page.height = val("paper") === "Letter" ? 1812 : 1980;
+  try {
+    const f = formSettings(),
+      set = val("paperSet"),
+      roll = val("paperRoll"),
+      n = exam.keys.A.length;
+    requireThat(
+      !roll || /^[a-zA-Z0-9_-]{1,24}$/.test(roll),
+      "Use letters, digits, - or _ in a printed roll.",
+    );
+    const counts = exam.counts.length ? exam.counts : Array(n).fill(f.options);
+    for (const s of sets) if (exam.keys[s]) checkKey(exam.keys[s], counts);
+    const tallest = Math.ceil(n / f.columns),
+      maximum = Math.max(...counts),
+      span = 1210 / f.columns;
+    const dx = Math.floor((span - 70) / maximum),
+      dy = Math.floor((page.height - 680) / tallest);
+    requireThat(
+      n >= f.columns && dx >= 32 && dy >= 32,
+      "Adjust the number of columns to keep every bubble readable.",
+    );
+    const ctx = page.getContext("2d");
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, 1400, page.height);
+    ctx.fillStyle = "#101729";
+    ctx.strokeStyle = "#101729";
+    const text = (str, x, y, size = 22, max = 540) => {
+      ctx.font = "600 " + size + "px sans-serif";
+      ctx.fillText(str, x, y, max);
+    };
+    const ring = (x, y, r) => {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.stroke();
+    };
+    for (const [x, y, r] of [
+      [50, 50, 29],
+      [1350, 50, 15],
+      [1350, page.height - 50, 15],
+      [50, page.height - 50, 15],
+    ])
+      ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+    if (logo) ctx.drawImage(logo, 108, 69, 64, 64);
+    text(f.school || "EXAM STUDIO", logo ? 190 : 110, 110, 26, 470);
+    text(exam.name, 110, 170, 36, 555);
+    text("SET " + set + "    /    " + n + " QUESTIONS", 110, 215, 24);
+    text("Name  ________________________", 110, 298, 23);
+    text("Roll   " + (roll || "________________________"), 110, 348, 23);
+    text(f.digits ? "ROLL   /   ONE DIGIT PER LINE" : "", 705, 107, 21);
+    ctx.lineWidth = 2;
+    if (f.digits)
+      for (let j = 0; j < 10; j++) {
+        text(j, 734 + j * 42, 149, 17);
+        for (let i = 0; i < f.digits; i++) ring(740 + j * 42, 180 + 48 * i, 13);
+      }
+    const code = qrcode(0, "M");
+    code.addData(["OMR1", exam.id, set, roll].join("|"));
+    code.make();
+    const modules = code.getModuleCount(),
+      unit = Math.floor(175 / modules);
+    for (let y = 0; y < modules; y++)
+      for (let x = 0; x < modules; x++)
+        if (code.isDark(y, x))
+          ctx.fillRect(1170 + x * unit, 120 + y * unit, unit, unit);
+    text(
+      "Fill one bubble completely. Work down each column, then move right.",
+      110,
+      465,
+      22,
+      1100,
+    );
+    const radius = Math.floor(Math.min(18, dx * 0.29, dy * 0.29));
+    let index = 0;
+    const grids = [],
+      positions = [];
+    for (let col = 0; col < f.columns; col++) {
+      const length = Math.ceil((n - index) / (f.columns - col)),
+        x0 = Math.round(150 + span * col),
+        y0 = 560;
+      grids.push(length);
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x0, y0, dx * maximum, dy * length);
+      for (let j = 0; j < maximum; j++)
+        text(letters[j], x0 + dx * (j + 0.5) - 7, y0 - 13, 19);
+      for (let i = 0; i < length; i++, index++) {
+        const y = y0 + (i + 0.5) * dy;
+        text(index + 1, x0 - 47, y + 6, 19, 40);
+        positions.push([]);
+        for (let j = 0; j < counts[index]; j++) {
+          const x = x0 + (j + 0.5) * dx;
+          ring(x, y, radius);
+          positions[index].push([x, y, radius]);
+        }
+      }
+    }
+    text(
+      "OMR  /  " +
+        set +
+        "     •     " +
+        exam.sections.map((s) => s.label + " to " + s.last).join("    /    "),
+      100,
+      page.height - 55,
+      18,
+      1180,
+    );
+    page.positions = positions;
+    page.grids = grids;
+    $("print").disabled = false;
+  } catch (e) {
+    $("designIssue").textContent = e.message;
+  }
+}
+function decodeCode(source) {
+  // Studio forms have an isolated square reserved for a single QR code.
+  // Pure mode avoids confusing nearby roll bubbles with finder patterns.
+  if (source.width === 1400 && [1812, 1980].includes(source.height)) {
+    try {
+      const tile = canvas(198, 198);
+      tile
+        .getContext("2d")
+        .drawImage(source, 1158, 108, 198, 198, 0, 0, 198, 198);
+      const bitmap = new ZXing.BinaryBitmap(
+        new ZXing.HybridBinarizer(
+          new ZXing.HTMLCanvasElementLuminanceSource(tile),
+        ),
+      );
+      const hints = new Map([[ZXing.DecodeHintType.PURE_BARCODE, true]]);
+      const value = new ZXing.QRCodeReader().decode(bitmap, hints).getText();
+      if (value.startsWith("OMR1|")) return value;
+    } catch (_) {
+      /* Try the full detector on other sizes and codes. */
+    }
+  }
+  const reader = new ZXing.MultiFormatReader();
+  for (const area of [
+    [
+      source.width * 0.8,
+      source.height * 0.025,
+      source.width * 0.2,
+      source.height * 0.21,
+    ],
+    [0, 0, source.width, source.height],
+  ]) {
+    try {
+      const c = canvas(Math.round(area[2]), Math.round(area[3]));
+      c.getContext("2d").drawImage(source, ...area, 0, 0, c.width, c.height);
+      const image = new ZXing.BinaryBitmap(
+        new ZXing.HybridBinarizer(
+          new ZXing.HTMLCanvasElementLuminanceSource(c),
+        ),
+      );
+      return reader.decode(image).getText();
+    } catch (_) {
+      reader.reset();
+    }
+  }
+  return "";
+}
+function identity() {
+  const student = exam.roster.find((x) => norm(x.roll) === norm(val("roll")));
+  $("student").value = student?.name || "";
+}
+function clearScan() {
+  raw = null;
+  aligned = null;
+  readout = null;
+  manual = [];
+  calibrating = false;
+  for (const id of ["original", "tools", "review"]) $(id).hidden = true;
+  for (const id of ["original", "marked"]) $(id).width = 0;
+  for (const id of ["student", "roll", "photos"]) $(id).value = "";
+  $("set").selectedIndex = 0;
+  $("verified").checked = false;
+  $("answers").replaceChildren();
+  $("queue").textContent = queue.length ? queue.length + " photos waiting" : "";
+}
+function showRaw() {
+  copyTo($("original"), raw);
+  $("original").hidden = $("tools").hidden = false;
+  $("tip").textContent =
+    "Check that the top of the page is upright. Use Set corners to crop an existing printed grid.";
+  $("review").hidden = true;
+  $("verified").checked = false;
+  readout = null;
+}
+function photo(source) {
+  clearScan();
+  const scale = Math.min(1, 2200 / Math.max(source.width, source.height));
+  raw = canvas(
+    Math.round(source.width * scale),
+    Math.round(source.height * scale),
+  );
+  raw.getContext("2d").drawImage(source, 0, 0, raw.width, raw.height);
+  if (exam.layout?.corners) manual = exam.layout.corners.map((p) => p.slice());
+  showRaw();
+  if (manual.length) drawCorners();
+  say("Photo ready. Verify the selected area.");
+}
+function drawCorners() {
+  copyTo($("original"), raw);
+  const c = $("original").getContext("2d");
+  c.lineWidth = Math.max(3, raw.width / 180);
+  c.strokeStyle = "#e65510";
+  c.fillStyle = "#e65510";
+  c.beginPath();
+  for (const [u, v] of manual) {
+    const x = u * raw.width,
+      y = v * raw.height;
+    c.lineTo(x, y);
+    c.fillRect(x - 7, y - 7, 14, 14);
+  }
+  if (manual.length === 4) c.closePath();
+  c.stroke();
+  $("tip").textContent =
+    manual.length === 4
+      ? "Verify all answer bubbles are inside the outline."
+      : "Tap the " +
+        ["top left", "top right", "bottom right", "bottom left"][
+          manual.length
+        ] +
+        " corner of the answer area.";
+}
+function point(evt) {
+  const rect = evt.currentTarget.getBoundingClientRect();
+  return [
+    (evt.clientX - rect.left) / rect.width,
+    (evt.clientY - rect.top) / rect.height,
+  ];
+}
+async function nextPhoto() {
+  requireThat(!busy, "Reading a sheet.");
+  if (!queue.length) {
+    say("No photos waiting.");
+    return;
+  }
+  const image = await fileImage(queue.shift());
+  photo(image);
+  await read();
+}
+let requestId;
+function read() {
+  requireThat(raw && !busy, "Choose a sheet first.");
+  requireThat(
+    !calibrating && (!manual.length || manual.length === 4),
+    "Finish selecting four corners first.",
+  );
+  readout = null;
+  $("verified").checked = false;
+  $("review").hidden = true;
+  const job = {
+    mode: "studio",
+    id: uid(),
+    count: exam.keys.A.length,
+    digits: exam.digits,
+    paper: exam.paper,
+    corners: manual.length ? manual : null,
+    width: raw.width,
+    height: raw.height,
+  };
+  busy = true;
+  requestId = job.id;
+  $("read").disabled = true;
+  say("Reading the grid…");
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    busy = false;
+    requestId = null;
+    $("read").disabled = false;
+    say("Scan timed out. Retry with a smaller image.", true);
+  }, 120000);
+  if (android || offline) {
+    job.pixels = raw
+      .getContext("2d")
+      .getImageData(0, 0, raw.width, raw.height).data.buffer;
+    if (offline) window.studioWorker.postMessage(job, [job.pixels]);
+    else parent.postMessage(job, location.origin, [job.pixels]);
+  } else {
+    job.image = raw.toDataURL("image/jpeg", 0.98).split(",")[1];
+    tell("setComponentValue", { value: job, dataType: "json" });
+  }
+}
+async function receive(data) {
+  if (!requestId || data?.id !== requestId) return;
+  clearTimeout(timer);
+  requestId = null;
+  try {
+    if (data.error) throw Error(data.error);
+    const counts = data.rows.map((q) => q.count);
+    if (exam.counts.length)
+      requireThat(
+        counts.join() === exam.counts.join(),
+        "Sheet differs from the saved option counts.",
+      );
+    if (exam.layout)
+      requireThat(
+        data.grids.join() === exam.layout.grids.join(),
+        "Column lengths differ from the verified template.",
+      );
+    aligned = await bitmap("data:image/jpeg;base64," + data.image);
+    const code = decodeCode(aligned) || decodeCode(raw);
+    let roll = "",
+      set = "";
+    if (code.startsWith("OMR1|")) {
+      const [, id, variant, idRoll] = code.split("|");
+      requireThat(
+        id === exam.id && sets.includes(variant) && exam.keys[variant],
+        "This code belongs to another exam or an unavailable set.",
+      );
+      set = variant;
+      roll = idRoll || "";
+      $("set").value = set;
+    } else if (/^[\w-]{1,40}$/.test(code)) roll = code;
+    requireThat(
+      !(data.roll && roll && norm(data.roll) !== norm(roll)),
+      "Roll bubbles disagree with the printed ID. Check the original sheet.",
+    );
+    if (roll || data.roll) {
+      $("roll").value = roll || data.roll;
+      identity();
+    }
+    const warnings = [...data.warnings];
+    if (!set && $("set").options.length > 1) $("set").selectedIndex = -1;
+    if (!set) warnings.push("Select the correct paper set manually.");
+    if (!roll && !data.roll) warnings.push("Enter and verify the roll number.");
+    if (!data.aligned)
+      warnings.push(
+        data.rotated
+          ? "Rotated 90°. Check the first question."
+          : "Verify the page is upright.",
+      );
+    data.image = null;
+    readout = {
+      ...data,
+      set,
+      counts,
+      picks: data.rows.map((q) => q.picks.slice()),
+      pending: new Set(
+        data.rows.flatMap((q, i) =>
+          q.reason || q.confidence !== "Clear" ? [i] : [],
+        ),
+      ),
+    };
+    $("review").hidden = false;
+    $("notice").textContent =
+      "Rows per panel · " + data.grids.join(" + ") + ". " + warnings.join(" ");
+    overlay = true;
+    $("overlay").textContent = "Hide marks";
+    renderPicks();
+    say(
+      "Read " +
+        counts.length +
+        " questions. " +
+        readout.pending.size +
+        " need review.",
+    );
+  } finally {
+    busy = false;
+    $("read").disabled = false;
+  }
+}
+window.addEventListener(
+  "message",
+  wrap(async (e) => {
+    if (e.source !== parent) return;
+    if (android) {
+      if (e.origin !== location.origin) return;
+      if (e.data.pause) stopCamera();
+      else await receive(e.data);
+    } else if (e.data.type === "streamlit:render")
+      await receive(e.data.args.reply);
+  }),
+);
+function toggle(i, j) {
+  const a = readout.picks[i];
+  if (a.includes(j)) a.splice(a.indexOf(j), 1);
+  else a.push(j);
+  a.sort((x, y) => x - y);
+  readout.pending.add(i);
+  $("verified").checked = false;
+  renderPicks();
+}
+function currentRecord() {
+  return {
+    roll: val("roll"),
+    name: val("student"),
+    set: val("set"),
+    counts: readout.counts,
+    picks: readout.picks,
+    detected: readout.rows.map((q) => q.picks),
+    margins: readout.rows.map((q) => q.margin),
+    flags: readout.rows.map((q) => q.reason || q.confidence),
+    timestamp: Date.now(),
+  };
+}
+function renderPicks() {
+  const box = $("answers"),
+    pos = box.scrollTop;
+  box.replaceChildren();
+  const c = $("marked");
+  copyTo(c, aligned);
+  const ctx = c.getContext("2d");
+  readout.rows.forEach((q, i) => {
+    const row = el("div", ""),
+      pending = readout.pending.has(i);
+    row.append(
+      el(
+        "b",
+        "Q" +
+          (i + 1) +
+          " · " +
+          (q.reason || q.confidence) +
+          " · margin " +
+          Math.round(100 * q.margin) +
+          " pp",
+      ),
+      el("br", ""),
+    );
+    row.title = "Distance from the ink threshold in percentage points";
+    if (pending) row.className = "flagged";
+    for (let j = 0; j < q.count; j++) {
+      const b = el("button", letters[j]);
+      b.onclick = () => toggle(i, j);
+      if (readout.picks[i].includes(j)) {
+        b.className = "active";
+        if (overlay && q.centres[j]) {
+          const [x, y] = q.centres[j];
+          ctx.beginPath();
+          ctx.strokeStyle = "#3860ff";
+          ctx.lineWidth = Math.max(3, c.width / 400);
+          ctx.arc(
+            x * c.width,
+            y * c.height,
+            Math.max(9, c.width * 0.012),
+            0,
+            Math.PI * 2,
+          );
+          ctx.stroke();
+        }
+      }
+      row.append(b);
+    }
+    if (pending) {
+      const ok = el(
+        "button",
+        "Confirm " +
+          (readout.picks[i].map((j) => letters[j]).join("+") || "blank"),
+      );
+      ok.onclick = () => {
+        readout.pending.delete(i);
+        renderPicks();
+      };
+      row.append(ok);
+    }
+    box.append(row);
+  });
+  box.scrollTop = pos;
+  $("flag").textContent = "Review · " + readout.pending.size;
+  $("record").disabled = true;
+  try {
+    requireThat(val("set"), "Select the paper set.");
+    const s = grade(exam, currentRecord());
+    requireThat(
+      !readout.set || readout.set === val("set"),
+      "Set differs from QR code.",
+    );
+    $("score").textContent =
+      "Preview · " + s.score + " / " + s.total + " · " + s.percent + "%";
+    $("record").disabled = readout.pending.size > 0;
+  } catch (e) {
+    $("score").textContent = e.message;
+  }
+}
+function table(id, heads, rows) {
+  const t = el("table", ""),
+    tr = t.insertRow();
+  heads.forEach((v) => tr.append(el("th", v)));
+  for (const row of rows) {
+    const r = t.insertRow();
+    for (const v of row)
+      r.insertCell().append(v instanceof Node ? v : document.createTextNode(v));
+  }
+  $(id).replaceChildren(t);
+}
+const heads = [
+    "Rank",
+    "Roll",
+    "Name",
+    "Set",
+    "Score",
+    "Total",
+    "%",
+    "Percentile",
+  ],
+  itemHeads = ["Q", "Key", "Difficulty", "Discrimination", "Top distractor"];
+function detail(s) {
+  return [
+    s.rank,
+    s.roll,
+    s.name,
+    s.set,
+    s.score,
+    s.total,
+    s.percent,
+    s.percentile,
+  ];
+}
+function reports() {
+  const all = rank(exam);
+  $("metrics").replaceChildren();
+  for (const [name, num] of [
+    ["Graded", all.length],
+    [
+      "Average",
+      all.length
+        ? (all.reduce((n, x) => n + x.percent, 0) / all.length).toFixed(1) + "%"
+        : "—",
+    ],
+    ["Highest", all.length ? all[0].percent + "%" : "—"],
+    ["Roster", exam.roster.length],
+  ]) {
+    const d = el("div", name);
+    d.append(el("b", num));
+    $("metrics").append(d);
+  }
+  $("bars").replaceChildren();
+  for (let k = 0; k < 5; k++) {
+    const n = all.filter(
+      (s) => Math.min(4, Math.floor(s.percent / 20)) === k,
+    ).length;
+    const b = el(
+        "div",
+        k * 20 + (k === 4 ? "–100%" : "–<" + (k + 1) * 20 + "%"),
+      ),
+      bar = el("span", "");
+    bar.style.width = (100 * n) / Math.max(1, all.length) + "%";
+    b.append(bar, el("b", n));
+    $("bars").append(b);
+  }
+  const missing = exam.roster.filter(
+    (x) => !all.some((s) => norm(s.roll) === norm(x.roll)),
+  );
+  $("absent").textContent = exam.roster.length
+    ? "Not graded · " +
+      (missing.map((x) => x.roll + " " + x.name).join(", ") || "None")
+    : "Add a roster to see absent students.";
+  table(
+    "ranking",
+    [...heads, "Report"],
+    all.map((s) => {
+      const b = el("button", "PDF");
+      b.onclick = wrap(() => reportPDF(s));
+      return [...detail(s), b];
+    }),
+  );
+  table("items", itemHeads, analyse(all, val("group")));
+  $("excel").disabled = !all.length;
+  historyReport();
+}
+function historyReport() {
+  const history = [];
+  if (val("history"))
+    for (const x of db.exams) {
+      const s = rank(x).find((s) => norm(s.roll) === norm(val("history")));
+      if (s) history.push([x.name, s.name, s.percent + "%"]);
+    }
+  $("trend").className = "scroll";
+  table("trend", ["Exam", "Name", "Score"], history);
+}
+function reportPDF(s) {
+  const page = canvas(1400, 1980),
+    c = page.getContext("2d");
+  c.fillStyle = "#fff";
+  c.fillRect(0, 0, page.width, page.height);
+  const text = (str, x, y, size = 24, w = 1170, color = "#18233b") => {
+    c.fillStyle = color;
+    c.font = "600 " + size + "px sans-serif";
+    c.fillText(str, x, y, w);
+  };
+  text("OMR   /   STUDENT REPORT", 86, 113, 26, 1170, "#5141ca");
+  text(exam.name, 86, 191, 54);
+  text(s.name + "   •   " + s.roll + "   •   Set " + s.set, 86, 255, 30);
+  text(
+    s.score +
+      " / " +
+      s.total +
+      "     " +
+      s.percent +
+      "%     Rank " +
+      s.rank +
+      " of " +
+      exam.results.length,
+    86,
+    335,
+    38,
+    1160,
+    "#5141ca",
+  );
+  text("Question   /   Response   /   Key   /   Points", 86, 420);
+  const cols = Math.ceil(s.rows.length / 40),
+    span = 1220 / cols;
+  s.rows.forEach((r, i) =>
+    text(
+      r.q +
+        "   " +
+        r.marked +
+        "   " +
+        r.answer +
+        "   " +
+        r.marks +
+        "  " +
+        r.status,
+      86 + span * Math.floor(i / 40),
+      480 + 34 * (i % 40),
+      20,
+      span - 12,
+      r.status === "Correct" ? "#137465" : "#4e5366",
+    ),
+  );
+  text(
+    "Percentile " + s.percentile + "   •   " + new Date().toLocaleDateString(),
+    86,
+    1910,
+  );
+  return writePDF(page, "Student-report.pdf");
+}
+async function excel() {
+  await excelLibrary();
+  const book = new ExcelJS.Workbook(),
+    all = rank(exam);
+  function add(name, columns, rows) {
+    const sheet = book.addWorksheet(name, {
+      views: [{ state: "frozen", ySplit: 1 }],
+    });
+    sheet.columns = columns.map((header, i) => ({
+      header,
+      width: Math.min(
+        48,
+        Math.max(
+          15,
+          header.length + 4,
+          ...rows.slice(0, 300).map((row) => String(row[i]).length + 3),
+        ),
+      ),
+    }));
+    rows.forEach((row) => sheet.addRow(row));
+    const first = sheet.getRow(1);
+    first.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    first.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FF5141CA" },
+    };
+    sheet.autoFilter = {
+      from: { row: 1, column: 1 },
+      to: { row: 1, column: columns.length },
+    };
+    return sheet;
+  }
+  const scores = add(
+    "Scores",
+    [...heads, "Distribution"],
+    all.map((s) => [...detail(s), "▰".repeat(Math.round(s.percent / 5))]),
+  );
+  scores.addConditionalFormatting({
+    ref: "G2:G" + (all.length + 1),
+    rules: [
+      {
+        type: "colorScale",
+        cfvo: [
+          { type: "num", value: 0 },
+          { type: "num", value: 100 },
+        ],
+        color: [{ argb: "FFFFDBD1" }, { argb: "FFC5F1E2" }],
+      },
+    ],
+  });
+  const graph = canvas(740, 350),
+    ctx = graph.getContext("2d");
+  ctx.fillStyle = "#f3f5fc";
+  ctx.fillRect(0, 0, 740, 350);
+  ctx.fillStyle = "#18233b";
+  ctx.font = "bold 24px sans-serif";
+  ctx.fillText("Score distribution", 28, 42);
+  const bins = [0, 0, 0, 0, 0];
+  for (const student of all)
+    bins[Math.min(4, Math.floor(student.percent / 20))]++;
+  bins.forEach((value, i) => {
+    const w = (480 * value) / Math.max(...bins, 1),
+      y = 70 + 54 * i;
+    ctx.fillStyle = "#18233b";
+    ctx.font = "18px sans-serif";
+    ctx.fillText(
+      i * 20 + (i === 4 ? "-100%" : "-<" + (i + 1) * 20 + "%"),
+      28,
+      y + 21,
+    );
+    ctx.fillText(String(value), 155 + w, y + 21);
+    ctx.fillStyle = "#5141ca";
+    ctx.fillRect(140, y, w, 28);
+  });
+  scores.addImage(
+    book.addImage({ base64: graph.toDataURL("image/png"), extension: "png" }),
+    { tl: { col: 10, row: 1 }, ext: { width: 555, height: 262 } },
+  );
+  add(
+    "Sections",
+    ["Roll", "Name", "Section", "Net points", "Maximum"],
+    all.flatMap((s) =>
+      s.sections.map((x) => [s.roll, s.name, x.label, x.earned, x.total]),
+    ),
+  );
+  add(
+    "Answers",
+    [
+      "Roll",
+      "Set",
+      "Q",
+      "Detected",
+      "Final",
+      "Key",
+      "Status",
+      "Marks",
+      "Original signal",
+      "Ink margin (pp)",
+    ],
+    all.flatMap((s) =>
+      s.rows.map((r, i) => [
+        s.roll,
+        s.set,
+        r.q,
+        s.detected[i].map((j) => letters[j]).join("+") || "-",
+        r.marked,
+        r.answer,
+        r.status,
+        r.marks,
+        s.flags?.[i] || "",
+        s.margins ? rounded(100 * s.margins[i]) : "",
+      ]),
+    ),
+  );
+  add(
+    "Items",
+    ["Set", ...itemHeads],
+    sets.flatMap((k) => analyse(all, k).map((row) => [k, ...row])),
+  );
+  add(
+    "Not graded",
+    ["Roll", "Name"],
+    exam.roster
+      .filter((r) => !all.some((s) => norm(s.roll) === norm(r.roll)))
+      .map((r) => [r.roll, r.name]),
+  );
+  const bytes = await book.xlsx.writeBuffer();
+  await download(
+    "Class.xlsx",
+    new Blob([bytes], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    }),
+  );
+}
+let cameraTimer,
+  stable = 0,
+  previous = null,
+  waitChange = false;
+function stopCamera() {
+  clearInterval(cameraTimer);
+  stream?.getTracks().forEach((t) => t.stop());
+  stream = null;
+  $("video").hidden = $("snap").hidden = true;
+  $("camera").textContent = "Start camera";
+  $("live").textContent = "";
+}
+async function capture() {
+  const v = $("video");
+  requireThat(v.videoWidth && !busy, "Wait for a steady picture.");
+  const c = canvas(v.videoWidth, v.videoHeight);
+  c.getContext("2d").drawImage(v, 0, 0);
+  waitChange = true;
+  stable = 0;
+  photo(c);
+  if (!$("continuous").checked) stopCamera();
+  await read();
+}
+async function camera() {
+  if (stream) return stopCamera();
+  stream = await navigator.mediaDevices.getUserMedia({
+    video: {
+      facingMode: { ideal: "environment" },
+      width: { ideal: 2160 },
+      height: { ideal: 2160 },
+    },
+    audio: false,
+  });
+  const v = $("video");
+  v.srcObject = stream;
+  v.hidden = $("snap").hidden = false;
+  await v.play();
+  $("camera").textContent = "Stop camera";
+  const c = canvas(128, 96),
+    ctx = c.getContext("2d", { willReadFrequently: true });
+  previous = null;
+  waitChange = false;
+  stable = 0;
+  cameraTimer = setInterval(() => {
+    if (busy || readout || !v.videoWidth) return;
+    ctx.drawImage(v, 0, 0, 128, 96);
+    const a = ctx.getImageData(0, 0, 128, 96).data;
+    let movement = 0,
+      brightness = 0,
+      ink = 0,
+      edges = 0,
+      border = 0;
+    for (let i = 0; i < a.length; i += 4) {
+      const v = a[i + 1],
+        p = i / 4;
+      brightness += v;
+      if (v < 100) ink++;
+      if (
+        v > 165 &&
+        (p % 128 === 0 || p % 128 === 127 || p < 128 || p >= 128 * 95)
+      )
+        border++;
+      if (Math.abs(v - a[i + 5]) > 36) edges++;
+      if (previous) movement += Math.abs(v - previous[i + 1]);
+    }
+    const size = a.length / 4;
+    if (movement / size > 13) waitChange = false;
+    const issue = waitChange
+      ? "Change the page"
+      : brightness / size < 95
+        ? "Add light"
+        : ink < size * 0.02 || edges < 95
+          ? "Move closer and focus"
+          : border > 370
+            ? "Include the paper edges"
+            : !previous || movement / size > 4
+              ? "Hold steady"
+              : "";
+    stable = issue ? 0 : stable + 1;
+    previous = a;
+    $("live").textContent = issue || "Steady · verify all corners";
+    if (stable >= 6 && $("continuous").checked && !raw) wrap(capture)();
+  }, 300);
+}
+async function record() {
+  requireThat(
+    !busy && readout && !readout.pending.size && $("verified").checked,
+    "Confirm flagged marks, layout and identity before saving.",
+  );
+  const s = currentRecord();
+  requireThat(s.roll, "Enter or verify the roll number.");
+  requireThat(!readout.set || s.set === readout.set, "Check the paper set.");
+  if (
+    exam.roster.length &&
+    !exam.roster.some((r) => norm(r.roll) === norm(s.roll))
+  )
+    requireThat(
+      confirm("This roll is outside the roster. Save anyway?"),
+      "Check the roll.",
+    );
+  const bytes = raw
+    .getContext("2d")
+    .getImageData(0, 0, raw.width, raw.height).data;
+  s.photo = Array.from(
+    new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+  ).join(".");
+  requireThat(
+    !exam.results.some((x) => x.photo === s.photo),
+    "This photo already has a result.",
+  );
+  requireThat(
+    !exam.results.some((x) => norm(x.roll) === norm(s.roll)),
+    "This roll already has a result.",
+  );
+  requireThat(
+    readout &&
+      raw &&
+      s.timestamp &&
+      val("roll") === s.roll &&
+      val("set") === s.set &&
+      $("verified").checked &&
+      !readout.pending.size,
+    "The review changed. Verify it before saving.",
+  );
+  const next = { ...exam, results: [...exam.results, s] };
+  saveExam(next);
+  clearScan();
+  say("Saved " + s.roll + " · " + exam.results.length + " graded.");
+  if (queue.length) await nextPhoto();
+}
+function storageInfoReminder() {
+  const last = Number(localStorage.getItem("omr.studio.backup") || 0);
+  if (
+    db.exams.some((x) => x.results.length && x.updated > last) &&
+    Date.now() - last >= 7 * 86400000
+  )
+    say("Unsaved backup changes. Export your records from Backup.");
+}
+async function restore() {
+  const f = $("restore").files[0];
+  if (!f) return;
+  requireThat(f.size < 6000000, "Check the backup size.");
+  const b = JSON.parse(await f.text());
+  requireThat(
+    b.version === 1 && Array.isArray(b.exams) && b.exams.length,
+    "Choose a Studio backup.",
+  );
+  const staged = db.exams.slice();
+  for (const incoming of b.exams) {
+    requireThat(/^[0-9a-f]{16}$/.test(incoming.id), "Invalid exam ID.");
+    validate(incoming);
+    const existing = staged.find((x) => x.id === incoming.id);
+    if (!existing) {
+      staged.push(incoming);
+      continue;
+    }
+    const config = (x) =>
+      JSON.stringify([
+        x.keys,
+        x.sections,
+        x.bonus,
+        x.cancel,
+        x.counts,
+        x.layout,
+        x.digits,
+        x.paper,
+      ]);
+    requireThat(
+      config(existing) === config(incoming),
+      "Exam rules conflict. No data changed.",
+    );
+    const merged = {
+      ...existing,
+      updated: Date.now(),
+      results: existing.results.slice(),
+      roster: existing.roster.slice(),
+    };
+    for (const field of ["results", "roster"])
+      for (const row of incoming[field]) {
+        const previous = merged[field].find(
+          (x) => norm(x.roll) === norm(row.roll),
+        );
+        requireThat(
+          !previous || JSON.stringify(previous) === JSON.stringify(row),
+          "Conflicting record for " + row.roll + ". No data changed.",
+        );
+        if (!previous) merged[field].push(row);
+      }
+    staged[staged.indexOf(existing)] = validate(merged);
+  }
+  if (!confirm("Merge " + b.exams.length + " exams into the local library?"))
+    return;
+  persist({ ...db, exams: staged });
+  loadExam(staged.find((x) => x.id === exam.id) || staged[0]);
+  storageInfo();
+  say("Imported without overwriting conflicting results.");
+}
+function init() {
+  for (const k of sets) {
+    const label = el("label", "Set " + k),
+      a = el("textarea", "");
+    a.id = "key" + k;
+    a.spellcheck = false;
+    a.maxLength = 800;
+    label.append(a);
+    $("keys").append(label);
+  }
+  document
+    .querySelectorAll("nav button")
+    .forEach((b) => (b.onclick = wrap(() => view(b.dataset.view))));
+  $("setup").oninput = (e) => {
+    if (e.target.id !== "library") dirty = true;
+  };
+  $("library").onchange = () => {
+    if (dirty && !confirm("Discard unsaved changes?")) return fillLibrary();
+    loadExam(db.exams.find((x) => x.id === val("library")));
+    say("");
+  };
+  click("new", () => {
+    requireThat(!dirty, "Save your changes first.");
+    const x = blank();
+    x.name = "Exam " + (db.exams.length + 1);
+    x.keys.A = "";
+    x.sections = [];
+    loadExam(x);
+    dirty = true;
+    $("name").focus();
+  });
+  click("save", saveForm);
+  click("saveRoster", saveForm);
+  click("forget", () => {
+    requireThat(!dirty, "Save your edits first.");
+    if (confirm("Reset the saved area, column lengths and option counts?")) {
+      saveExam({ ...exam, layout: null, counts: [] });
+      loadExam(exam);
+    }
+  });
+  $("rosterFile").onchange = wrap(importRoster);
+  $("design").oninput = design;
+  $("logo").onchange = wrap(async () => {
+    logo = await fileImage($("logo").files[0]);
+    design();
+  });
+  click("preview", design);
+  click("print", async () => {
+    design();
+    requireThat(!$("print").disabled, "Check the design.");
+    const f = formSettings();
+    if (exam.layout)
+      requireThat(
+        exam.layout.grids.join() === $("sheet").grids.join() &&
+          !exam.layout.corners,
+        "Reset the saved layout to change the form.",
+      );
+    const counts = exam.counts.length
+      ? exam.counts
+      : Array(exam.keys.A.length).fill(f.options);
+    requireThat(
+      !exam.results.length ||
+        (exam.digits === f.digits && exam.paper === f.paper),
+      "Create a new exam to change the paper format after grading.",
+    );
+    saveExam({
+      ...exam,
+      ...f,
+      counts,
+      layout: { grids: $("sheet").grids, corners: null },
+    });
+    $("counts").value = counts.join(", ");
+    $("forget").hidden = false;
+    $("template").textContent =
+      "Saved print layout · " + exam.layout.grids.join(" + ");
+    await writePDF($("sheet"), "Answer-sheet.pdf");
+  });
+  $("photos").onchange = wrap(async () => {
+    requireThat(!busy, "Wait for grading.");
+    if (raw && !confirm("Replace the open scan?")) return;
+    queue = Array.from($("photos").files);
+    stopCamera();
+    await nextPhoto();
+  });
+  click("next", async () => {
+    if (raw && !confirm("Skip this photo without saving?")) return;
+    clearScan();
+    await nextPhoto();
+  });
+  click("camera", camera);
+  click("snap", capture);
+  click("rotate", () => {
+    requireThat(!busy, "Reading…");
+    const c = canvas(raw.height, raw.width),
+      ctx = c.getContext("2d");
+    ctx.translate(c.width, 0);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(raw, 0, 0);
+    raw = c;
+    manual = [];
+    calibrating = false;
+    showRaw();
+  });
+  click("corners", () => {
+    requireThat(!busy, "Reading…");
+    manual = [];
+    calibrating = true;
+    showRaw();
+    drawCorners();
+  });
+  click("reset", () => {
+    requireThat(!busy, "Reading…");
+    manual = [];
+    calibrating = false;
+    showRaw();
+  });
+  $("original").onclick = (e) => {
+    if (calibrating) {
+      manual.push(point(e));
+      drawCorners();
+      if (manual.length === 4) calibrating = false;
+    }
+  };
+  click("read", read);
+  $("roll").oninput = () => {
+    identity();
+    $("verified").checked = false;
+  };
+  $("student").oninput = () => ($("verified").checked = false);
+  $("set").onchange = () => {
+    $("verified").checked = false;
+    if (readout) renderPicks();
+  };
+  click("learn", () => {
+    requireThat(
+      readout && $("verified").checked,
+      "Check the layout and tick the verification box first.",
+    );
+    if (
+      !confirm(
+        "Require the same column lengths, option counts and selected corners on future scans?",
+      )
+    )
+      return;
+    saveExam({
+      ...exam,
+      counts: readout.counts,
+      layout: {
+        grids: readout.grids,
+        corners: manual.length ? manual.map((p) => p.slice()) : null,
+      },
+    });
+    $("counts").value = exam.counts.join(", ");
+    $("forget").hidden = false;
+    $("template").textContent =
+      "Saved layout · " + exam.layout.grids.join(" + ");
+    say("Saved. Check alignment before each scan.");
+  });
+  $("contrast").onchange = () => {
+    $("marked").style.filter = $("contrast").checked
+      ? "contrast(1.5) grayscale(1)"
+      : "none";
+  };
+  click("overlay", () => {
+    overlay = !overlay;
+    $("overlay").textContent = overlay ? "Hide marks" : "Show marks";
+    renderPicks();
+  });
+  click("flag", () => {
+    const row = $("answers").querySelector(".flagged");
+    if (row) row.scrollIntoView({ block: "center" });
+  });
+  $("marked").onclick = (e) => {
+    const [u, v] = point(e);
+    let best = Infinity,
+      hit;
+    readout.rows.forEach((q, i) =>
+      q.centres.forEach(([x, y], j) => {
+        const dx = (u - x) * aligned.width,
+          dy = (v - y) * aligned.height,
+          d = Math.hypot(dx, dy);
+        if (d < best) {
+          best = d;
+          hit = [i, j];
+        }
+      }),
+    );
+    if (hit && best < Math.min(aligned.width, aligned.height) * 0.03) {
+      toggle(...hit);
+      $("answers").children[hit[0]].scrollIntoView({ block: "center" });
+    }
+  };
+  click("record", async () => {
+    if ($("record").disabled) return;
+    $("record").disabled = true;
+    try {
+      await record();
+    } finally {
+      if (readout) renderPicks();
+    }
+  });
+  click("excel", excel);
+  $("group").onchange = reports;
+  $("history").oninput = historyReport;
+  click("backup", async () => {
+    await download(
+      "Studio.json",
+      new Blob([JSON.stringify(db)], { type: "application/json" }),
+    );
+    localStorage.setItem("omr.studio.backup", String(Date.now()));
+    storageInfo();
+  });
+  $("restore").onchange = wrap(restore);
+  click("remove", () => {
+    if (
+      !confirm(
+        "Permanently remove " +
+          exam.name +
+          " and " +
+          exam.results.length +
+          " results?",
+      )
+    )
+      return;
+    const exams = db.exams.filter((x) => x.id !== exam.id);
+    if (!exams.length) exams.push(blank());
+    persist({ ...db, active: exams[0].id, exams });
+    loadExam(exams[0]);
+    view("setup");
+  });
+  click("exit", () => {
+    stopCamera();
+    parent.postMessage({ closeStudio: true }, location.origin);
+  });
+  $("exit").hidden = !android;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopCamera();
+  });
+  function theme(on) {
+    document.body.classList.toggle("dark", on);
+    $("theme").textContent = on ? "Light" : "Dark";
+  }
+  click("theme", () => {
+    const on = !document.body.classList.contains("dark");
+    theme(on);
+    localStorage.setItem("studio.dark", String(on));
+  });
+  if (!android && !offline) {
+    tell("componentReady", { apiVersion: 1 });
+    new ResizeObserver(height).observe(document.body);
+  }
+  theme(localStorage.getItem("studio.dark") === "true");
+  lastHash = localStorage.getItem(storageKey);
+  if (lastHash) db = JSON.parse(lastHash);
+  if (!db.exams.length) saveExam(blank());
+  loadExam(db.exams.find((x) => x.id === db.active) || db.exams[0]);
+  view("setup");
+  storageInfoReminder();
+}
+if (offline) {
+  const w = (window.studioWorker = new Worker("worker.js"));
+  $("read").disabled = true;
+  w.onmessage = wrap(async ({ data }) => {
+    if (data.ready) {
+      $("read").disabled = false;
+      say("Offline engine ready.");
+      return;
+    }
+    if (data.failed) throw Error("Engine unavailable. Reconnect and reload.");
+    await receive({ ...data, id: data.studioId });
+  });
+  w.onerror = () =>
+    say("Engine failed to load. Check your offline installation.", true);
+}
+wrap(init)();

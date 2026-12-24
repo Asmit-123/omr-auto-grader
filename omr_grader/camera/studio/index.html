@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Exam Studio</title>
+    <link rel="stylesheet" href="studio.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <small>OMR / 0.34</small>
+        <h1>Exam Studio</h1>
+      </div>
+      <button id="theme">Dark</button><button id="exit" hidden>Close</button>
+    </header>
+    <nav>
+      <button data-view="setup">Exam</button
+      ><button data-view="design">Design</button
+      ><button data-view="scan">Scan</button
+      ><button data-view="results">Reports</button
+      ><button data-view="data">Backup</button>
+    </nav>
+    <div id="status" role="status"></div>
+    <main>
+      <section id="setup">
+        <div class="card">
+          <h2>Exam library</h2>
+          <p>
+            Studio saves exams on this device separately from classic grading.
+            Back up before clearing app or browser data.
+          </p>
+          <div class="line">
+            <select id="library" aria-label="Saved exams"></select
+            ><button id="new">New exam</button>
+          </div>
+          <details>
+            <summary>First time here?</summary>
+            <ol>
+              <li>
+                Add keys and save the exam. Use the sample keys to practise.
+              </li>
+              <li>Print a form from Design or use an existing printed grid.</li>
+              <li>
+                Scan and check orientation, identity, set and flagged marks. Tap
+                bubbles to correct them.
+              </li>
+              <li>
+                Save each result. Open Reports to download a class workbook or
+                individual PDF.
+              </li>
+            </ol>
+          </details>
+        </div>
+        <div class="card">
+          <h2>Keys and scoring</h2>
+          <label>Exam name<input id="name" maxlength="70" /></label>
+          <div class="two" id="keys"></div>
+          <p>
+            Enter letters A–J. All active sets must have the same number of
+            questions. Leave unused sets empty.
+          </p>
+          <label
+            >Sections
+            <small>One per line · name, last question, points, penalty</small
+            ><textarea
+              id="sections"
+              placeholder="Math, 5, 2, 0.5&#10;Science, 10, 1, 0"
+            ></textarea>
+          </label>
+          <p>
+            Leave empty for +1 and no penalty. Multiple marks incur the section
+            penalty. Blank answers earn zero.
+          </p>
+          <div class="two">
+            <label>Bonus questions<input id="bonus" placeholder="2, 7" /></label
+            ><label
+              >Cancelled questions<input id="cancel" placeholder="4, 8"
+            /></label>
+          </div>
+          <p>
+            Bonus awards full points to everyone. Cancelled questions are
+            excluded from the total.
+          </p>
+          <label
+            >Options per row<input id="counts" placeholder="Auto, or 4,3,4,5 …"
+          /></label>
+          <p id="template"></p>
+          <button id="forget">Reset layout</button>
+          <button class="primary" id="save">Save exam</button>
+        </div>
+        <div class="card">
+          <h2>Student roster</h2>
+          <p>
+            First worksheet or CSV. Start with Roll, Name. Format rolls as text
+            to retain leading zeros.
+          </p>
+          <label
+            >Import roster<input
+              id="rosterFile"
+              type="file"
+              accept="application/octet-stream,.xlsx,.csv"
+          /></label>
+          <label
+            >Roll and name, one per line<textarea
+              id="roster"
+              placeholder="001, Alex"
+            ></textarea></label
+          ><button id="saveRoster">Save roster</button>
+        </div>
+      </section>
+      <section id="design" hidden>
+        <div class="card">
+          <h2>Print a sheet</h2>
+          <label
+            >School or institution<input id="school" maxlength="64"
+          /></label>
+          <label>Logo<input type="file" id="logo" accept="image/*" /></label>
+          <div class="two">
+            <label
+              >Paper<select id="paper">
+                <option>A4</option>
+                <option>Letter</option>
+              </select></label
+            ><label>Set<select id="paperSet"></select></label>
+            <label
+              >Columns<input
+                type="number"
+                min="1"
+                max="5"
+                id="columns"
+                value="1" /></label
+            ><label
+              >Default options<input
+                type="number"
+                min="2"
+                max="10"
+                value="4"
+                id="options"
+            /></label>
+            <label
+              >Roll digits<input
+                type="number"
+                id="digits"
+                min="0"
+                max="6"
+                value="4" /></label
+            ><label
+              >Preprinted roll<input id="paperRoll" maxlength="24"
+            /></label>
+          </div>
+          <p>
+            Print with the same paper and roll settings you will scan. Use saved
+            option counts for mixed rows. Keep all four black squares visible.
+            The code contains the exam ID, set and optional roll. It never
+            includes the key.
+          </p>
+          <div class="line">
+            <button id="preview">Refresh</button
+            ><button id="print" class="primary">Download PDF</button>
+          </div>
+          <p id="designIssue"></p>
+          <canvas id="sheet"></canvas>
+        </div>
+      </section>
+      <section id="scan" hidden>
+        <div class="card">
+          <h2 id="scanTitle">Capture</h2>
+          <div class="two">
+            <label>Paper set<select id="set"></select></label
+            ><label>Roll number<input id="roll" maxlength="40" /></label>
+          </div>
+          <label>Student name<input id="student" maxlength="80" /></label>
+          <label
+            >Open photos<input
+              id="photos"
+              type="file"
+              accept="image/*"
+              multiple
+          /></label>
+          <div class="line">
+            <button id="camera">Start camera</button
+            ><button id="snap" hidden>Capture</button
+            ><button id="next">Next photo</button>
+          </div>
+          <label class="check"
+            ><input type="checkbox" id="continuous" />Auto-capture a steady page
+            after each save</label
+          >
+          <video id="video" hidden playsinline muted></video>
+          <p id="live"></p>
+          <p id="queue"></p>
+          <canvas id="original" hidden></canvas>
+          <div id="tools" hidden>
+            <div class="line">
+              <button id="rotate">Rotate 90°</button
+              ><button id="corners">Set corners</button
+              ><button id="reset">Reset</button>
+            </div>
+            <p id="tip">
+              Check orientation. On plain sheets the first question must be at
+              the top left.
+            </p>
+            <button id="read" class="primary">Read answers</button>
+          </div>
+        </div>
+        <div class="card" id="review" hidden>
+          <h2>Check the scan</h2>
+          <p id="notice"></p>
+          <button id="learn">Remember verified layout</button>
+          <div class="line">
+            <button id="overlay">Hide marks</button
+            ><button id="flag">Next flag</button>
+          </div>
+          <label class="check"
+            ><input type="checkbox" id="contrast" />Boost contrast for review
+            only</label
+          >
+          <canvas id="marked"></canvas>
+          <p>
+            Tap a bubble to toggle it. Blue outlines show current picks.
+            Confidence is based on the distance from the fill threshold. Inspect
+            faint marks, crosses and erasures.
+          </p>
+          <div id="answers"></div>
+          <p id="score"></p>
+          <label class="check"
+            ><input type="checkbox" id="verified" />I checked the orientation,
+            layout, set and student identity.</label
+          >
+          <button id="record" class="primary">Save and continue</button>
+        </div>
+      </section>
+      <section id="results" hidden>
+        <div class="card">
+          <h2>Class overview</h2>
+          <div id="metrics"></div>
+          <div id="bars"></div>
+          <button class="primary" id="excel">Download Excel</button>
+          <p id="absent"></p>
+        </div>
+        <div class="card">
+          <h2>Ranking</h2>
+          <div class="scroll" id="ranking"></div>
+        </div>
+        <div class="card">
+          <h2>Item analysis</h2>
+          <select id="group" aria-label="Report set"></select>
+          <p>
+            Difficulty shows the share who missed the item. Discrimination
+            compares the strongest and weakest thirds. Small classes give
+            unstable estimates.
+          </p>
+          <div class="scroll" id="items"></div>
+        </div>
+        <div class="card">
+          <h2>Student history</h2>
+          <label>Roll number<input id="history" /></label>
+          <div id="trend"></div>
+        </div>
+      </section>
+      <section id="data" hidden>
+        <div class="card">
+          <h2>Local data</h2>
+          <p id="storageInfo"></p>
+          <p>
+            Save all Studio exams, layouts, rosters and results to a private
+            JSON file. Transfer it to another device and import to merge by
+            exam. Photos stay out of the backup. Keep this file private because
+            it includes answer keys and student data.
+          </p>
+          <button id="backup" class="primary">Export backup</button>
+          <label
+            >Restore or merge<input
+              type="file"
+              id="restore"
+              accept="application/octet-stream,.json"
+          /></label>
+          <button id="remove">Delete this exam</button>
+        </div>
+      </section>
+    </main>
+    <script src="qr.js"></script>
+    <script src="zxing.js"></script>
+    <script src="rules.js"></script>
+    <script src="studio.js"></script>
+  </body>
+</html>

@@ -157,3 +157,27 @@ Run `python -m pytest tests/test_borderless.py` to check these cases. Recovery
 does not use the key to infer missing rows. Conflicting successful passes
 veto recovery even after two earlier passes agree. The results describe
 synthetic images and do not establish a physical-camera error rate.
+
+## Exam Studio 0.34.0 checks
+
+The shared detector retained the earlier 715 exact reads and five rejections
+across the same 720 generated printed images. All 800 simulated pen grids
+were rejected. The four bundled fixtures matched the expected manifest with
+`python -m benchmarks.field_check examples/expected.csv samples`. These are
+existing project fixtures, not an independent field study.
+
+For a local design check, 14 generated layouts (4–200 rows, 4–10 choices)
+were filled on canvas in a repeating A-through-last-option pattern and passed
+through the independent normal and difficult photo transforms. Three seeds
+per level per layout gave 84 transformed images. All answers and option
+counts matched. Four difficult photos needed the ordinary grid reader because
+automatic page alignment did not identify all four markers. In that path
+verify the orientation and enter the ID if necessary.
+
+See [Studio verification](../docs/exam-studio.md#verification-and-packaging)
+for the repeatable browser checks. These cover an offline two-column,
+mixed-length Letter form, multiple keys, a roll and roster, negative marking,
+cancellation, bonus marks, export, conflicting backups and regrading.
+The Android browser simulation covers a rotated A4 form with a leading-zero
+roll. Physical device, paper print quality and lighting variation still call
+for separate evaluation.

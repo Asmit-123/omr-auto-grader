@@ -1,5 +1,19 @@
 # Changelog
 
+## Android 0.34.0 and web 1.34.0.dev0
+
+This build combines the planned 0.27 through 0.34 work in Exam Studio.
+
+- 0.27 adds confidence margins and lighting and sharpness warnings. Selection thresholds stay unchanged.
+- 0.28 adds saved layout checks, manual corners and orientation markers.
+- 0.29 adds bubble rolls, QR and barcode reading, roster matching and duplicate checks.
+- 0.30 adds sets A to D, section rules, bonus and cancelled questions, and regrading.
+- 0.31 adds ranking, percentile, item analysis, history, individual PDFs and class workbooks.
+- 0.32 adds printable A4 and Letter layouts with QR codes and optional logos.
+- 0.33 adds dark mode, a capture queue, continuous camera capture and tap-to-review.
+- 0.34 adds portable backups, conflict checks, an installable offline web package and a CI workflow.
+
+
 ## Android 0.26.0
 
 - Improve printed borderless sheet detection for clipped page corners, uneven contrast and blurred row numbers. Reject cropped bubbles and conflicting layouts.

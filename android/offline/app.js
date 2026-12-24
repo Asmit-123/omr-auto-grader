@@ -38,6 +38,10 @@ function startup() {
         worker.onerror = failed;
         worker.onmessage = event => {
             const data = event.data;
+            if (data.studioId) {
+                $("studioFrame").contentWindow.postMessage({...data,id:data.studioId}, location.origin);
+                return;
+            }
             if (data.failed) return failed();
             busy(false);
             message();
@@ -363,6 +367,7 @@ function questions() {
         const summary=element("summary","Q"+q.number+"  ·  "+labels(q.selected)+"  ·  "+
             (q.review || q.status)+(q.confirmed?" ✓":"")+"  ·  "+q.marks+" pts");
         if (q.review) summary.className="flagged";
+        if(q.confidence) summary.textContent+=" | "+q.confidence;
         summary.dataset.saved=summary.textContent;
         updateDraftRow(q,detail,summary);
         detail.appendChild(summary);
@@ -566,3 +571,17 @@ $("areaPreview").onclick=event=>{
 $("checkKey").onclick=()=>navigate("Key");
 $("resetArea").onclick=()=>{anchor=selection=null;drawArea()};
 $("retryArea").onclick=()=>{if(selection) submit(selection)};
+
+$("openStudio").onclick=()=>{
+    if(working) return;
+    if(!$("studioFrame").getAttribute("src")) $("studioFrame").src="studio/index.html?android=1";
+    $("studioDialog").showModal();
+};
+$("studioDialog").onclose=()=>$("studioFrame").contentWindow.postMessage({pause:true},location.origin);
+window.addEventListener("message",event=>{
+    if(event.origin!==location.origin || event.source!==$("studioFrame").contentWindow) return;
+    const job=event.data;
+    if(job.closeStudio) return $("studioDialog").close();
+    if(job.mode==="studio" && job.id && job.pixels instanceof ArrayBuffer)
+        worker.postMessage(job,[job.pixels]);
+});

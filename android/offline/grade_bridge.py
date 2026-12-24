@@ -14,6 +14,9 @@ def run_job(payload):
     pixels = np.fromfile('/tmp/sheet.rgba', dtype=np.uint8)
     image = cv2.cvtColor(pixels.reshape(data["height"], data["width"], 4), cv2.COLOR_RGBA2BGR)
     del pixels
+    if data["mode"] == "studio":
+        from studio_engine import scan
+        return scan(image, data)
     if data["mode"] == "teacher":
         key = read_marked_key(image)
         return dict(answers=key.answers, counts=key.counts, grids=key.grid_sizes)
@@ -54,7 +57,7 @@ def run_job(payload):
                 blank=result.skipped, multiple=result.multiple, grids=result.grid_sizes,
                 rows=[dict(number=q.number, count=len(q.fills), detected=q.detected,
                            selected=q.selected, answer=q.correct, status=q.status, marks=q.marks,
-                           review=q.review_reason, confirmed=q.reviewed, outline=q.photo_outline) for q in result.questions])
+                           confidence=q.confidence, margin=q.margin, review=q.review_reason, confirmed=q.reviewed, outline=q.photo_outline) for q in result.questions])
 
 
 def response(payload):

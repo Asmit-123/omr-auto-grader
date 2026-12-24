@@ -3,9 +3,16 @@
 Grade multiple-choice answer sheets from a scan, phone photo, or camera capture. The
 Python app uses OpenCV for bubble detection and Streamlit for the interface.
 
+## Exam Studio
+
+Open **Exam Studio** in the [live web app](https://omr-auto-grader.streamlit.app/) or Android app for printable QR forms, paper sets, bubble rolls,
+custom scoring, answer review, class reports and portable backups.
+See the [Studio guide](docs/exam-studio.md) for setup, grading and
+cross-device transfer. The [standalone browser package](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v0.34.0/studio-web.zip) supports offline use.
+
 ## Android app
 
-[Download the Android 0.26.0 APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v0.26.0/OMR-Grader-0.26.0-debug.apk) · [Release notes and checksum](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v0.26.0)
+[Download the Android 0.34.0 APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v0.34.0/OMR-Grader-0.34.0-debug.apk) · [Release notes and checksum](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v0.34.0)
 
 This debug pre-release runs offline on Android 8.0 or later with an up-to-date Android System WebView. Back up saved exams before updating. See the [setup guide and practice exam](android/README.md#first-offline-check) to try grading and recovery.
 
@@ -44,7 +51,7 @@ python -m venv .venv
 On macOS or Linux, use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe`.
 The app normally opens at [localhost:8501](http://localhost:8501).
 
-The [hosted app](https://omr-auto-grader.streamlit.app/) may be on an earlier release.
+The [hosted app](https://omr-auto-grader.streamlit.app/) may need a moment to wake after inactivity.
 These instructions describe the local code.
 
 ## Try it with sample data

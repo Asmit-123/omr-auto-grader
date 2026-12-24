@@ -1,0 +1,54 @@
+# Exam Studio
+
+Choose **Exam Studio** on the Android home screen or in the Streamlit tab bar. Studio has its own keys, records and backup format. Classic exams, teacher-key scans and photos remain in their existing workflows. Studio does not silently import, change or delete classic records.
+
+## First exam
+
+1. In **Exam**, try the practice key or choose **New exam**. Enter one answer per question in Set A. Add B, C or D when students have different versions. Active sets must have equal length, between 1 and 200. Use A through J. The optional row counts apply to all sets.
+2. Leave Sections empty for one point per correct answer with no penalty. To split an exam, enter one line for each section with its name, last question, correct points and positive penalty amount.
+
+   ```text
+   Algebra, 5, 2, 0.5
+   Geometry, 10, 1, 0.25
+   ```
+
+   Here questions 1–5 are worth two points each. A wrong or multiple mark costs half a point. Questions 6–10 are worth one point each with a quarter-point penalty. Blanks earn zero. A bonus awards full credit to everyone, including a blank response. Cancellation removes the question from both earned and possible points. The total cannot fall below zero. The net value of an individual section can be negative.
+3. Enter a roster or import the first worksheet of an XLSX file or a simple CSV with **Roll,Name** headers. Store leading-zero rolls as text. Names are matched from the roster or entered by hand. Keep roll identifiers unique. Save the exam.
+4. Choose **Design**, select the paper format and number of columns, and download the PDF. A4 and Letter are supported. The designer limits density so that bubbles remain readable. To mix row lengths, save a comma-separated count for every question first. An optional logo is used for the current print session. Section names and end questions appear in the footer. Do not change the format mid-exam.
+5. Print one sheet per set or specify a student roll for a personalized print. The QR code carries an exam identifier, set and optional roll. It contains no answers. To scan a printed sheet on another device, transfer the Studio backup first. Recreating an exam manually creates a different identifier.
+6. In **Scan**, open photos or start the camera. Grant permission if prompted. Keep the page flat and show every corner square. The largest square identifies the top left. Fill **one digit per horizontal line** in the roll area. An incomplete or ambiguous roll requires verification. If a printed ID and bubbled ID disagree, resolve the conflict on the source sheet before rescanning.
+7. Inspect orientation, set, roll, name and highlights. Tap bubbles in the overlay or tap the answer letters. Confirm each flagged row, including intentionally blank and multiple responses. The review contrast toggle changes only what you see. Check the final verification box and save. A preview does not enter reports until saved.
+8. Use **Reports** for class summaries, per-student PDF reports, Excel export and history by roll. Check absent students against the roster. Changing a saved key or section rule asks for confirmation and recalculates reports from the saved responses. The workbook shows detected and final responses separately.
+
+## Existing printed sheets
+
+For a plain printed grid, use the correct set and inspect the first and last questions. If needed, rotate the image and select **Set corners**. Tap the answer area clockwise from its top left. Leave room around all bubbles. Choose **Remember verified layout** only after checking the preview. This saves the number of rows per column, options per row and any normalized crop corners. It does not train a model or infer missing answers. Use the same camera position when reusing manual corners. Reset the layout when necessary.
+
+Unmarked pages can be rotationally ambiguous. A failed upright read may be retried at 90 degrees. An upside-down grid with no directional markers can look identical. Check it manually. An unreadable QR code never chooses among several keys automatically. Supported plain barcode or QR values are treated as candidate roll identifiers. Confirm the identity independently before saving.
+
+## Confidence and reporting
+
+- The margin measures how close the nearest bubble fill is to the sheet's adaptive decision threshold, in percentage points. A margin of 12 means a 12-point separation, not 12% accuracy.
+- **Review** includes blanks, multiple selections, uncertain ink or margins up to 10 points. **Check** covers intermediate margins. **Clear** starts at 22 points for a single selection with no original uncertainty. Studio also flags partial ink. No confidence category overrides a selection or changes scoring.
+- Rank is one plus the number of higher scores. Ties share a rank. Percentile is the percentage scoring at or below the student's score. History assumes a roll identifies the same person across exams.
+- Item analysis is grouped by set. Difficulty is the percentage without a correct answer. Discrimination is the difference between the fraction correct in the highest and lowest thirds. It is omitted for fewer than six students. Small groups and ties can make this estimate unstable.
+- Continuous capture waits for a steady page and then for a page change. It does not automatically save a grade. Use manual capture when glare, motion, lighting or the camera's field of view prevents capture.
+
+## Storage and privacy
+
+Studio stores keys, detected and confirmed selections, confidence information, identity, and duplicate-photo fingerprints locally. It does not put photos in Studio backups. Streamlit receives a JPEG for processing and holds the last response in the current session. Android and the standalone offline edition grade on the device. Use a trusted deployment for student data.
+
+Use **Backup** to transfer a JSON file between devices or browser profiles. Treat this unencrypted file as private. Imports merge by exam ID and roll. Conflicting records or rules stop the import. No background cloud synchronization is enabled. The reminder tracks backup requests, not completion of a native save dialog. Verify that the file exists before clearing device or browser data. Keep another copy before changing a key.
+
+## Installable browser edition
+
+Run `python -m android.package_studio` from the repository root. Serve the contents of `dist/studio-web.zip` at one HTTPS origin or run `python -m http.server 8594 --bind 127.0.0.1 --directory dist/studio-web` for local testing. Open the site while connected and allow the offline runtime to finish downloading. Install or add to the home screen where supported. Directly opening the HTML from a filesystem will not register a service worker. Each browser origin has separate records.
+
+## Verification and packaging
+
+- Run `python -m pytest` and `node --test tests/camera.test.cjs tests/studio.test.cjs`.
+- With Playwright and Chrome available, serve the browser edition on local port 8594 and run `node tests/studio-browser.cjs`. The test disconnects the browser after installation, grades a mixed-option form, checks the student and paper set, exports files, tests restore conflicts and regrades a saved result.
+- The Android APK test loads packaged assets in an offline browser. It also exercises a rotated design with a leading-zero roll. Physical-device testing is still needed.
+- The GitHub workflow builds test artifacts on pushes to main, pull requests and manual runs. An Android version tag can create a draft pre-release with the browser ZIP. Runner-generated debug keys cannot update an existing installation. Attach a separately verified APK signed with the existing key before publishing. Signing keys stay outside the repository.
+
+The client bundles ZXing 0.21.3 (Apache 2.0), ExcelJS 4.4.0 (MIT) and qrcode-generator 1.4.4 (MIT, copyright 2009 Kazuhiko Arase). The first two licenses are included beside the scripts. The QR generator retains its upstream notice.

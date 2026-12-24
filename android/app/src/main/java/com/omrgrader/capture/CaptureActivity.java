@@ -59,7 +59,7 @@ public final class CaptureActivity extends Activity {
             }
 
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                return true;
+                return r.isForMainFrame() || !(ORIGIN + "studio/index.html?android=1").equals(r.getUrl().toString());
             }
         });
         screen.setWebChromeClient(new WebChromeClient() {
@@ -71,6 +71,8 @@ public final class CaptureActivity extends Activity {
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType(java.util.Arrays.asList(params.getAcceptTypes()).contains("application/octet-stream") ? "*/*" : "image/*");
                 intent.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
+                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,
+                        params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
                 startActivityForResult(intent, OPEN);
                 return true;
             }
@@ -101,7 +103,7 @@ public final class CaptureActivity extends Activity {
     private WebResourceResponse packagedResource(Uri uri) {
         String url = uri.toString();
         String path = url.startsWith(ORIGIN) ? uri.getPath().substring(1) : "";
-        if (path.matches("(runtime/)?[A-Za-z0-9_.+-]+") && !path.contains("..")) {
+        if (path.matches("(runtime/|studio/)?[A-Za-z0-9_.+-]+") && !path.contains("..")) {
             try {
                 String type = "application/octet-stream";
                 if (path.endsWith(".html")) type = "text/html";
@@ -197,6 +199,22 @@ public final class CaptureActivity extends Activity {
             }
         }
 
+        @JavascriptInterface public void saveStudio(String type, String base64) {
+            if (base64 == null || base64.length() > 35000000) return;
+            String mime;
+            switch (type) {
+                case "pdf": mime = "application/pdf"; break;
+                case "xlsx": mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"; break;
+                case "json": mime = "application/json"; break;
+                default: return;
+            }
+            try {
+                export(Base64.decode(base64, Base64.DEFAULT), mime, "OMR-Studio", "." + type);
+            } catch (IllegalArgumentException error) {
+                runOnUiThread(() -> notice("Invalid document."));
+            }
+        }
+
         @JavascriptInterface public void saveCsv(String name, String data) {
             if (name == null || !name.matches("[A-Za-z0-9-]{1,50}") || data == null) return;
             export(data.getBytes(StandardCharsets.UTF_8), "text/csv", name, ".csv");
@@ -220,7 +238,17 @@ public final class CaptureActivity extends Activity {
         super.onActivityResult(request, result, data);
         if (request == OPEN && picker != null) {
             Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
-            picker.onReceiveValue(uri != null && "content".equals(uri.getScheme()) ? new Uri[]{uri} : null);
+            java.util.ArrayList<Uri> picked = new java.util.ArrayList<>();
+            if (result == RESULT_OK && data != null && data.getClipData() != null) {
+                android.content.ClipData clip = data.getClipData();
+                for (int i = 0; i < clip.getItemCount(); i++) {
+                    Uri item = clip.getItemAt(i).getUri();
+                    if (item != null && "content".equals(item.getScheme())) picked.add(item);
+                }
+            } else if (uri != null && "content".equals(uri.getScheme())) {
+                picked.add(uri);
+            }
+            picker.onReceiveValue(picked.isEmpty() ? null : picked.toArray(new Uri[0]));
             picker = null;
             return;
         }
