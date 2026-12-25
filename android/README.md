@@ -1,6 +1,6 @@
-# OMR Grader for Android 0.26.0
+# OMR Grader for Android 1.0.0 RC2
 
-Install `OMR-Grader-0.26.0-debug.apk` on Android 8 or later with a current
+Install `OMR-Grader-1.0.0-rc.2-debug.apk` on Android 8 or later with a current
 Android System WebView supporting WebAssembly. This debug build upgrades the
 earlier camera app when both use the same signing key. The APK requests only
 camera access. No server, account or first-run download is needed.

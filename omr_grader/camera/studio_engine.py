@@ -45,12 +45,34 @@ def _anchors(gray):
     return corners
 
 
+def _lighting(gray):
+    # Only flag local clipping against a darker background. A white scan
+    # alone is not evidence of glare. Never change the pixels used to grade.
+    thumb = cv2.resize(gray, (240, 240), interpolation=cv2.INTER_AREA)
+    cells = thumb.reshape(12, 20, 12, 20)
+    paper = np.percentile(cells, 85, axis=(1, 3))
+    clipped = (cells >= 253).mean(axis=(1, 3))
+    glare = (clipped > .45) & (np.median(paper) < 223)
+    return glare, np.ptp(paper) > 70
+
+
 def _read_roll(page, digits):
-    gray = cv2.cvtColor(page, cv2.COLOR_BGR2GRAY)
+    if not digits:
+        return ""
+    gray = cv2.cvtColor(page[:480, 700:1160], cv2.COLOR_BGR2GRAY)
+    # Estimate the paper independently around each digit.
+    def level(x, y):
+        x -= 700
+        bg = np.percentile(gray[y-19:y+20, x-19:x+20], 90)
+        if bg < 95:
+            return None
+        return float(gray[y-7:y+8, x-7:x+8].mean()) * 255 / bg
     result = ""
     for i in range(digits):
         y = 180+48*i
-        levels = [float(np.mean(gray[y-7:y+8, x-7:x+8])) for x in range(740, 1160, 42)]
+        levels = [level(x, y) for x in range(740, 1160, 42)]
+        if None in levels:
+            return ""
         dark = [j for j, level in enumerate(levels) if level < 125]
         if len(dark) != 1 or sorted(levels)[1] < 190:
             return ""
@@ -100,13 +122,13 @@ def scan(image, job):
     # A neutral key only supplies the required row count. Scoring happens
     # after the operator has verified orientation, set and ambiguous marks.
     cfg = OMRConfig(auto_detect=True, answer_key=[0]*count)
-    result = grade_image(area, cfg, include_stages=False)
+    result = grade_image(area, cfg, include_stages=False, feedback=False)
     rotated = False
     if not result.ok and not manual and anchors is None:
         # 90 and 270 degrees are ambiguous without an orientation marker.
         # Present a candidate, always requiring a human orientation check.
         turned = cv2.rotate(image, cv2.ROTATE_90_CLOCKWISE)
-        retry = grade_image(turned, cfg, include_stages=False)
+        retry = grade_image(turned, cfg, include_stages=False, feedback=False)
         if retry.ok:
             image = area = turned
             result = retry
@@ -114,6 +136,11 @@ def scan(image, job):
     if not result.ok:
         raise ValueError(result.error)
     height, width = image.shape[:2]
+    glare, shadows = _lighting(cv2.cvtColor(area, cv2.COLOR_BGR2GRAY))
+    if shadows:
+        warnings.append("Uneven light. Check the shaded areas.")
+    if glare.any():
+        warnings.append("Possible glare. Retake if marks are washed out.")
     rows = []
     for q in result.questions:
         # Preserve the original detector and require review for sparse ink
@@ -121,6 +148,9 @@ def scan(image, job):
         reason = q.review_reason
         if not reason and any(.08 <= fill < .86 for fill in q.fills):
             reason = "Partial ink"
+        if any(glare[int(np.clip(y*12, 0, 11)), int(np.clip(x*12, 0, 11))]
+               for x, y in q.photo_centres):
+            reason = "Possible glare"
         pts = [[(left+x*area.shape[1])/width, (top+y*area.shape[0])/height]
                for x, y in q.photo_centres]
         rows.append(dict(picks=q.detected, count=len(q.fills), confidence=q.confidence,

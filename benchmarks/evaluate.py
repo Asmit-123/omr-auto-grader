@@ -12,7 +12,7 @@ from omr_grader.engine import OMRConfig, grade_image
 from omr_grader.sheet import fill_sheet, make_sheet
 
 
-def photograph(sheet, seed, level):
+def photograph(sheet, seed, level, *, geometry=None):
     rnd = random.Random(seed)
     angle = rnd.uniform(-1, 1) * (8 if level == "normal" else 14)
     jitter = .035 if level == "normal" else .06
@@ -26,6 +26,8 @@ def photograph(sheet, seed, level):
     rot = cv2.getRotationMatrix2D((0, 0), angle, 1.)[:, :2]
     dst = np.float32(dst @ rot.T + (ow / 2, oh / 2))
     matrix = cv2.getPerspectiveTransform(points, dst)
+    if geometry is not None:
+        geometry["transform"] = matrix
     image = cv2.warpPerspective(cv2.cvtColor(sheet, cv2.COLOR_BGR2GRAY),
                                 matrix, (ow, oh), borderValue=85)
     gradient = np.linspace(1., rnd.uniform(.68, .98) if level == "normal" else rnd.uniform(.42, .72),

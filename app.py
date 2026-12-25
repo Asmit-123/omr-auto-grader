@@ -165,9 +165,9 @@ st.markdown('<div class="stats">' + "".join(cards) + '</div>', unsafe_allow_html
 
 tab_single, tab_batch, tab_print, tab_how, studio_tab = st.tabs(["Grade one sheet", "Batch", "Print", "Guide", "Exam Studio"])
 with studio_tab:
-    st.caption("Studio has its own keys and local records. The sidebar applies to the classic tabs. Photos sent for grading are processed by this Streamlit server.")
+    st.caption("Use the sidebar key to start a Studio exam. Saved Studio records stay on this device. Photos sent for grading are processed by this Streamlit server.")
     from omr_grader.studio import render_studio
-    render_studio()
+    render_studio(cfg)
 
 
 def show_legend():

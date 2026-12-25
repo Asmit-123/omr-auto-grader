@@ -9,12 +9,12 @@
   <body>
     <header>
       <div>
-        <small>OMR / 0.34</small>
+        <small>OMR / 1.0 RC 2</small>
         <h1>Exam Studio</h1>
       </div>
       <button id="theme">Dark</button><button id="exit" hidden>Close</button>
     </header>
-    <nav>
+    <nav aria-label="Exam workflow">
       <button data-view="setup">Exam</button
       ><button data-view="design">Design</button
       ><button data-view="scan">Scan</button
@@ -26,8 +26,10 @@
       <section id="setup">
         <div class="card">
           <h2>Exam library</h2>
+          <button id="classic" hidden>Use classic key</button>
+          <button id="clone">Reuse design and rules</button>
           <p>
-            Studio saves exams on this device separately from classic grading.
+            Start from a key or reuse a design. Results stay on this device.
             Back up before clearing app or browser data.
           </p>
           <div class="line">
@@ -115,6 +117,14 @@
           <label
             >School or institution<input id="school" maxlength="64"
           /></label>
+          <label
+            >Printed instructions<input
+              id="instructions"
+              maxlength="90"
+              placeholder="Fill one bubble completely…"
+          /></label>
+          <button id="saveDesign">Save design</button
+          ><button id="clearLogo">Remove logo</button>
           <label>Logo<input type="file" id="logo" accept="image/*" /></label>
           <div class="two">
             <label
@@ -168,7 +178,10 @@
           <h2 id="scanTitle">Capture</h2>
           <div class="two">
             <label>Paper set<select id="set"></select></label
-            ><label>Roll number<input id="roll" maxlength="40" /></label>
+            ><label
+              >Roll number<datalist id="rolls"></datalist
+              ><input list="rolls" id="roll" maxlength="40"
+            /></label>
           </div>
           <label>Student name<input id="student" maxlength="80" /></label>
           <label
@@ -216,6 +229,11 @@
             ><input type="checkbox" id="contrast" />Boost contrast for review
             only</label
           >
+          <label class="check"
+            ><input id="light" type="checkbox" />Even out shadows for review
+            only</label
+          >
+          <p id="duration"></p>
           <canvas id="marked"></canvas>
           <p>
             Tap a bubble to toggle it. Blue outlines show current picks.
@@ -254,6 +272,12 @@
           <div class="scroll" id="items"></div>
         </div>
         <div class="card">
+          <h2>Compare exams</h2>
+          <label>Baseline exam<select id="baseline"></select></label>
+          <p id="change" role="status"></p>
+          <div id="comparison" class="scroll"></div>
+        </div>
+        <div class="card">
           <h2>Student history</h2>
           <label>Roll number<input id="history" /></label>
           <div id="trend"></div>
@@ -261,7 +285,26 @@
       </section>
       <section id="data" hidden>
         <div class="card">
+          <h2>Recovery copies</h2>
+          <p id="snapshotState">
+            The last three saved versions stay on this device. Export a separate
+            backup before clearing storage.
+          </p>
+          <label>Saved version<select id="versions"></select></label>
+          <button id="recover">Recover as new exams</button
+          ><button id="purge">Clear recovery copies</button>
+        </div>
+        <div class="card">
           <h2>Local data</h2>
+          <label class="check"
+            ><input type="checkbox" id="liveSync" />Refresh idle tabs when this
+            library changes</label
+          >
+          <label
+            >Sync only this exam by file (merge on the other device)<input
+              id="incremental"
+              type="checkbox"
+          /></label>
           <p id="storageInfo"></p>
           <p>
             Save all Studio exams, layouts, rosters and results to a private

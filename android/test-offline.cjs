@@ -502,7 +502,7 @@ assert.equal(await page.evaluate(()=>window.useRear),"environment");
 assert.equal(await page.evaluate(()=>window.stops),1);
 await page.getByText("Use photo",{exact:true}).click();
 await click("grade");await checkScore("2.5 / 5");
-for(const name of ["panels","borderless-angle","borderless-contours"]){
+for(const name of ["panels","borderless-angle","borderless-contours","faint-panels","faint-borderless","missing-first-mark","inset-panel"]){
     await click("clear");await finish();
     const panels=JSON.parse(fs.readFileSync(demo+"/"+name+".json","utf8"));
     await visit("key");await page.fill("#key",panels.key);

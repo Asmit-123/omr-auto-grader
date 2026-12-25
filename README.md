@@ -3,22 +3,38 @@
 Grade multiple-choice answer sheets from a scan, phone photo, or camera capture. The
 Python app uses OpenCV for bubble detection and Streamlit for the interface.
 
+## Versions and release history
+
+**Current prerelease** is Android **1.0.0-rc.2** (version code 91) and web **1.0.0rc2**. On 10,000 simulated printed sheets, 9,952 were read exactly, 48 were rejected and none was accepted with an incorrect grade. This is **99.52% exact acceptance** for that test set. A separate 3,000-sheet test had 2,991 exact reads and nine rejections. Physical Android and a larger labelled real-photo test remain outstanding. See the [validation report](docs/release-candidate.md).
+
+Web and Android use separate version sequences. The first documented tagged web version is **1.0.0**, followed by **1.0.1**. There is no documented **0.0.1** release. The Android GitHub prereleases are **0.20.0–0.26.0**, then **0.34.0**, followed by this 1.0 release candidate. The planned **0.27–0.33** features shipped together in 0.34.0. The other numbers in the [changelog](CHANGELOG.md) and [milestone audit](docs/roadmap.md) identify internal builds or plans, not separate published releases.
+
+| Product release | Internal web build | Main change |
+| --- | --- | --- |
+| [Web 1.0.0](https://github.com/Asmit-123/omr-auto-grader/tree/v1.0.0) and [1.0.1](https://github.com/Asmit-123/omr-auto-grader/tree/v1.0.1) | None documented | Initial grader and Streamlit compatibility update |
+| [Android 0.20.0](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v0.20.0)–[0.22.0](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v0.22.0) | 1.22.0.dev0–1.23.0.dev0 where documented | Offline grading, redesigned navigation and borderless sheets |
+| [Android 0.23.0](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v0.23.0)–[0.26.0](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v0.26.0) | None documented | Borderless recovery, printed-grid requirement and safer rejection |
+| [Android 0.34.0](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v0.34.0) | 1.34.0.dev0 | Exam Studio, reports, forms and backups |
+| [Android 1.0.0-rc.2](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v1.0.0-rc.2) | Web 1.0.0rc2, Android build 91 | Printed-grid recovery and review improvements |
+
+The [full changelog](CHANGELOG.md) records internal Android builds 0.2.0–0.19.0 and web development builds. RC2 is a testing release. A stable version of the newer Android and Exam Studio product has not been published.
+
 ## Exam Studio
 
 Open **Exam Studio** in the [live web app](https://omr-auto-grader.streamlit.app/) or Android app for printable QR forms, paper sets, bubble rolls,
 custom scoring, answer review, class reports and portable backups.
 See the [Studio guide](docs/exam-studio.md) for setup, grading and
-cross-device transfer. The [standalone browser package](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v0.34.0/studio-web.zip) supports offline use.
+cross-device transfer. The [standalone browser package](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/studio-web.zip) supports offline use.
 
 ## Android app
 
-[Download the Android 0.34.0 APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v0.34.0/OMR-Grader-0.34.0-debug.apk) · [Release notes and checksum](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v0.34.0)
+[Download the Android 1.0.0 RC2 APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/OMR-Grader-1.0.0-rc.2-debug.apk) · [Release notes and checksum](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v1.0.0-rc.2)
 
 This debug pre-release runs offline on Android 8.0 or later with an up-to-date Android System WebView. Back up saved exams before updating. See the [setup guide and practice exam](android/README.md#first-offline-check) to try grading and recovery.
 
-## Version history
+## Earlier version details
 
-The web engine and Android app use separate version numbers. The following history is based on the [changelog](CHANGELOG.md); development builds are not necessarily published releases. The available history starts at web 1.0.0. Earlier v0.0.1 milestones and a v1.0.0RC2 tag are not documented in the available changelog, so no features are attributed to those labels here.
+The following details come from the [changelog](CHANGELOG.md). Web development builds and planned milestones are identified separately from published Android releases in the summary above.
 
 ### Android 0.34.0 and web 1.34.0.dev0
 
@@ -236,8 +252,8 @@ These instructions describe the local code.
 | Mode | When to use it |
 | --- | --- |
 | Auto-detect layout | Count rows and choices from each image. Leave the key empty to see the detected layout and bubble centres before grading. |
-| Custom sheet | Print a new exam or check a known layout. Select 1–200 questions and 2–10 choices. For mixed rows, set the maximum and enable **Vary options by question**. |
-| Sample sheet | Use the supplied 5 × 5 project samples and their preset answer key. |
+| Custom sheet | Print a new exam or check a known layout. Select 1â€“200 questions and 2â€“10 choices. For mixed rows, set the maximum and enable **Vary options by question**. |
+| Sample sheet | Use the supplied 5 Ã— 5 project samples and their preset answer key. |
 
 Type a key as `BEADC`, `B, E, A, D, C` or `2 5 1 4 3`. Each row has one correct
 answer. For a marked teacher sheet, fill exactly one bubble per question. Check

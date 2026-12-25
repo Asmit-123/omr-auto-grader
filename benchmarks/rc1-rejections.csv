@@ -1,0 +1,199 @@
+seed,border,level,questions,status,error
+131,True,difficult,69,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+161,True,difficult,70,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+266,False,difficult,40,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+281,True,difficult,33,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+284,False,difficult,34,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+299,True,difficult,114,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+395,True,difficult,129,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+560,False,difficult,42,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+713,True,difficult,120,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+749,True,difficult,100,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+866,False,difficult,27,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+884,False,difficult,40,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+929,True,difficult,86,rejected,Detected 43 questions but the key has 86 entries.
+1033,True,normal,90,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+1154,False,difficult,44,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+1210,False,normal,32,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+1274,False,difficult,42,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+1296,False,scan,168,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+1424,False,difficult,44,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+1433,True,difficult,22,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+1457,True,difficult,111,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+1586,False,difficult,87,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+1595,True,difficult,88,rejected,Detected 44 questions but the key has 88 entries.
+1709,True,difficult,40,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+1742,False,difficult,27,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+1787,True,difficult,54,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+1943,True,difficult,41,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+1979,True,difficult,28,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+1982,False,difficult,41,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+1988,False,difficult,36,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+2057,True,difficult,156,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+2111,True,difficult,132,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+2183,True,difficult,84,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+2288,False,difficult,99,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+2375,True,difficult,117,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+2390,False,difficult,176,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+2447,True,difficult,156,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+2456,False,difficult,42,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+2465,True,difficult,72,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+2570,False,difficult,42,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+2650,False,normal,114,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+2669,True,difficult,75,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+2867,True,difficult,42,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+3053,True,difficult,24,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+3083,True,difficult,104,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+3128,False,difficult,40,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+3131,True,difficult,41,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+3143,True,difficult,84,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+3158,False,difficult,148,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+3176,False,difficult,29,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+3188,False,difficult,82,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+3215,True,difficult,18,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+3242,False,difficult,43,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+3311,True,difficult,78,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+3341,True,difficult,76,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+3353,True,difficult,82,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+3413,True,difficult,72,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+3551,True,difficult,135,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+3557,True,difficult,84,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+3569,True,difficult,88,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+3605,True,difficult,22,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+3629,True,difficult,102,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+3653,True,difficult,19,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+3656,False,difficult,45,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+3680,False,difficult,48,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+3716,False,difficult,108,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+3770,False,difficult,58,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+3809,True,difficult,24,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+3814,False,normal,44,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+3833,True,difficult,32,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+3913,True,normal,27,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+3923,True,difficult,22,rejected,Question 2 has 5 options. Check the answer key or photo.
+3934,False,normal,36,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+3983,True,difficult,38,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+4025,True,difficult,68,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+4030,False,normal,84,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+4136,False,difficult,43,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+4199,True,difficult,76,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+4232,False,difficult,76,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+4268,False,difficult,37,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+4354,False,normal,136,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+4445,True,difficult,34,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+4532,False,difficult,20,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+4640,False,difficult,42,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+4652,False,difficult,80,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+4736,False,difficult,45,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+4805,True,difficult,44,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+4814,False,difficult,82,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+4895,True,difficult,105,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+4994,False,difficult,42,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+5027,True,difficult,76,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+5062,False,normal,120,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+5174,False,difficult,52,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+5183,True,difficult,41,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+5246,False,difficult,144,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+5273,True,difficult,84,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+5309,True,difficult,93,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+5315,True,difficult,108,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+5318,False,difficult,40,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+5329,True,normal,129,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+5404,False,normal,11,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+5486,False,difficult,37,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+5530,False,normal,80,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+5555,True,difficult,88,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+5630,False,difficult,57,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+5638,False,normal,41,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+5648,False,difficult,80,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+5657,True,difficult,28,rejected,Detected 26 questions but the key has 28 entries.
+5663,True,difficult,15,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+5680,False,normal,45,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+5699,True,difficult,48,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+5705,True,difficult,88,rejected,Detected 44 questions but the key has 88 entries.
+5804,False,difficult,44,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+5837,True,difficult,35,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+6050,False,difficult,80,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+6068,False,difficult,38,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+6101,True,difficult,40,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+6320,False,difficult,42,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+6397,True,normal,82,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+6425,True,difficult,111,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+6449,True,difficult,96,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+6536,False,difficult,68,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+6545,True,difficult,35,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+6550,False,normal,164,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+6635,True,difficult,64,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+6665,True,difficult,39,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+6683,True,difficult,99,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+6718,False,normal,172,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+6803,True,difficult,41,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+6857,True,difficult,37,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+6875,True,difficult,16,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+6881,True,difficult,7,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+6905,True,difficult,26,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+6914,False,difficult,152,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+6932,False,difficult,42,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+7048,False,normal,132,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+7073,True,difficult,64,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+7076,False,difficult,50,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+7130,False,difficult,40,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+7148,False,difficult,156,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+7256,False,difficult,88,rejected,Too many bubble interiors are unclear. Use a higher resolution photo in even lighting so empty bubbles are white.
+7310,False,difficult,88,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+7324,False,normal,40,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+7367,True,difficult,12,rejected,Detected 8 questions but the key has 12 entries.
+7439,True,difficult,32,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+7505,True,difficult,7,rejected,Detected 5 questions but the key has 7 entries.
+7553,True,difficult,68,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+7571,True,difficult,13,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+7582,False,normal,42,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+7610,False,difficult,39,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+7658,False,difficult,93,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+7661,True,difficult,69,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+7769,True,difficult,6,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+7811,True,difficult,84,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+7857,True,scan,18,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+7889,True,difficult,42,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+7925,True,difficult,25,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+7942,False,normal,168,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+7961,True,difficult,52,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+7991,True,difficult,21,rejected,Detected 19 questions but the key has 21 entries.
+8036,False,difficult,51,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+8056,False,normal,90,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+8057,True,difficult,88,rejected,Detected 44 questions but the key has 88 entries.
+8075,True,difficult,96,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+8092,False,normal,102,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+8135,True,difficult,108,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+8266,False,normal,33,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+8279,True,difficult,18,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+8300,False,difficult,45,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+8303,True,difficult,90,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+8380,False,normal,40,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+8513,True,difficult,45,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+8570,False,difficult,116,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+8672,False,difficult,168,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+8717,True,difficult,41,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+8819,True,difficult,18,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+8831,True,difficult,32,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+8951,True,difficult,34,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+8972,False,difficult,45,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+9077,True,difficult,42,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+9113,True,difficult,66,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+9176,False,difficult,96,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+9194,False,difficult,45,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+9197,True,difficult,96,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+9260,False,difficult,43,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+9362,False,difficult,35,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+9427,True,normal,135,rejected,Question 91 has 2 options. Check the answer key or photo.
+9527,True,difficult,26,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+9608,False,difficult,44,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+9652,False,normal,105,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+9683,True,difficult,57,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+9704,False,difficult,40,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+9724,False,normal,88,rejected,Could not verify the bubble grids. Retake the photo in even light or scan the sheet.
+9728,False,difficult,90,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+9806,False,difficult,43,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+9893,True,difficult,45,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.
+9899,True,difficult,108,rejected,"Some boxes resemble answer grids but could not be verified. Check that every answer column is visible. If the form has extra fields, try cropping to all answer columns together."
+9977,True,difficult,41,rejected,No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.

@@ -10,10 +10,11 @@ const path = require("node:path");
   });
   const dir = fs.mkdtempSync(path.join(temp, "omr-studio-"));
   try {
-    const p = await browser.newPage({
+    const ctx = await browser.newContext({
       acceptDownloads: true,
       viewport: { width: 390, height: 844 },
     });
+    const p = await ctx.newPage();
     p.setDefaultTimeout(30000);
     const click = (s) => p.locator(s).click();
     await p.goto("http://127.0.0.1:8594/");
@@ -44,6 +45,14 @@ const path = require("node:path");
       assert.ok(fs.statSync(location).size > 300);
       return location;
     }
+    await p.fill("#instructions", "Use dark ink.");
+    await p.fill("#paperRoll", "0123");
+    await click("#preview");
+    assert.equal(
+      await p.evaluate(() => printedRoll(document.querySelector("#sheet"), 4)),
+      "0123",
+    );
+    await p.fill("#paperRoll", "");
     const form = await save("#print", "test.pdf");
     assert.equal(fs.readFileSync(form).subarray(0, 5).toString(), "%PDF-");
     const pixels = await p.locator("#sheet").evaluate((sheet) => {
@@ -58,17 +67,18 @@ const path = require("node:path");
       return sheet.toDataURL().split(",")[1];
     });
     await click("[data-view=scan]");
-    await p
-      .locator("#photos")
-      .setInputFiles({
-        name: "grid.png",
-        mimeType: "image/png",
-        buffer: Buffer.from(pixels, "base64"),
-      });
+    await p.locator("#photos").setInputFiles({
+      name: "grid.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(pixels, "base64"),
+    });
     await p.locator("#review").waitFor();
     assert.equal(await p.inputValue("#student"), "Example");
     assert.equal(await p.inputValue("#set"), "B");
     assert.match(await p.locator("#score").innerText(), /14 \/ 14/);
+    await p.check("#light");
+    assert.match(await p.locator("#score").innerText(), /14 \/ 14/);
+    assert.match(await p.innerText("#duration"), /s$/);
     await p.check("#verified");
     await click("#record");
     await click("[data-view=results]");
@@ -83,13 +93,11 @@ const path = require("node:path");
     await p.getByText(/Imported without overwriting/).waitFor();
     const contents = JSON.parse(fs.readFileSync(backup, "utf8"));
     contents.exams[0].results[0].picks[0] = [1];
-    await p
-      .locator("#restore")
-      .setInputFiles({
-        name: "conflict.json",
-        mimeType: "application/json",
-        buffer: Buffer.from(JSON.stringify(contents)),
-      });
+    await p.locator("#restore").setInputFiles({
+      name: "conflict.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(contents)),
+    });
     await p.getByText(/Conflicting record/).waitFor();
     await click("[data-view=setup]");
     await p.selectOption("#library", { index: 1 });
@@ -97,6 +105,72 @@ const path = require("node:path");
     await click("#save");
     await click("[data-view=results]");
     assert.match(await p.locator("#ranking").innerText(), /11\.5/);
+    await click("[data-view=data]");
+    await p.locator("#versions option").first().waitFor({ state: "attached" });
+    await click("#recover");
+    await p.waitForFunction(() =>
+      document.querySelector("#name").value.startsWith("Recovered"),
+    );
+    await click("[data-view=results]");
+    await p.selectOption("#baseline", contents.exams[0].id);
+    assert.match(await p.innerText("#change"), /1 matched/);
+    await click("[data-view=setup]");
+    await click("#clone");
+    assert.equal(await p.inputValue("#roster"), "");
+    await click("#save");
+    await click("[data-view=design]");
+    assert.equal(await p.inputValue("#instructions"), "Use dark ink.");
+    await click("[data-view=setup]");
+    await p.evaluate(() =>
+      setClassic({
+        key: "1 2 3",
+        points: "2",
+        penalty: ".5",
+        counts: [2, 3, 4],
+      }),
+    );
+    await click("#classic");
+    assert.equal(await p.inputValue("#keyA"), "ABC");
+    await click("#save");
+    await p.waitForFunction(
+      async () =>
+        (await versions("list"))[0]?.json ===
+        localStorage.getItem("omr.studio.1"),
+    );
+    await p.evaluate(() => localStorage.setItem("omr.studio.1", "invalid"));
+    await p.reload();
+    await p.locator("#versions option").first().waitFor({ state: "attached" });
+    await click("#recover");
+    await p.locator("#library").waitFor();
+    assert.equal(await p.inputValue("#keyA"), "ABC");
+    await p.evaluate(() => localStorage.setItem("omr.studio.1", "bad data"));
+    await p.reload();
+    await p.locator("#restore").setInputFiles(backup);
+    await p.locator("#library").waitFor();
+    assert.equal(await p.inputValue("#keyA"), contents.exams[0].keys.A);
+    await click("[data-view=data]");
+    await p.check("#liveSync");
+    const second = await p.context().newPage();
+    await second.goto(p.url());
+    await second.locator("#name").fill("Changed on another tab");
+    second.on("dialog", (d) => d.accept());
+    await second.locator("#save").click();
+    await p.waitForFunction(
+      () => document.querySelector("#name").value === "Changed on another tab",
+    );
+    await second.close();
+    for (const width of [320, 390, 1280]) {
+      await p.setViewportSize({ width, height: 844 });
+      for (const page of ["setup", "design", "scan", "results", "data"]) {
+        await click("[data-view=" + page + "]");
+        assert.ok(
+          await p.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+          page + " exceeds " + width,
+        );
+      }
+    }
     console.log(
       "Offline PDF, mixed rows, sets, roll matching, section scoring, regrading, reports and backup checks passed.",
     );

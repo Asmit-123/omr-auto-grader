@@ -46,6 +46,43 @@ def test_calibration_and_wrong_counts():
             scan(image, job)
 
 
+def test_blurred_outlines_do_not_become_false_double_marks():
+    from benchmarks.independent import create_form, photograph
+    page, counts, *_ = create_form(7256, bordered=False)
+    image = photograph(page, 7357, "difficult")
+    result = grade_image(image, OMRConfig(auto_detect=True, answer_key=[0]*len(counts)),
+                         include_stages=False, feedback=False)
+    assert not result.ok and "interiors" in result.error
+    from omr_grader.engine import read_marked_key
+    with pytest.raises(ValueError, match="interiors"):
+        read_marked_key(image)
+
+
+def test_feedback_free_projection_matches_classic():
+    page = registration_sheet()[505:-85, 75:-75]
+    cfg = OMRConfig(auto_detect=True, answer_key=[1]*10)
+    full = grade_image(page, cfg, include_stages=False)
+    fast = grade_image(page, cfg, include_stages=False, feedback=False)
+    assert full.ok and fast.ok and fast.annotated is None and full.annotated is not None
+    assert fast.marks == full.marks and fast.questions == full.questions
+
+
+def test_shadow_glare_and_erasure_review():
+    from omr_grader.camera.studio_engine import _lighting, _read_roll
+    white = np.full((240, 240), 255, np.uint8)
+    assert not _lighting(white)[0].any()
+    white[:200] = 165
+    glare, shadow = _lighting(white)
+    assert glare[-1].all() and shadow
+    page = registration_sheet()
+    page[:480] = (page[:480]*.56).astype(np.uint8)
+    assert _read_roll(page, 4) == "0123"
+    cv2.circle(page, (555, 630), 14, (207,)*3, -1)
+    result = scan(page, dict(count=10, digits=4))
+    assert result["rows"][0]["reason"]
+    assert result["rows"][0]["picks"] == [0]
+
+
 def test_confidence_does_not_depend_on_key():
     page = registration_sheet()[505:-85, 75:-75]
     results = [grade_image(page, OMRConfig(auto_detect=True, answer_key=[i]*10)) for i in [0, 1]]

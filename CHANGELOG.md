@@ -1,5 +1,22 @@
 # Changelog
 
+## Android 1.0.0-rc.2 and web 1.0.0rc2 (local)
+
+- Recheck incomplete or visibly distorted printed grids using multiple contrast levels and repeated outlines. Reproject bubble positions to the original photo for grading.
+- Detect an apparent missing first choice on short right-aligned rows. Recheck student sheets and require a new reference when the teacher layout is ambiguous.
+- Keep clipped bubbles, unclear recovered marks and irregular loops out of automatic recovery. This extra pass requires a known question count and regular, aligned columns.
+- Add a reproducible [analysis of the 198 rejections](docs/release-candidate.md) and a [milestone audit](docs/roadmap.md).
+
+## Android 1.0.0-rc.1 and web 1.0.0rc1 (local)
+
+- Flag glare and faint marks for review and reject scans with widespread unclear interiors. Skip unnecessary image rendering in Studio.
+- Add shadow compensation for review, locally adjusted roll reading, printed numeric roll suggestions and roster checks.
+- Start Studio exams from classic keys, reuse sheet designs, compare exams and export matched results.
+- Keep three recovery copies, support selective backup and merge, and optionally refresh idle browser tabs.
+- Add keyboard focus styling, narrow-screen checks, synthetic benchmarking and release evidence checks.
+
+See [validation results](docs/release-candidate.md) for limits.
+
 ## Android 0.34.0 and web 1.34.0.dev0
 
 This build combines the planned 0.27 through 0.34 work in Exam Studio.

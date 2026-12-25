@@ -575,6 +575,13 @@ $("retryArea").onclick=()=>{if(selection) submit(selection)};
 $("openStudio").onclick=()=>{
     if(working) return;
     if(!$("studioFrame").getAttribute("src")) $("studioFrame").src="studio/index.html?android=1";
+    const frame=$("studioFrame");
+    const sendKey=()=>frame.contentWindow.postMessage({classic:{
+        key:$("key").value,points:$("points").value,penalty:$("penalty").value,
+        counts:layout?.counts,grids:layout?.grids
+    }},location.origin);
+    frame.onload=sendKey;
+    sendKey();
     $("studioDialog").showModal();
 };
 $("studioDialog").onclose=()=>$("studioFrame").contentWindow.postMessage({pause:true},location.origin);

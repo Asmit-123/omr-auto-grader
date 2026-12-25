@@ -50,7 +50,7 @@ def verify_badging(output, gradle):
     for setting, key in [("applicationId", "name"), ("versionCode", "versionCode"),
                          ("versionName", "versionName"), ("minSdk", "minSdkVersion"),
                          ("targetSdk", "targetSdkVersion")]:
-        match = re.search(rf"^\s*{setting}\s+['\"]?([\w.]+)", gradle, re.M)
+        match = re.search(rf"^\s*{setting}\s+['\"]?([\w.-]+)", gradle, re.M)
         if not match or match.group(1) != info.get(key):
             raise ValueError(f"Mismatch in {setting}")
     permissions = re.findall(r"^\s*uses-(?:implied-)?permission[^:]*:\s+name='([^']+)'",

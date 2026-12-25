@@ -15,7 +15,7 @@ from benchmarks.evaluate import photograph
 from omr_grader.engine import OMRConfig, grade_image
 
 
-def create_form(seed, *, bordered=True):
+def create_form(seed, *, bordered=True, geometry=None):
     rng = random.Random(seed)
     columns = rng.randint(1, 4)
     centred = rng.choice([True, False])
@@ -54,6 +54,8 @@ def create_form(seed, *, bordered=True):
             for c in range(n):
                 x = left + round((c + .5) * dx + ((choices - n) * dx / 2 if centred else 0))
                 xy = (x + rng.randint(-1, 1), y + rng.randint(-1, 1))
+                if geometry is not None:
+                    geometry.setdefault("bubbles", []).append((*xy, rx, ry))
                 cv2.ellipse(image, xy, (rx, ry), 0, 0, 360, (tone,) * 3, line, cv2.LINE_AA)
                 if c in selected:
                     shade = rng.randint(8, 95)

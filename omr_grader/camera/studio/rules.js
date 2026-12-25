@@ -13,6 +13,16 @@ function list(text) {
     : [];
 }
 function validate(exam) {
+  requireThat(
+    (exam.instructions == null ||
+      (typeof exam.instructions === "string" &&
+        exam.instructions.length <= 90)) &&
+      (exam.badge == null ||
+        (typeof exam.badge === "string" &&
+          exam.badge.length <= 80000 &&
+          /^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(exam.badge))),
+    "Invalid sheet header.",
+  );
   const n = exam.keys.A.length;
   requireThat(
     exam.name.trim() && n >= 1 && n <= 200,

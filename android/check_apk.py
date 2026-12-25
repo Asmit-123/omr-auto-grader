@@ -36,6 +36,10 @@ def run(package):
             ("panels", 14532, "normal", True),
             ("borderless-angle", 14, "difficult", False),
             ("borderless-contours", 48, "normal", False),
+            ("faint-panels", 131, "difficult", True),
+            ("faint-borderless", 884, "difficult", False),
+            ("missing-first-mark", 40774, "normal", False),
+            ("inset-panel", 42341, "difficult", True),
         ]:
             image, counts, answers, key, *_ = create_form(seed, bordered=bordered)
             assert cv2.imwrite(str(demo / f"{name}.png"), photograph(image, seed + 101, level))
@@ -59,7 +63,7 @@ def run(package):
                 picks[3], picks[26] = [], [0, 1]
                 marked = fill_sheet(sheet, n, 6, picks)
                 assert cv2.imwrite(str(demo / "flagged.png"), marked)
-        subprocess.run(["node", "android/test-offline.cjs", folder], check=True, timeout=300)
+        subprocess.run(["node", "android/test-offline.cjs", folder], check=True, timeout=480)
 
 
 if __name__ == "__main__":

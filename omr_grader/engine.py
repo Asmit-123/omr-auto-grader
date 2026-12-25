@@ -733,13 +733,13 @@ def _paper_outline(gray):
     return quad
 
 
-def _paper_sides(contour, boundary, w, h):
+def _paper_sides(contour, boundary, w, h, *, edge=2, reach=.8):
     outline = cv2.approxPolyDP(boundary, .004 * cv2.arcLength(boundary, True), True)[:, 0]
     sides = []
-    limit = np.array([w-3, h-3])
+    limit = np.array([w-1-edge, h-1-edge])
     for a, b in zip(outline, np.roll(outline, -1, axis=0)):
         # Ignore segments along the crop boundary, not the paper itself.
-        if np.any(((a <= 2) & (b <= 2)) | ((a >= limit) & (b >= limit))):
+        if np.any(((a <= edge) & (b <= edge)) | ((a >= limit) & (b >= limit))):
             continue
         if np.linalg.norm(a-b) > .12 * min(h, w):
             sides.append(np.cross(np.r_[a, 1.], np.r_[b, 1.]))
@@ -752,7 +752,7 @@ def _paper_sides(contour, boundary, w, h):
             return None
         points.append([x/z, y/z])
     quad = _fit_frame(contour, np.float32(points))
-    if not cv2.isContourConvex(quad) or np.any(abs(quad / [w, h] - .5) > .8):
+    if not cv2.isContourConvex(quad) or np.any(abs(quad / [w, h] - .5) > reach):
         return None
     result = reorder(quad)
     return result if cv2.isContourConvex(result[[0, 1, 3, 2]]) else None
@@ -887,6 +887,333 @@ def _locate_grids(gray):
     return candidates, grids
 
 
+def _rescue_paper(gray):
+    """Fit all four sides, allowing a paper corner outside the photo."""
+    if min(gray.shape) < 96 or gray.size > 6000000:
+        return None, None
+    h, w = gray.shape
+    # Estimate surroundings along the image edges and compensate gradual shadow.
+    corners = _paper_outline(gray)
+    if corners is None:
+        surface = np.minimum(gray[:6].mean(axis=0), gray[-6:].mean(axis=0))
+        if np.percentile(surface, 10) > 165:
+            return gray, np.eye(3)
+        line = np.interp(np.arange(w), [0, w - 1], [np.median(surface[:4]), np.median(surface[-4:])])
+        mask = (cv2.GaussianBlur(gray, (5, 5), 0) > np.clip(1.65 * line, 45, 200).astype(np.uint8)).astype(
+            np.uint8
+        ) * 255
+        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+        contour = max(
+            cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0],
+            key=cv2.contourArea,
+            default=None,
+        )
+        if contour is not None and cv2.contourArea(contour) > 0.23 * gray.size:
+            corners = _paper_sides(contour, cv2.convexHull(contour), w, h, edge=8, reach=1.05)
+    if corners is None:
+        return None, None
+    tl, tr, bl, br = corners
+    W = round((np.linalg.norm(tl - tr) + np.linalg.norm(bl - br)) / 2)
+    H = round((np.linalg.norm(tl - bl) + np.linalg.norm(tr - br)) / 2)
+    if min(W, H) < 80 or W * H > gray.size * 2:
+        return None, None
+    inv = cv2.getPerspectiveTransform(np.float32([[0, 0], [W, 0], [0, H], [W, H]]), corners)
+    return cv2.warpPerspective(gray, inv, (W, H), flags=cv2.WARP_INVERSE_MAP | cv2.INTER_CUBIC), inv
+
+
+def _rescue_flat(page):
+    """Correct brightness for shape matching only. Never score this image."""
+    small = cv2.resize(page, None, fx=0.25, fy=0.25, interpolation=cv2.INTER_AREA)
+    bg = cv2.dilate(small, np.ones((13, 13), np.uint8))
+    bg = cv2.resize(cv2.GaussianBlur(bg, (9, 9), 2), page.shape[::-1])
+    return cv2.divide(page, bg, scale=255)
+
+
+def _rescue_bubbles(mask):
+    contours, tree = cv2.findContours(mask, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    out = []
+    accepted = set()
+    for i, c in enumerate(contours):
+        x, y, w, h = cv2.boundingRect(c)
+        if min(w, h) < 6 or max(w, h) > 100 or not 0.60 < w / h < 1.85:
+            continue
+        a = cv2.contourArea(c)
+        if not 0.48 * w * h < a < 0.87 * w * h or a < 0.82 * cv2.contourArea(cv2.convexHull(c)):
+            continue
+        if tree[0, i, 3] in accepted:
+            continue
+        accepted.add(i)
+        M = cv2.moments(c)
+        out.append((M["m10"] / a, M["m01"] / a, w, h))
+    if len(out) < 10:
+        return []
+    boxes = np.array(out)
+    size = np.median(boxes[:, 2:], axis=0)
+    return boxes[np.all((boxes[:, 2:] >= 0.70 * size) & (boxes[:, 2:] <= 1.36 * size), axis=1)]
+
+
+def _rescue_centres(norm):
+    """Cluster outlines visible at two or more contrast levels."""
+    samples = []
+    for t in (125, 160, 185, 200, 208, 214, 219, 224, 229, 234):
+        b = _rescue_bubbles(cv2.threshold(norm, t, 255, cv2.THRESH_BINARY_INV)[1])
+        if len(b) > 2500:
+            return []
+        if len(b):
+            samples.append(b)
+    if not samples:
+        return []
+    size = np.median(max(samples, key=len)[:, 2:], axis=0)
+    # Group persistent outlines across contrast levels.
+    ids = np.zeros(norm.shape, np.int32)
+    groups = [[]]
+    for b in samples:
+        for box in b[np.all((b[:, 2:] >= 0.63 * size) & (b[:, 2:] <= 1.4 * size), axis=1)]:
+            x, y = map(round, box[:2])
+            i = ids[y, x]
+            if not i:
+                i = len(groups)
+                groups.append([])
+                cv2.circle(ids, (x, y), max(2, round(0.26 * min(size))), i, -1)
+            groups[i].append(box)
+    pts = np.array([np.mean(g, axis=0) for g in groups[1:] if len(g) >= 2])
+    if not 10 <= len(pts) <= 3500:
+        return []
+    size = np.median(pts[:, 2:], axis=0)
+    return pts[np.all((pts[:, 2:] >= 0.74 * size) & (pts[:, 2:] <= 1.31 * size), axis=1)]
+
+
+def _rescue_runs(b):
+    bw, bh = np.median(b[:, 2:], axis=0)
+    rows = []
+    for pt in b[b[:, 1].argsort()]:
+        if not rows or pt[1] - rows[-1][0][1] > 0.74 * bh:
+            rows.append([])
+        rows[-1].append(pt)
+    deltas = []
+    for row in rows:
+        row.sort(key=lambda x: x[0])
+        deltas.extend(np.diff([pt[0] for pt in row]))
+    if not deltas:
+        return []
+    pitch = np.median(deltas)
+    if not 1.04 * bw < pitch < 3.4 * bw:
+        return []
+    result = []
+    for row in rows:
+        current = []
+        for pt in row:
+            if current and abs(pt[0] - current[-1][0] - pitch) > 0.25 * pitch:
+                if len(current) >= 2:
+                    result.append(np.array(current))
+                current = []
+            current.append(pt)
+        if len(current) >= 2:
+            result.append(np.array(current))
+    return result
+
+
+def _rescue_match(norm, b):
+    """Learn hollow and filled templates from this page, independently of the key."""
+    w, h = np.median(b[:, 2:], axis=0)
+    rx, ry = round(w * 0.50), round(h * 0.50)
+    white = []
+    dark = []
+    for x, y, bw, bh in b:
+        x, y = round(x), round(y)
+        tile = norm[y - ry : y + ry + 1, x - rx : x + rx + 1]
+        if tile.shape != (2 * ry + 1, 2 * rx + 1):
+            continue
+        (white if tile[ry - 1 : ry + 2, rx - 1 : rx + 2].mean() > 175 else dark).append(tile)
+    if len(white) < 5 or len(dark) < 3:
+        return []
+    result = []
+    for group in (white, dark):
+        template = np.median(group, axis=0).astype(np.uint8)
+        corr = cv2.matchTemplate(norm, template, cv2.TM_CCOEFF_NORMED)
+        local = cv2.dilate(corr, np.ones((2 * ry + 1, 2 * rx + 1), np.uint8))
+        yy, xx = np.where((corr >= local) & (corr > 0.50))
+        if len(xx) > 5000:
+            return []
+        for x, y in zip(xx, yy):
+            result.append([x + rx, y + ry, w, h, corr[y, x], int(group is white)])
+    return np.array(result)
+
+
+def _rescue_fuse(norm, b):
+    bw, bh = np.median(b[:, 2:], axis=0)
+    kernel = (max(3, int(0.21 * bw) | 1), max(3, int(0.21 * bh) | 1))
+    core = cv2.blur(norm, kernel)
+
+    def good(x, y):
+        v = core[round(y), round(x)]
+        return v <= 124 or v >= 214
+
+    keep = [p for p in b if good(*p[:2]) and (p[3] > 0.82 * bh or core[round(p[1]), round(p[0])] < 125)]
+    if len(keep) < 10:
+        return []
+    loc = np.zeros(norm.shape, np.uint8)
+    for x, y, w, h in keep:
+        cv2.circle(loc, (round(x), round(y)), round(0.60 * bw), 1, -1)
+    if len(keep) > 2500:
+        return []
+    for x, y, w, h, corr, empty in _rescue_match(norm, np.array(keep)):
+        if corr < 0.68 or loc[int(y), int(x)] or not good(x, y):
+            continue
+        if (core[int(y), int(x)] >= 214) != bool(empty):
+            continue
+        keep.append([x, y, w, h])
+    return np.array(keep), loc
+
+
+def _rescue_recover(gray, count):
+    """Rescue only complete, repeated rows with a known question count."""
+    if not 5 <= count <= 200:
+        return []
+    page, inv = _rescue_paper(gray)
+    if page is None:
+        return []
+    norm = _rescue_flat(page)
+    b = _rescue_centres(norm)
+    if len(b) < 10:
+        return []
+    fused = _rescue_fuse(norm, b)
+    if not fused:
+        return []
+    b, loc = fused
+    rows = [r for r in _rescue_runs(b) if any(loc[round(p[1]), round(p[0])] for p in r)]
+    if len(rows) != count:
+        return []
+    sizes = np.vstack(rows)[:, 2:]
+    bw, bh = np.median(sizes, axis=0)
+    # A direct scan lacks the four independent page edges used for photos.
+    # Require repeatable printed loop dimensions before trusting its spacing.
+    if np.array_equal(inv, np.eye(3)) and np.any(np.std(sizes, axis=0) > .03 * np.array([bw, bh])):
+        return []
+    pitch = np.median(np.concatenate([np.diff(row[:, 0]) for row in rows]))
+    if any(len(row) > 10 or np.ptp(row[:, 1]) > 0.48 * bh for row in rows):
+        return []
+    bands = []
+    for row in rows:
+        if not bands or row[:, 1].mean() - bands[-1][0][:, 1].mean() > 0.74 * bh:
+            bands.append([])
+        bands[-1].append(row)
+    if len(bands) < 5 or any(len(band) != len(bands[0]) for band in bands):
+        return []
+    cols = list(zip(*[sorted(band, key=lambda r: r[0, 0]) for band in bands]))
+    grids = []
+    pixels = 0
+    for column in cols:
+        y = np.array([row[:, 1].mean() for row in column])
+        dy = np.diff(y)
+        if (np.min(dy) < 1.02 * bh or np.max(abs(dy / np.median(dy) - 1)) > .22
+                or np.std(dy) > .075 * np.median(dy)):
+            return []
+        left = np.array([row[0, 0] for row in column])
+        middle = np.array([row[:, 0].mean() for row in column])
+
+        def residual(x):
+            fit = np.polyval(np.polyfit(y, x, 1), y)
+            return max(abs(fit - x))
+
+        if min(residual(left), residual(middle)) > 0.16 * pitch:
+            return []
+        widest = max(map(len, column))
+        centred = residual(left) > 0.16 * pitch
+        for row in column:
+            if len(row) == widest:
+                continue
+            # Require room for a full-width row. Inspect unused positions.
+            gap = pitch * ((widest - len(row)) / 2 if centred else widest - len(row))
+            for p, direction in [(row[-1], 1)] + ([(row[0], -1)] if centred else []):
+                end = p[:2] + [direction * gap, 0]
+                corner = cv2.perspectiveTransform(end.reshape(1, 1, 2), inv)[0, 0]
+                if min(*corner, *(np.array(gray.shape[::-1]) - corner)) < 0.55 * min(bw, bh):
+                    return []
+                if gap < 0.9 * pitch:
+                    continue
+                cx, cy = np.rint(p[:2] + [direction * pitch, 0]).astype(int)
+                rx, ry = round(0.43 * bw), round(0.43 * bh)
+                region = norm[cy - ry : cy + ry + 1, cx - rx : cx + rx + 1]
+                if not region.size or np.mean(region < 225) > 0.17:
+                    return []
+        pts = np.vstack(column)
+        lo = np.floor(pts[:, :2].min(axis=0) - [bw * 0.68, bh * 0.68])
+        hi = np.ceil(pts[:, :2].max(axis=0) + [bw * 0.68, bh * 0.68])
+        w, h = map(int, hi - lo)
+        pixels += 4 * w * h
+        if pixels > 14000000:
+            return []
+        corners = np.float32(lo + [[0, 0], [w, 0], [0, h], [w, h]])
+        quad = cv2.perspectiveTransform(corners[None], inv)[0]
+        bounds = np.vstack([pts[:, :2] + [u * bw * 0.50, v * bh * 0.50] for u in (-1, 1) for v in (-1, 1)])
+        projected = cv2.perspectiveTransform(bounds[None], inv)[0]
+        if np.any(projected <= 0) or np.any(projected >= np.array(gray.shape[::-1]) - 1):
+            return []
+        # Take the same interior measurement on the original image.
+        local = [
+            [tuple(map(round, (*((p[:2] - lo) * 2), bw * 1.65, bh * 1.65))) for p in row] for row in column
+        ]
+        grids.append(_Grid(cv2.contourArea(quad[[0, 1, 3, 2]]), quad, 2 * w, 2 * h, local))
+    if max(g.height for g in grids) * sum(g.width for g in grids) > 15000000:
+        return []
+    return grids
+
+
+def _shifted_start(grids):
+    """One shorter row aligned right can mean a missing first mark.
+
+    Check the local pitch against neighbouring full rows. A legitimately
+    centred row starts half a pitch later when it has one fewer choice.
+    """
+    for grid in grids:
+        rows = grid.rows
+        if len(rows) < 3:
+            continue
+        for i, row in enumerate(rows):
+            peers = [r for r in rows[max(0, i-2):i+3] if len(r) == len(row)+1]
+            if len(peers) < 2:
+                continue
+            pitch = (row[-1][0]-row[0][0]) / (len(row)-1)
+            if all(row[0][0]-r[0][0] > .76*pitch and
+                   abs(row[-1][0]-r[-1][0]) < .24*pitch for r in peers):
+                return True
+    return False
+
+
+def _inset_sibling(grids):
+    """Detect a false frame running through the two outer bubble centres.
+
+    A narrower panel can be legitimate. Only request a second measurement
+    when a wider sibling is present and both margins repeatedly measure one
+    whole option pitch, placing the two missing options on the frame itself.
+    """
+    if len(grids) < 2:
+        return False
+    widest = max(len(row) for grid in grids for row in grid.rows)
+    for grid in grids:
+        rows = grid.rows
+        if len(rows) < 5 or any(len(row) != widest - 2 for row in rows):
+            continue
+        margins = []
+        for row in rows:
+            pitch = (row[-1][0] - row[0][0]) / (len(row) - 1)
+            margins.append((row[0][0]/pitch, (grid.width-row[-1][0])/pitch))
+        if np.mean(np.all(np.abs(np.asarray(margins)-1) < .18, axis=1)) > .8:
+            return True
+    return False
+
+
+def _suspect_panel(grids):
+    """A damaged frame can cut through the first or last bubble."""
+    return any(
+        min(row[0][0] / row[0][2], (grid.width - row[-1][0]) / row[-1][2]) < 0.58
+        for grid in grids
+        if len(grid.rows) >= 5
+        for row in grid.rows
+    )
+
+
 def _auto_fills(gray, rows, cfg):
     """Measure each real bubble at its own centre. Zero padding is never graded."""
     size = int(np.median([max(w, h) for row in rows for _, _, w, h in row]))
@@ -907,7 +1234,9 @@ def _auto_fills(gray, rows, cfg):
             # Light shading or an erasure should prompt inspection even when
             # a different, dark option was selected in the same row.
             intensity = float(norm[patch].mean())
-            if 110 <= intensity < 202:
+            if (110 <= intensity < 202 or
+                    (202 <= intensity < 223 and fills[r, c] < .08
+                     and np.mean(norm[patch] < 215) > .35)):
                 faint.add(r)
     return fills, centres, faint
 
@@ -1071,6 +1400,23 @@ def _resize_input(image, max_side):
     return cv2.resize(image, (max(1, int(w * scale)), max(1, int(h * scale))), interpolation=cv2.INTER_AREA)
 
 
+_UNCLEAR = ("Too many bubble interiors are unclear. Use a higher resolution "
+            "photo in even lighting so empty bubbles are white.")
+
+
+def _unclear_interiors(fills, counts):
+    # At low resolution thick outlines can bleed into the interior of
+    # nearly every bubble. A high sheet-wide background plus many weak
+    # secondary marks makes a numeric score unsafe, even with review flags.
+    if len(counts) >= 3:
+        real = fills[np.arange(fills.shape[1]) < np.asarray(counts)[:, None]]
+        weak = real[(real > 0) & (real < .85)]
+        if (weak.size >= .5 * real.size and np.median(weak) >= .15
+                and np.count_nonzero((weak >= .30) & (weak <= .55)) >= .05 * real.size):
+            return True
+    return False
+
+
 def read_marked_key(image: np.ndarray) -> KeyReading:
     """Read a teacher's marked reference. Keep ambiguous or blank rows unresolved."""
     if image is None or not image.size:
@@ -1078,7 +1424,7 @@ def read_marked_key(image: np.ndarray) -> KeyReading:
     cfg = OMRConfig(auto_detect=True, answer_key=[])
     gray = cv2.cvtColor(_resize_input(image, cfg.max_side), cv2.COLOR_BGR2GRAY)
     candidates, grids = _locate_grids(gray)
-    if _missing_panel(candidates, grids):
+    if _missing_panel(candidates, grids) or _shifted_start(grids) or _inset_sibling(grids):
         raise ValueError("Part of the teacher sheet could not be read. Retake the full page or use a scan.")
     if not grids:
         raise ValueError("Could not verify the reference sheet. Use a printed grid with clearly filled answers.")
@@ -1092,6 +1438,8 @@ def read_marked_key(image: np.ndarray) -> KeyReading:
         faint.update(start + i for i in light)
         fills[start:start+len(grid.rows), :values.shape[1]] = values
         start += len(grid.rows)
+    if _unclear_interiors(fills, counts):
+        raise ValueError(_UNCLEAR)
     threshold = mark_threshold(fills, cfg)
     answers = []
     for row, picks in zip(fills, decide_marks(fills, cfg)):
@@ -1101,7 +1449,8 @@ def read_marked_key(image: np.ndarray) -> KeyReading:
 
 
 def grade_image(img_bgr: np.ndarray, cfg: OMRConfig, *,
-                reviews: Optional[dict[int, list[int]]] = None, include_stages: bool = True) -> GradeResult:
+                reviews: Optional[dict[int, list[int]]] = None, include_stages: bool = True,
+                feedback: bool = True) -> GradeResult:
     """Grade a photo with optional teacher decisions keyed by 1-based question number.
 
     As with the answer key, options are zero-based. An empty list confirms a blank.
@@ -1122,6 +1471,21 @@ def grade_image(img_bgr: np.ndarray, cfg: OMRConfig, *,
         stages["4 Canny edges"] = cv2.cvtColor(cv2.Canny(blur, 10, 50), cv2.COLOR_GRAY2BGR)
 
     cands, grids = _locate_grids(gray)
+    recovered = False
+    expected_rows = len(cfg.answer_key)
+    shifted = _shifted_start(grids)
+    inset = _inset_sibling(grids)
+    detected_rows = sum(len(g.rows) for g in grids)
+    if (cfg.auto_detect and detected_rows <= expected_rows and
+            (detected_rows < expected_rows or shifted or inset or _missing_panel(cands, grids) or _suspect_panel(grids))):
+        alternate = _rescue_recover(gray, expected_rows)
+        if alternate and not _missing_panel(cands, alternate) and not _shifted_start(alternate):
+            grids = alternate
+            recovered = True
+    if inset and not recovered:
+        return _fail("Check the outer options and include all panel borders in the photo.", stages)
+    if shifted and not recovered:
+        return _fail("An option may be missing at the start of a row. Retake the full sheet.", stages)
     if not cands and not grids:
         return _fail("No printed answer grid was verified. Hand-drawn grids are unsupported. Show the full page with at least three regularly spaced rows per borderless column.", stages)
     if _missing_panel(cands, grids):
@@ -1194,7 +1558,8 @@ def grade_image(img_bgr: np.ndarray, cfg: OMRConfig, *,
     # Place the rectified grids side by side for inspection. Keep each grid's own
     # inverse transform for mapping the feedback back to the camera image.
     gh, gw = max(g.height for g in grids), sum(g.width for g in grids)
-    warped = np.full((gh, gw, 3), 255, np.uint8)
+    render = feedback or include_stages
+    warped = np.full((gh, gw, 3), 255, np.uint8) if render else None
     fills = np.zeros((len(counts), max(counts)), np.float32)
     centres = {}
     offset = start = 0
@@ -1202,7 +1567,8 @@ def grade_image(img_bgr: np.ndarray, cfg: OMRConfig, *,
     for grid, length in zip(grids, sizes):
         grid.offset = offset
         tile = _warp(img, grid.quad, grid.width, grid.height)
-        warped[:grid.height, offset:offset+grid.width] = tile
+        if render:
+            warped[:grid.height, offset:offset+grid.width] = tile
         tile_gray = cv2.cvtColor(tile, cv2.COLOR_BGR2GRAY)
         if detect:
             values, locations, light = _auto_fills(tile_gray, grid.rows, cfg)
@@ -1220,6 +1586,14 @@ def grade_image(img_bgr: np.ndarray, cfg: OMRConfig, *,
     if detect:
         # Every auto-detected bubble has an explicit centre.
         cw, ch = gw // max(counts), gh // max(sizes)
+    if detect and _unclear_interiors(fills, counts):
+        return _fail(_UNCLEAR, stages)
+    if recovered:
+        # Secondary detection is restricted to unequivocal interior measurements.
+        # Never let an ambiguous recovered mark go straight to scoring.
+        real = fills[np.arange(fills.shape[1]) < np.asarray(counts)[:, None]]
+        if np.any((real > .14) & (real < .86)):
+            return _fail(_UNCLEAR, stages)
     marked = decide_marks(fills, cfg)
     threshold = mark_threshold(fills, cfg)
     reviews = reviews or {}
@@ -1261,7 +1635,7 @@ def grade_image(img_bgr: np.ndarray, cfg: OMRConfig, *,
     grade, remark = grade_for(pct)
 
     # feedback on the flattened grid
-    overlay = _draw_feedback(warped, questions, cw, ch, centres)
+    overlay = _draw_feedback(warped, questions, cw, ch, centres) if render else None
     warped_marked = None
     if include_stages:
         warped_marked = _blend(warped, overlay)
@@ -1269,11 +1643,12 @@ def grade_image(img_bgr: np.ndarray, cfg: OMRConfig, *,
     del warped, tile
 
     # warp feedback (and the score card) back onto the original photo
-    back = np.zeros_like(img)
+    back = np.zeros_like(img) if render else None
     question_index = 0
     for grid in grids:
         w, h = grid.width, grid.height
-        tile = overlay[:h, grid.offset:grid.offset+w]
+        if render:
+            tile = overlay[:h, grid.offset:grid.offset+w]
         x, y, rw, rh = cv2.boundingRect(grid.quad)
         rw, rh = min(img.shape[1], x+rw) - max(0, x), min(img.shape[0], y+rh) - max(0, y)
         x, y = max(0, x), max(0, y)
@@ -1294,24 +1669,28 @@ def grade_image(img_bgr: np.ndarray, cfg: OMRConfig, *,
             questions[question_index].photo_centres = (projected / np.float32(img.shape[1::-1])).tolist()
             questions[question_index].photo_outline = np.clip(points, 0, 1).tolist()
             question_index += 1
+        if not render:
+            continue
         region = back[y:y+rh, x:x+rw]
         cv2.max(region, cv2.warpPerspective(tile, inv, (rw, rh)), dst=region)
-    annotated = _blend(img, back)
+    annotated = None
+    if render:
+        annotated = _blend(img, back)
 
-    label = [f"{marks:g}/{total:g}", f"{pct:g}%  Grade {grade}"]
-    card = _score_card(label)
-    if grade_quad is not None:
-        m2 = cv2.getPerspectiveTransform(np.float32([[0, 0], [325, 0], [0, 150], [325, 150]]), grade_quad)
-        card_back = cv2.warpPerspective(card, m2, (img.shape[1], img.shape[0]))
-        inner = np.zeros(card.shape[:2], np.uint8)
-        inner[12:-12, 12:-12] = 255  # keep the printed box border visible
-        card_mask = cv2.warpPerspective(inner, m2, (img.shape[1], img.shape[0])) > 0
-        annotated[card_mask] = card_back[card_mask]
-    elif min(g.quad[:, 1].min() for g in grids) > 90:  # Never cover answers on a tight crop.
-        cv2.rectangle(annotated, (10, 10), (330, 90), (255, 255, 255), cv2.FILLED)
-        cv2.putText(annotated, label[0] + "  " + label[1], (18, 58), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (200, 0, 0), 2, cv2.LINE_AA)
-    if include_stages:
-        stages["8 Final result"] = annotated
+        label = [f"{marks:g}/{total:g}", f"{pct:g}%  Grade {grade}"]
+        card = _score_card(label)
+        if grade_quad is not None:
+            m2 = cv2.getPerspectiveTransform(np.float32([[0, 0], [325, 0], [0, 150], [325, 150]]), grade_quad)
+            card_back = cv2.warpPerspective(card, m2, (img.shape[1], img.shape[0]))
+            inner = np.zeros(card.shape[:2], np.uint8)
+            inner[12:-12, 12:-12] = 255  # keep the printed box border visible
+            card_mask = cv2.warpPerspective(inner, m2, (img.shape[1], img.shape[0])) > 0
+            annotated[card_mask] = card_back[card_mask]
+        elif min(g.quad[:, 1].min() for g in grids) > 90:  # Never cover answers on a tight crop.
+            cv2.rectangle(annotated, (10, 10), (330, 90), (255, 255, 255), cv2.FILLED)
+            cv2.putText(annotated, label[0] + "  " + label[1], (18, 58), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (200, 0, 0), 2, cv2.LINE_AA)
+        if include_stages:
+            stages["8 Final result"] = annotated
 
     return GradeResult(
         ok=True, option_counts=counts, grid_sizes=sizes, questions=questions, correct=correct, wrong=wrong, skipped=skipped, multiple=multiple,

@@ -10,9 +10,15 @@ from .guided_camera import decode_photo
 _component = declare_component("exam_studio", path=str(Path(__file__).with_name("camera") / "studio"))
 
 
-def render_studio():
+def render_studio(cfg=None):
     last = st.session_state.get("studio_reply")
-    job = _component(reply=last, key="exam_studio_v1", default=None)
+    classic = None
+    if cfg and cfg.answer_key:
+        classic = dict(key="".join(chr(65+i) for i in cfg.answer_key),
+                       points=cfg.marks_correct, penalty=cfg.marks_wrong,
+                       grids=cfg.expected_grids,
+                       counts=cfg.expected_counts or ([] if cfg.auto_detect else [cfg.choices]*len(cfg.answer_key)))
+    job = _component(reply=last, classic=classic, key="exam_studio_v1", default=None)
     if not isinstance(job, dict) or not isinstance(job.get("id"), str):
         return
     if last and last["id"] == job["id"]:

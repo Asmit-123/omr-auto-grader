@@ -7,8 +7,8 @@ android {
         applicationId 'com.omrgrader.capture'
         minSdk 26
         targetSdk 35
-        versionCode 34
-        versionName '0.34.0'
+        versionCode 91
+        versionName '1.0.0-rc.2'
     }
     androidResources { ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:<dir>__pycache__:!*.pyc:!CVS:!thumbs.db:!picasa.ini:!*~' }
     sourceSets.main.assets.srcDirs = ['../../omr_grader/camera', '../offline', "$buildDir/generated/engine"]
