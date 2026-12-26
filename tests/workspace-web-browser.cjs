@@ -6,7 +6,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const page=await browser.newPage({viewport:{width:1280,height:900}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:8501/');
-  const studio=page.frameLocator('iframe[title="omr_grader.studio.exam_studio"]');
+  const studio=page.frameLocator('iframe[title="OMR workspace"]');
   await studio.locator('#home').waitFor({timeout:60000});
   assert.equal(await page.locator('.st-key-classic_tools').isVisible(),false);
   await page.getByText('Classic tools',{exact:true}).click();

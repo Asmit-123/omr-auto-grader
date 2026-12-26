@@ -183,9 +183,27 @@ Verified transfer files preview additions and conflicts before import. Conflicti
 
 The **254 Python tests and 33 JavaScript tests passed**, with offline transfer/storage browser checks and existing grading regression coverage. Detection and scoring rules remain unchanged. Transfers use operator-directed files; automatic cloud synchronization is not configured. Classic backup formats and the hosted classic session remain compatible. See [workflow, validation and limits](docs/storage-transfer.md).
 
-### v0.41 through v0.90 — remaining release milestones
+### v0.41.0 — analytics · implemented
 
-These numbers represent planned work toward 1.0.0. The [milestone audit](docs/roadmap.md) records implemented, partial and pending work. Individual releases for each milestone were not published.
+Implemented ranking, percentile, score distributions, section and item analysis, student history, matched-student baseline comparisons, individual PDFs and spreadsheet reports. Baseline comparisons use percentage points and exclude conflicting identities. These features are available in the shared Android/web Studio; this milestone was not a separately published release.
+
+### v0.42.0 — designer · implemented
+
+Implemented reusable A4/Letter designs, one to five columns, mixed option counts, density safeguards, school branding, optional logos, instructions, paper sets and personalised printable QR forms. Designs retain their own exam settings. Available in the shared Android/web Studio; no separate release was published. See the [Studio guide](docs/exam-studio.md).
+
+### v0.43.0 — frontend · implemented
+
+Completed keyboard navigation and answer editing, visible focus, selected-answer announcements, clear validation feedback, labelled tables/images, keyboard alternatives for photo-area selection and grid corners, responsive layouts, larger text, reduced motion, forced colours and device-controlled light/dark mode in the shared workspace. The hosted classic tools also have improved focus, contrast and image descriptions.
+
+Validation passed **254 Python tests and 36 JavaScript tests**, 59 offline browser accessibility states, 18 hosted screen/width states and 12 Android-emulator WebView states. Keyboard review and area selection preserved the scan pixels and detected answers. Basic TalkBack-enabled focus, control-state and button-action checks passed on the emulator; full spoken usability and physical-phone checks remain under v0.90. Grading/detection rules and the published RC2 benchmark are unchanged. See [frontend evidence and limits](docs/frontend-accessibility.md).
+
+### v0.50.0 — public beta · pending
+
+No separate public beta has been published for this roadmap. The published download remains RC2 and predates these milestone changes.
+
+### v0.90.0 — release validation · in progress
+
+Automated regression, offline, browser and Android-emulator checks are available. Physical-phone camera, performance and assistive-technology usability checks, and an independent labelled real-photo field set remain outstanding. The [milestone audit](docs/roadmap.md) distinguishes implemented features from release validation. These milestone numbers do not imply separate official releases.
 
 ### v1.0.0 RC1 — internal candidate
 

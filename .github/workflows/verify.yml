@@ -44,7 +44,7 @@ jobs:
       - run: |
           apk=android/app/build/outputs/apk/debug/app-debug.apk
           python -m android.verify_release "$apk" --aapt2 "$ANDROID_HOME/build-tools/35.0.0/aapt2"
-          npm install --prefix "$RUNNER_TEMP/browser" playwright@1.56.1
+          npm install --prefix "$RUNNER_TEMP/browser" playwright@1.56.1 axe-core@4.10.3
           export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
           python -m http.server 8594 --bind 127.0.0.1 --directory dist/studio-web &
           server=$!
@@ -52,6 +52,7 @@ jobs:
           node tests/studio-browser.cjs
           node tests/workspace-browser.cjs
           node tests/storage-browser.cjs
+          node tests/frontend-browser.cjs
           python -m streamlit run app.py --server.headless true --server.port 8501 > "$RUNNER_TEMP/workspace-server.log" 2>&1 &
           webserver=$!
           trap 'kill "$server" "$webserver"' EXIT
@@ -60,6 +61,7 @@ jobs:
             sleep 1
           done
           node tests/workspace-web-browser.cjs
+          node tests/frontend-web-browser.cjs
           kill "$webserver"
           trap 'kill "$server"' EXIT
           node tests/name-browser.cjs

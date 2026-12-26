@@ -33,6 +33,8 @@
 [data-testid=stMain] [role=radiogroup] label:has(input:checked) {background:#f1efff;border-color:#a79cf4;color:#4939ba}
 [data-testid=stMetric] {background:#f5f4ff;border-radius:14px;padding:12px}
 [data-testid=stMetricValue] {color:#4636b1;font-weight:650}
+[data-testid=stCaptionContainer] {color:#515775;opacity:1}
+button[data-focused=true],button[data-focused=true] p {color:#4030a8}
 [data-testid=stFileUploaderDropzone] {background:#f7f7ff;border:1.5px dashed #a29be1;border-radius:15px;display:flex;flex-direction:column;align-items:center;padding:1.3rem;justify-content:center;gap:10px;min-height:148px}
 [data-testid=stFileUploaderDropzoneInstructions] {flex:0;text-align:center}
 [data-testid=stFileUploaderDropzone] button {background:#5546d9;color:white;border:0;border-radius:10px;padding:.6rem 1.3rem}
@@ -61,3 +63,8 @@
  [data-testid=stMain] [role=radiogroup] label p {font-size:12px}
  [data-testid=stFileUploaderDropzone] {padding:1rem;min-height:110px}
 }
+/* Keep the surrounding hosted controls usable with a keyboard and enlarged text. */
+:where(button,a,input,select,textarea,summary,[tabindex]):focus-visible {outline:3px solid #4734b7;outline-offset:3px}
+[data-testid=stTabs] [role=tablist] {overflow-x:auto}
+[data-testid=stMarkdownContainer], [data-testid=stWidgetLabel] {overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}

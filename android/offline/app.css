@@ -193,3 +193,10 @@ h2 .icon{margin-right:8px;vertical-align:-3px}
 #selectionStatus{font-weight:600;color:#4535b9}
 
 header{flex-wrap:wrap}#workspaceHome{font-size:14px;min-height:38px}header strong{min-width:0}
+
+.skip-link{position:absolute;left:8px;top:-120px;z-index:20;background:white;color:#1b2040;border:3px solid #4734b7;padding:12px}
+.skip-link:focus{top:8px}
+header button:focus-visible{outline-color:#4734b7}
+#dock button:focus-visible{outline-offset:-4px;outline-color:#4734b7}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+@media(forced-colors:active){:focus-visible{outline:3px solid Highlight}#dock [aria-current]{border:2px solid Highlight}}

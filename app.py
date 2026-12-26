@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+from html import escape
 from pathlib import Path
 
 import cv2
@@ -25,6 +26,15 @@ assets = Path(__file__).resolve().parent / "omr_grader"
 art = base64.b64encode((assets / "camera/exam.svg").read_bytes()).decode("ascii")
 css = (assets / "dashboard.css").read_text(encoding="utf8").replace("ARTWORK", art)
 st.html(f"<style>{css}</style>")
+
+
+def accessible_image(image, description):
+    """Show a BGR result without relying on an unlabelled framework image."""
+    payload = base64.b64encode(encode_png(image)).decode("ascii")
+    label = escape(description, quote=True)
+    st.html(f'<figure style="margin:0"><img src="data:image/png;base64,{payload}" '
+            f'alt="{label}" style="max-width:100%;height:auto">'
+            f'<figcaption>{label}</figcaption></figure>')
 
 
 def stat(label, value, icon):
@@ -237,7 +247,7 @@ def show_result(res, label: str, reviews, source_id):
         if max(res.grid_sizes) > MAX_RELIABLE_QUESTIONS:
             st.warning("Check the detected rows carefully. Dense phone photos can merge adjacent bubbles.")
         if not res.ok and res.stages:
-            st.image(list(res.stages.values())[-1], channels="BGR", caption="Detected bubbles and grid order", width="stretch")
+            accessible_image(list(res.stages.values())[-1], "Detected bubbles and grid order; inspect the detected row counts above.")
         if not cfg.answer_key:
             st.info("Enter the answer key in Exam setup to grade this sheet.")
             return
@@ -245,7 +255,7 @@ def show_result(res, label: str, reviews, source_id):
         st.error(res.error)
         if res.stages and not res.option_counts:
             with st.expander("What the grader saw"):
-                st.image(cv2.cvtColor(res.stages["1 Original"], cv2.COLOR_BGR2RGB), width="stretch")
+                accessible_image(res.stages["1 Original"], "Original uploaded sheet for checking the read error.")
         return
     c1, c2, c3, c4, c5 = st.columns(5)
     c1.metric("Marks", f"{res.marks:g} / {res.total_marks:g}")
@@ -256,7 +266,7 @@ def show_result(res, label: str, reviews, source_id):
     review_controls(res, reviews, source_id)
     left, right = st.columns([3, 2])
     with left:
-        st.image(cv2.cvtColor(res.annotated, cv2.COLOR_BGR2RGB), caption="Graded sheet", width="stretch")
+        accessible_image(res.annotated, "Graded sheet with marked answers. Exact answers and results are available in the question table.")
         show_legend()
     with right:
         df = question_table(res)
@@ -271,7 +281,8 @@ def show_result(res, label: str, reviews, source_id):
         names = list(res.stages)
         cols = st.columns(4)
         for i, n in enumerate(names):
-            cols[i % 4].image(cv2.cvtColor(res.stages[n], cv2.COLOR_BGR2RGB), caption=n, width="stretch")
+            with cols[i % 4]:
+                accessible_image(res.stages[n], "Grading pipeline image: " + n)
 
 
 # --------------------------------------------------------------------------- single sheet

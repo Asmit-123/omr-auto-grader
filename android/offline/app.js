@@ -630,3 +630,13 @@ window.addEventListener("message",async event=>{
 });
 
 window.studioStreamDestination=(token,opened)=>$("studioFrame").contentWindow.postMessage({studioDestination:{token,opened}},location.origin);
+
+$("applyAreaCoordinates").onclick=()=>{
+    try{
+        if(working||!current)throw Error("Open a photo and finish reading first.");
+        const points=FrontendGeometry.rectangle(["areaLeft","areaTop","areaRight","areaBottom"].map(id=>$(id).value));
+        const [a,b]=points,box=[Math.round(a[0]*current.width),Math.round(a[1]*current.height),Math.round(b[0]*current.width),Math.round(b[1]*current.height)];
+        if(Math.min(box[2]-box[0],box[3]-box[1])<64)throw Error("Select a larger answer area.");
+        selection=box;anchor=null;drawArea();$("retryArea").focus();
+    }catch(error){message(error.message);}
+};

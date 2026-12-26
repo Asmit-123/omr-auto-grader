@@ -13,6 +13,7 @@ const el = (tag, text) => {
   return x;
 };
 function say(text, error = false) {
+  $("status").setAttribute("role",error?"alert":"status");
   $("status").textContent = text;
   $("status").className = error ? "error" : "";
 }
@@ -391,7 +392,7 @@ function readForm() {
   });
 }
 async function saveForm() {
-  const draft = readForm();
+  let draft;try{draft=readForm();}catch(error){frontendFormError(error);throw error;}
   if (exam.results.length) {
     const changed = exam.results.filter(
       (r) => grade(exam, r).score !== grade(draft, r).score,
@@ -448,7 +449,7 @@ function view(id) {
     );
   }
   window.scrollTo(0, 0);
-  height();
+  frontendView(id);height();
 }
 function storageInfo() {
   const date = localStorage.getItem("omr.studio.backup");
@@ -1149,6 +1150,7 @@ function currentRecord() {
 }
 function renderPicks() {
   saveScanSoon();
+  const focused=document.activeElement?.dataset.reviewKey;
   const box = $("answers"),
     pos = box.scrollTop;
   box.replaceChildren();
@@ -1158,9 +1160,10 @@ function renderPicks() {
   readout.rows.forEach((q, i) => {
     const row = el("div", ""),
       pending = readout.pending.has(i);
+    row.setAttribute("role","group");row.setAttribute("aria-labelledby","questionTitle"+i);
     row.append(
       el(
-        "b",
+        "h3",
         "Q" +
           (i + 1) +
           " · " +
@@ -1171,11 +1174,14 @@ function renderPicks() {
       ),
       el("br", ""),
     );
+    row.firstElementChild.id="questionTitle"+i;row.firstElementChild.tabIndex=-1;
+    const description=el("span","Detected: "+(q.picks.map(j=>letters[j]).join(" + ")||"blank")+". Current: "+(readout.picks[i].map(j=>letters[j]).join(" + ")||"blank")+". "+(pending?"Confirmation required.":"No pending confirmation."));description.className="sr-only";description.id="questionDescription"+i;row.append(description);row.setAttribute("aria-describedby",description.id);
     row.title = "Distance from the ink threshold in percentage points";
     if (pending) row.className = "flagged";
     for (let j = 0; j < q.count; j++) {
       const b = el("button", letters[j]);
-      b.onclick = () => toggle(i, j);
+      b.dataset.reviewKey="pick:"+i+":"+j;b.setAttribute("aria-label","Question "+(i+1)+" option "+letters[j]);b.setAttribute("aria-pressed",String(readout.picks[i].includes(j)));
+      b.onclick = wrap(() => toggle(i, j));
       if (readout.picks[i].includes(j)) {
         b.className = "active";
         if (overlay && q.centres[j]) {
@@ -1201,6 +1207,7 @@ function renderPicks() {
         "Confirm " +
           (readout.picks[i].map((j) => letters[j]).join("+") || "blank"),
       );
+      ok.dataset.reviewKey="confirm:"+i;ok.setAttribute("aria-label","Confirm question "+(i+1)+": "+(readout.picks[i].map(j=>letters[j]).join(" plus ")||"blank"));
       ok.onclick = () => {
         readout.pending.delete(i);
         renderPicks();
@@ -1209,7 +1216,7 @@ function renderPicks() {
     }
     box.append(row);
   });
-  box.scrollTop = pos;
+  box.scrollTop = pos;frontendRegion("answers","Question review controls");frontendRestoreReview(focused);
   $("flag").textContent = "Review · " + readout.pending.size;
   $("record").disabled = true;
   try {
@@ -1228,14 +1235,16 @@ function renderPicks() {
 }
 function table(id, heads, rows) {
   const t = el("table", ""),
-    tr = t.insertRow();
-  heads.forEach((v) => tr.append(el("th", v)));
+    tr = t.createTHead().insertRow();
+  const caption=t.createCaption();caption.className="sr-only";caption.textContent=$(id).closest(".card")?.querySelector("h2")?.textContent||id;
+  heads.forEach((v) => {const th=el("th",v);th.scope="col";tr.append(th);});
+  const body=t.createTBody();
   for (const row of rows) {
-    const r = t.insertRow();
+    const r = body.insertRow();
     for (const v of row)
       r.insertCell().append(v instanceof Node ? v : document.createTextNode(v));
   }
-  $(id).replaceChildren(t);
+  $(id).replaceChildren(t);frontendRegion(id,caption.textContent+" table");
 }
 const heads = [
     "Rank",
@@ -1805,6 +1814,7 @@ function renderWorkspace() {
       });controls.append(b);
     }
     if(x.source==="studio"&&scanIndex.some(s=>s.examId===x.id)){const resume=el("button","Resume saved scan");resume.dataset.resume=x.id;resume.onclick=wrap(()=>resumeScan(x.id));card.append(resume);}
+    controls.querySelectorAll("button").forEach(b=>b.setAttribute("aria-label",b.textContent+": "+x.name+" ("+x.source+")"));
     card.append(controls);return card;
   });
   $("examCards").replaceChildren(...(cards.length?cards:[el("p","No exams match your search.")]));height();
@@ -1838,7 +1848,7 @@ function receiveTeacherKey(data) {
   say(missing.length?"Replace ? at questions "+missing.join(", ")+". Verify every key answer before saving.":"Teacher key read. Verify every answer and the scoring rules, then save the draft.");
 }
 async function init() {
-  initStorageUI();
+  initStorageUI();initFrontend();
   click("retryEngine",()=>{if(android)workspaceRequest("restartEngine");else if(offline)startOfflineEngine();});
   $("examSearch").oninput=renderWorkspace;
   click("workspaceNew",()=>{if(!leaveWorkspaceExam())return;view("setup");$("new").click();});
@@ -2183,9 +2193,11 @@ async function init() {
     if (document.hidden) stopCamera();
   });
   function theme(on) {
+    frontendTheme(on);
     document.body.classList.toggle("dark", on);
     $("theme").textContent = on ? "Light" : "Dark";
   }
+  window.applyTheme=theme;
   click("theme", () => {
     const on = !document.body.classList.contains("dark");
     theme(on);
@@ -2195,7 +2207,8 @@ async function init() {
     tell("componentReady", { apiVersion: 1 });
     new ResizeObserver(height).observe(document.body);
   }
-  theme(localStorage.getItem("studio.dark") === "true");
+  const themePreference=localStorage.getItem("studio.dark");
+  theme(themePreference===null?matchMedia("(prefers-color-scheme: dark)").matches:themePreference==="true");
   await studioStore.open();
   const stored=await studioStore.load();lastHash=stored?.revision||0;storageReady=true;
   const oldJSON=stored?.json||localStorage.getItem(storageKey);
