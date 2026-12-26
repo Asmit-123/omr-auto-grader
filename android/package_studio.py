@@ -12,9 +12,9 @@ def build():
     android = ROOT / "android/offline"
     OUT.mkdir(parents=True, exist_ok=True)
     files = {}
-    for source in (camera / "studio").iterdir():
+    for source in (camera / "studio").rglob("*"):
         if source.is_file():
-            files[source.name] = source.read_bytes()
+            files[source.relative_to(camera / "studio").as_posix()] = source.read_bytes()
     for source in (android / "runtime").iterdir():
         files["runtime/" + source.name] = source.read_bytes()
     for source in [camera / "studio_engine.py", ROOT / "omr_grader/engine.py",

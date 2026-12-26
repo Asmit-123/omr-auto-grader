@@ -184,6 +184,15 @@
             /></label>
           </div>
           <label>Student name<input id="student" maxlength="80" /></label>
+          <details><summary>Read an English candidate name</summary>
+            <p>Choose the name area on the original photo. OCR reads one line. For bubbles, use a regular grid with A–Z from top to bottom and one column per character. Blank columns separate words.</p>
+            <label>Name format<select id="nameMode"><option value="printed">Printed English</option><option value="handwritten">Handwritten English</option><option value="bubbles">A–Z bubble columns</option></select></label>
+            <label>Bubble character columns<input id="nameColumns" type="number" min="1" max="40" value="20"></label>
+            <button id="nameArea">Select name area</button>
+            <button id="nameRead">Read selected name</button>
+            <p id="nameStatus" role="status">Verify every suggested name before saving.</p>
+            <canvas id="namePreview" hidden></canvas>
+          </details>
           <label
             >Open photos<input
               id="photos"
@@ -326,6 +335,7 @@
     <script src="qr.js"></script>
     <script src="zxing.js"></script>
     <script src="rules.js"></script>
+    <script src="names.js"></script>
     <script src="studio.js"></script>
   </body>
 </html>

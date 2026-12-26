@@ -1,0 +1,110 @@
+[
+  {
+    "model": "Xenova/trocr-small-handwritten",
+    "revision": "02bea33ca09a70e2e2d91140a7e6e1a729606a5b",
+    "path": "handwritten/config.json",
+    "sha256": "ab388d889bdead2a554fc77ae4899caabdb279318e660b457afd29394e8ee43d"
+  },
+  {
+    "model": "Xenova/trocr-small-handwritten",
+    "revision": "02bea33ca09a70e2e2d91140a7e6e1a729606a5b",
+    "path": "handwritten/generation_config.json",
+    "sha256": "cce308da91e0d656e07404c70d4b9c9f5839d426f679eff6fda6dcc0e727e3b6"
+  },
+  {
+    "model": "Xenova/trocr-small-handwritten",
+    "revision": "02bea33ca09a70e2e2d91140a7e6e1a729606a5b",
+    "path": "handwritten/preprocessor_config.json",
+    "sha256": "70da3434c33eedb3b56caf4067851741dfeed02f67576dcc3c6407c2533bfaf0"
+  },
+  {
+    "model": "Xenova/trocr-small-handwritten",
+    "revision": "02bea33ca09a70e2e2d91140a7e6e1a729606a5b",
+    "path": "handwritten/quantize_config.json",
+    "sha256": "ed9f0def3bbbf3b52891d4849aed45eecad0703770c7a6855cbcc6ba241cd1b9"
+  },
+  {
+    "model": "Xenova/trocr-small-handwritten",
+    "revision": "02bea33ca09a70e2e2d91140a7e6e1a729606a5b",
+    "path": "handwritten/special_tokens_map.json",
+    "sha256": "d5469a60db23249c7f8945013d78df30b44b6bf686c6bb4740f4223f77b1b535"
+  },
+  {
+    "model": "Xenova/trocr-small-handwritten",
+    "revision": "02bea33ca09a70e2e2d91140a7e6e1a729606a5b",
+    "path": "handwritten/tokenizer.json",
+    "sha256": "68bcb5468c854362a615f3d2ff6a5e4091a85f4c8198993ed9a30afe0b143737"
+  },
+  {
+    "model": "Xenova/trocr-small-handwritten",
+    "revision": "02bea33ca09a70e2e2d91140a7e6e1a729606a5b",
+    "path": "handwritten/tokenizer_config.json",
+    "sha256": "ce50304582ca15b925982e96dfe56548ddbaba89b584e73176d6bb3a5a0b4713"
+  },
+  {
+    "model": "Xenova/trocr-small-handwritten",
+    "revision": "02bea33ca09a70e2e2d91140a7e6e1a729606a5b",
+    "path": "handwritten/onnx/encoder_model_quantized.onnx",
+    "sha256": "2f29edbd925f8a49c9c7d1349895f960cf09d2efdc76fe23f957048d476e0d03"
+  },
+  {
+    "model": "Xenova/trocr-small-handwritten",
+    "revision": "02bea33ca09a70e2e2d91140a7e6e1a729606a5b",
+    "path": "handwritten/onnx/decoder_model_merged_quantized.onnx",
+    "sha256": "51076aa396ab5939c4668db9de901ad51765094b4c05c4c8c1f8ae2012ba1e08"
+  },
+  {
+    "model": "Xenova/trocr-small-printed",
+    "revision": "56c1626ea0b4aab378f3228235be2e824d4256bd",
+    "path": "printed/config.json",
+    "sha256": "b36468b138f10b13bb220468753006805a2dcfe0457eaae795e107581fc1903a"
+  },
+  {
+    "model": "Xenova/trocr-small-printed",
+    "revision": "56c1626ea0b4aab378f3228235be2e824d4256bd",
+    "path": "printed/generation_config.json",
+    "sha256": "cce308da91e0d656e07404c70d4b9c9f5839d426f679eff6fda6dcc0e727e3b6"
+  },
+  {
+    "model": "Xenova/trocr-small-printed",
+    "revision": "56c1626ea0b4aab378f3228235be2e824d4256bd",
+    "path": "printed/preprocessor_config.json",
+    "sha256": "70da3434c33eedb3b56caf4067851741dfeed02f67576dcc3c6407c2533bfaf0"
+  },
+  {
+    "model": "Xenova/trocr-small-printed",
+    "revision": "56c1626ea0b4aab378f3228235be2e824d4256bd",
+    "path": "printed/quantize_config.json",
+    "sha256": "dbfab179c83779a350420d30229655b8211d8dc5e6156cd7e6d37714c008c76f"
+  },
+  {
+    "model": "Xenova/trocr-small-printed",
+    "revision": "56c1626ea0b4aab378f3228235be2e824d4256bd",
+    "path": "printed/special_tokens_map.json",
+    "sha256": "d5469a60db23249c7f8945013d78df30b44b6bf686c6bb4740f4223f77b1b535"
+  },
+  {
+    "model": "Xenova/trocr-small-printed",
+    "revision": "56c1626ea0b4aab378f3228235be2e824d4256bd",
+    "path": "printed/tokenizer.json",
+    "sha256": "68bcb5468c854362a615f3d2ff6a5e4091a85f4c8198993ed9a30afe0b143737"
+  },
+  {
+    "model": "Xenova/trocr-small-printed",
+    "revision": "56c1626ea0b4aab378f3228235be2e824d4256bd",
+    "path": "printed/tokenizer_config.json",
+    "sha256": "ce50304582ca15b925982e96dfe56548ddbaba89b584e73176d6bb3a5a0b4713"
+  },
+  {
+    "model": "Xenova/trocr-small-printed",
+    "revision": "56c1626ea0b4aab378f3228235be2e824d4256bd",
+    "path": "printed/onnx/encoder_model_quantized.onnx",
+    "sha256": "860ea3477531f21904fdc6060872ecc4ea3e51714f3fa6a859f998f35941350b"
+  },
+  {
+    "model": "Xenova/trocr-small-printed",
+    "revision": "56c1626ea0b4aab378f3228235be2e824d4256bd",
+    "path": "printed/onnx/decoder_model_merged_quantized.onnx",
+    "sha256": "f05fa0cb7db72c5c751c0d15a2dc53a61a43376b4af3567a85f0ed72280bcc2f"
+  }
+]

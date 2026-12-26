@@ -46,6 +46,7 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           node tests/studio-browser.cjs
+          node tests/name-browser.cjs
           python -m android.check_apk "$apk"
           sha256sum "$apk" > dist/ci-checksum.txt
       - uses: actions/upload-artifact@v4

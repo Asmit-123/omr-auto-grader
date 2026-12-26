@@ -821,7 +821,54 @@ function identity() {
   const student = exam.roster.find((x) => norm(x.roll) === norm(val("roll")));
   $("student").value = student?.name || "";
 }
+let namePoints = [], selectingName = false, readingName = false, nameGeneration = 0;
+function resetNameRead() {
+  namePoints = []; selectingName = false; nameGeneration++;
+  $("namePreview").hidden = true;
+  $("nameStatus").textContent = "Verify every suggested name before saving.";
+}
+async function readCandidateName() {
+  requireThat(raw && namePoints.length === 2 && !busy && !readingName, "Select the name area first.");
+  const generation = nameGeneration, previous = val("student"), previousRoll = val("roll");
+  const [a,b] = namePoints;
+  const bounds = [Math.min(a[0],b[0])*raw.width,Math.min(a[1],b[1])*raw.height,
+    Math.max(a[0],b[0])*raw.width,Math.max(a[1],b[1])*raw.height];
+  const mode=val("nameMode");
+  readingName = true; $("nameRead").disabled = true; $("verified").checked = false;
+  $("nameStatus").textContent = "Reading locally. First use loads the bundled model…";
+  try {
+    let suggestion;
+    if(mode === "bubbles") {
+      const pixels=raw.getContext("2d").getImageData(0,0,raw.width,raw.height);
+      suggestion=bubbleName(pixels.data,raw.width,raw.height,bounds,Number(val("nameColumns")));
+    } else {
+      const [x,y,right,bottom]=bounds, crop=canvas(Math.ceil(right-x),Math.ceil(bottom-y));
+      requireThat(crop.width>=20 && crop.height>=12,"Select a readable name line.");
+      crop.getContext("2d").drawImage(raw,x,y,right-x,bottom-y,0,0,crop.width,crop.height);
+      const rgba=crop.getContext("2d").getImageData(0,0,crop.width,crop.height).data;
+      let dark=0;
+      for(let i=0;i<rgba.length;i+=4) if(rgba[i]+rgba[i+1]+rgba[i+2]<450) dark++;
+      requireThat(dark>20 && dark/(rgba.length/4)<.65,"No clear text line in this area.");
+      copyTo($("namePreview"),crop); $("namePreview").hidden=false;
+      const ocr=await import("./name-ocr.js");
+      suggestion=englishName(await ocr.recognizeName(crop.toDataURL("image/png"),mode));
+    }
+    if(generation !== nameGeneration) return;
+    requireThat(val("student")===previous && val("roll")===previousRoll,"Student details changed. Read the name again.");
+    const rosterName=exam.roster.find(r=>norm(r.roll)===norm(val("roll")))?.name;
+    if(rosterName && norm(rosterName)!==norm(suggestion)) {
+      $("nameStatus").textContent="Read “"+suggestion+"”, which differs from roster name “"+rosterName+"”. Check identity manually.";
+      return;
+    }
+    $("student").value=suggestion;
+    $("verified").checked=false;
+    $("nameStatus").textContent="Suggested name “"+suggestion+"”. Verify spelling and the roll number before saving.";
+  } catch(e) {
+    if(generation===nameGeneration) $("nameStatus").textContent=e.message+" You can enter the name manually.";
+  } finally { readingName=false; $("nameRead").disabled=false; }
+}
 function clearScan() {
+  resetNameRead();
   raw = null;
   aligned = null;
   readout = null;
@@ -1583,6 +1630,7 @@ async function camera() {
   }, 300);
 }
 async function record() {
+  requireThat(!readingName,"Wait for name recognition before saving.");
   requireThat(
     !busy && readout && !readout.pending.size && $("verified").checked,
     "Confirm flagged marks, layout and identity before saving.",
@@ -1884,6 +1932,7 @@ function init() {
     ctx.rotate(Math.PI / 2);
     ctx.drawImage(raw, 0, 0);
     raw = c;
+    resetNameRead();
     manual = [];
     calibrating = false;
     showRaw();
@@ -1901,7 +1950,23 @@ function init() {
     calibrating = false;
     showRaw();
   });
+  click("nameArea", () => {
+    requireThat(raw && !busy && !readingName,"Choose a photo and wait for reading to finish.");
+    resetNameRead(); selectingName=true; calibrating=false;
+    copyTo($("original"),raw);
+    $("nameStatus").textContent=val("nameMode")==="bubbles"
+      ? "Tap the centre of A in the first column, then Z in the last column."
+      : "Tap the top left and bottom right of the name line, excluding labels.";
+    $("original").scrollIntoView({block:"center"});
+  });
+  click("nameRead", readCandidateName);
+  $("nameMode").onchange=resetNameRead;
   $("original").onclick = (e) => {
+    if(selectingName) {
+      namePoints.push(point(e));
+      if(namePoints.length===2) { selectingName=false; $("nameStatus").textContent="Area selected. Choose Read selected name."; }
+      return;
+    }
     if (calibrating) {
       manual.push(point(e));
       drawCorners();

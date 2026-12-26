@@ -151,7 +151,11 @@ Implemented mark review, corner calibration, perspective correction, shadow comp
 
 The shared Android and web Studio now normalizes Unicode and repeated spaces when matching identities, rejects duplicate normalized roster rolls, and preserves leading zeros. Roster CSV and spreadsheet import support quoted names, commas and escaped quotes. Names can be entered manually or filled from the roster using a roll read from bubbles, QR or barcode. Printed numeric roll suggestions still require manual verification.
 
-Status is partial. Automatic recognition of arbitrary printed or handwritten names remains unsupported. These changes do not alter answer detection or grading thresholds. The existing RC2 benchmark remains the published grading evidence, and these identification changes are pending a new app package.
+English printed and handwritten name suggestions now run locally with bundled TrOCR models. In Studio, choose the style, select a single name line and use **Read selected name**. A regular A–Z name grid is also supported, with letters down rows and character positions across columns. Select the centre of the first A bubble and the last Z bubble, and enter the number of character columns. Blank columns separate words. Multiple or unclear marks require manual entry.
+
+Name suggestions remain editable and require identity verification before saving. A conflicting roster name is preserved. Full-page name location, other scripts, arbitrary bubble arrangements and reliable recognition of every handwriting style are outside the tested scope. Three generated printed examples were recognized correctly ignoring case. One human handwritten surname sample was misread, so no handwriting accuracy percentage is claimed. Physical Android testing remains outstanding. See [name recognition details](docs/name-recognition.md).
+
+The grading engine and thresholds are unchanged. The existing RC2 benchmark remains the published grading evidence. These changes are available in source and the local name-recognition preview package. The published RC2 download predates them.
 
 ### v0.38 through v0.90 — remaining release milestones
 
@@ -284,8 +288,7 @@ Android support starts with version 0.22.0.
 A rejection means the engine could not verify a layout or match it to the key.
 Retake the photo, check the key, or use a clearer scan. A partially hidden bubble
 can resemble a shorter row. Very faint marks, heavy shadows, torn borders, sideways
-photos and very dense layouts still require care. Unsupported formats include
-arbitrary numbering, handwritten names and student ID recognition.
+photos and very dense layouts still require care. Arbitrary question numbering remains unsupported. Studio offers English name OCR suggestions and configured name bubbles, plus roll bubbles, QR and barcode identification. Verify identities before saving.
 The app does not join multiple pages into one student's exam. Confirm the detected
 question count on the reference, particularly for photos with cropped margins.
 

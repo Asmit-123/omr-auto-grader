@@ -103,7 +103,7 @@ public final class CaptureActivity extends Activity {
     private WebResourceResponse packagedResource(Uri uri) {
         String url = uri.toString();
         String path = url.startsWith(ORIGIN) ? uri.getPath().substring(1) : "";
-        if (path.matches("(runtime/|studio/)?[A-Za-z0-9_.+-]+") && !path.contains("..")) {
+        if (path.matches("(runtime/|studio/(ocr/(handwritten/|printed/)?(onnx/)?)?)?[A-Za-z0-9_.+-]+") && !path.contains("..")) {
             try {
                 String type = "application/octet-stream";
                 if (path.endsWith(".html")) type = "text/html";
