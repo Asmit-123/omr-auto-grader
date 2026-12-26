@@ -1,0 +1,52 @@
+"""Download a reproducible English-name subset for local OCR evaluation.
+
+Images remain in the ignored private directory. No student records are used.
+"""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import json
+from pathlib import Path
+from urllib.request import urlopen, urlretrieve
+
+DATASET = "priyank-m/IAM_words_text_recognition"
+NAMES = set("""John Brown Peter David Robert George Chris Charles James William
+Mary Jane Richard Thomas Michael Smith Wilson Martin Paul Philip Elizabeth Anne
+Marie Edward Lewis Arthur Henry Andrew Brian Alan Donald Frank Harry Graham Helen
+Jack Joseph Kenneth Margaret Mark Patrick Raymond Roger Ronald Stephen Susan Walter""".upper().split())
+
+
+def rows(offset):
+    url = ("https://datasets-server.huggingface.co/rows?dataset=" + DATASET
+           + f"&config=default&split=test&offset={offset}&length=100")
+    with urlopen(url, timeout=60) as response:
+        return json.load(response)["rows"]
+
+
+def fetch(output, stop):
+    output.mkdir(parents=True, exist_ok=True)
+    items = []
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for batch in pool.map(rows, range(0, stop, 100)):
+            for entry in batch:
+                row = entry["row"]
+                if row["text"].upper() not in NAMES:
+                    continue
+                name = f"iam-{entry['row_idx']}.jpg"
+                path = output / name
+                urlretrieve(row["image"]["src"], path)
+                items.append(dict(id=name, expected=row["text"], path=name,
+                                  row=entry["row_idx"],
+                                  sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
+    (output / "manifest.json").write_text(json.dumps(items, indent=2), encoding="utf-8")
+    print(f"Saved {len(items)} name images from the first {stop} rows of {DATASET}.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=Path("private/name-evaluation"))
+    parser.add_argument("--stop", type=int, default=12000)
+    args = parser.parse_args()
+    if args.stop < 100 or args.stop > 50000 or args.stop % 100:
+        parser.error("Use a multiple of 100 between 100 and 50000.")
+    fetch(args.output, args.stop)

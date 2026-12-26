@@ -147,15 +147,15 @@ This build combines the planned 0.27 through 0.34 work in Exam Studio.
 
 Implemented mark review, corner calibration, perspective correction, shadow compensation and glare warnings. RC2 includes recovery for difficult printed grids.
 
-### v0.37 — student identification improvements
+### v0.37 — English student identification
 
-The shared Android and web Studio now normalizes Unicode and repeated spaces when matching identities, rejects duplicate normalized roster rolls, and preserves leading zeros. Roster CSV and spreadsheet import support quoted names, commas and escaped quotes. Names can be entered manually or filled from the roster using a roll read from bubbles, QR or barcode. Printed numeric roll suggestions still require manual verification.
+Implemented the English identity workflow in the shared Android and web Studio. It includes printed and handwritten single-line OCR, configured A–Z name bubbles, roll bubbles, QR/barcode IDs, roster matching, duplicate checks, Unicode normalization and quoted roster imports. Names remain editable, and student identity must be verified before saving. Choose the name style, select the line on the original photo and use **Read selected name**.
 
-English printed and handwritten name suggestions now run locally with bundled TrOCR models. In Studio, choose the style, select a single name line and use **Read selected name**. A regular A–Z name grid is also supported, with letters down rows and character positions across columns. Select the centre of the first A bubble and the last Z bubble, and enter the number of character columns. Blank columns separate words. Multiple or unclear marks require manual entry.
+Handwriting now compares the original crop with two normalized views, adds white margins, compensates for small rotations and requests manual review when readings disagree. Initials, apostrophes and hyphenated English names are supported. Roster conflicts preserve the existing name, and a changed photo invalidates pending OCR. Name recognition never chooses an answer key or changes grading.
 
-Name suggestions remain editable and require identity verification before saving. A conflicting roster name is preserved. Full-page name location, other scripts, arbitrary bubble arrangements and reliable recognition of every handwriting style are outside the tested scope. Three generated printed examples were recognized correctly ignoring case. One human handwritten surname sample was misread, so no handwriting accuracy percentage is claimed. Physical Android testing remains outstanding. See [name recognition details](docs/name-recognition.md).
+The 130-case name test produced **112 exact suggestions, 13 review requests and 5 incorrect suggestions**, compared with 17 incorrect suggestions from a single raw OCR pass. The 70 cases held back from development produced 66 exact suggestions and four review requests. These small tests do not establish accuracy for arbitrary handwriting. The original Brown failure is now read correctly. See [name recognition results and limits](docs/name-recognition.md).
 
-The grading engine and thresholds are unchanged. The existing RC2 benchmark remains the published grading evidence. These changes are available in source and the local name-recognition preview package. The published RC2 download predates them.
+Implementation is complete for selected English name lines and configured vertical A–Z grids, with operator verification. Full-page name location and other name-grid arrangements remain outside this scope. Physical Android operation, memory use and latency remain unverified. The [local preview package](docs/name-recognition.md) includes these changes; the published RC2 download predates them. The grading engine and its published benchmark are unchanged.
 
 ### v0.38 through v0.90 — remaining release milestones
 

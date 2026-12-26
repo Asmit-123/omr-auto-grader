@@ -1,10 +1,26 @@
 "use strict";
 // Identity suggestions never change answer marks or choose a student roll.
 function englishName(text) {
-  const value = String(text).normalize("NFKC").trim().replace(/\s+/g, " ");
-  if (!value || value.length > 80 || !/^[A-Za-z]+(?:[ '.-][A-Za-z]+)*\.?$/.test(value))
+  const value = String(text).normalize("NFKC").replace(/[’‘]/g,"'").trim().replace(/\s+/g, " ");
+  if (!value || value.length > 80 || !value.split(" ").every(part => /^[A-Za-z]+(?:['-][A-Za-z]+)*\.?$/.test(part)))
     throw Error("No clear English name was read. Check the crop or enter the name.");
   return value;
+}
+function ocrName(text) {
+  return englishName(String(text).trim().replace(/^["“”]+|["“”,;:!?\.]+$/g,""));
+}
+function nameConsensus(texts) {
+  const groups=new Map();
+  for(const text of texts) {
+    try {
+      const name=ocrName(text),key=name.toUpperCase();
+      const item=groups.get(key)||{name,votes:0};item.votes++;groups.set(key,item);
+    } catch (_) { /* Unreadable text is retained as a failed view. */ }
+  }
+  const ordered=[...groups.values()].sort((a,b)=>b.votes-a.votes);
+  const winner=ordered[0];
+  return {name:winner && winner.votes>=2 && winner.votes>(ordered[1]?.votes||0)?winner.name:"",
+    candidates:ordered.map(item=>item.name)};
 }
 function bubbleName(pixels, width, height, bounds, positions) {
   if (!Array.isArray(bounds) || bounds.length !== 4 || !bounds.every(Number.isFinite)
@@ -44,4 +60,4 @@ function bubbleName(pixels, width, height, bounds, positions) {
   }
   return englishName(name);
 }
-if(typeof module!=="undefined") module.exports={englishName,bubbleName};
+if(typeof module!=="undefined") module.exports={englishName,bubbleName,ocrName,nameConsensus};

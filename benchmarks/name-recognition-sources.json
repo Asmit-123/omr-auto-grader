@@ -1,0 +1,230 @@
+{
+  "dataset": "priyank-m/IAM_words_text_recognition",
+  "dataset_cache_revision": "b81321147ab0ab6a6dc26da78e63e330bee67e92",
+  "split": "test",
+  "source_images": [
+    {
+      "id": "iam-212.jpg",
+      "expected": "Michael",
+      "path": "iam-212.jpg",
+      "row": 212,
+      "sha256": "6d89b518bf23fb3dbc9773eaaaf56a5638e838cdad1daf6f3a8e06e49d192878"
+    },
+    {
+      "id": "iam-881.jpg",
+      "expected": "Robert",
+      "path": "iam-881.jpg",
+      "row": 881,
+      "sha256": "9ae8d9af540821a014f4965947c0b1534be2ecf85ed306038e0db6970a6ef7ba"
+    },
+    {
+      "id": "iam-1004.jpg",
+      "expected": "George",
+      "path": "iam-1004.jpg",
+      "row": 1004,
+      "sha256": "09484b82012b3f3da2ae07c41196461d01e9c53a77f14d73c8f249f72beefa99"
+    },
+    {
+      "id": "iam-1012.jpg",
+      "expected": "Richard",
+      "path": "iam-1012.jpg",
+      "row": 1012,
+      "sha256": "49d9b97091d1be2e0a6b018375be1510145ed8ac4c0f3a1f84a2869e76455a79"
+    },
+    {
+      "id": "iam-1315.jpg",
+      "expected": "Robert",
+      "path": "iam-1315.jpg",
+      "row": 1315,
+      "sha256": "4768a1cdc966651ae3b0b9248494ed2f75f1eebc04837333faa73ac6243408fa"
+    },
+    {
+      "id": "iam-1430.jpg",
+      "expected": "Philip",
+      "path": "iam-1430.jpg",
+      "row": 1430,
+      "sha256": "35a6ac54ad55cb352089b524701d4d36b3fdebc836ea3d23f91dd483bf60e1d0"
+    },
+    {
+      "id": "iam-2705.jpg",
+      "expected": "Harry",
+      "path": "iam-2705.jpg",
+      "row": 2705,
+      "sha256": "583be4abb474abd108c1459648c96b643de40de725697c13249135d2bc5a3fab"
+    },
+    {
+      "id": "iam-2927.jpg",
+      "expected": "James",
+      "path": "iam-2927.jpg",
+      "row": 2927,
+      "sha256": "3e3820e38ba99cdccf853b4f9800bf77a8e941136978afc3625ffe76b6a72bea"
+    },
+    {
+      "id": "iam-3152.jpg",
+      "expected": "Wilson",
+      "path": "iam-3152.jpg",
+      "row": 3152,
+      "sha256": "f78c788c22451964041bed8f0c4dff3310798dda1118c09569fcdf8d1ab96cf6"
+    },
+    {
+      "id": "iam-3332.jpg",
+      "expected": "Brown",
+      "path": "iam-3332.jpg",
+      "row": 3332,
+      "sha256": "3c9fc643a4fd96a317bf3a98741b4746e2575d74a917748b334a07f8c58a8f3c"
+    },
+    {
+      "id": "iam-3965.jpg",
+      "expected": "Robert",
+      "path": "iam-3965.jpg",
+      "row": 3965,
+      "sha256": "55f0ea9b03a03688c5186cdb6fe5ebd6cb1dcc1683f42ee49217031ea1e13d6e"
+    },
+    {
+      "id": "iam-4813.jpg",
+      "expected": "Harry",
+      "path": "iam-4813.jpg",
+      "row": 4813,
+      "sha256": "5d48144811def8485f48a26b82ff5c911823f0fcfd7a5d78b706923e44251591"
+    },
+    {
+      "id": "iam-5453.jpg",
+      "expected": "Brown",
+      "path": "iam-5453.jpg",
+      "row": 5453,
+      "sha256": "311b1525352c773b4cc67c627b0588d902cdec9ce26fc321f29d148560245882"
+    },
+    {
+      "id": "iam-6010.jpg",
+      "expected": "Brown",
+      "path": "iam-6010.jpg",
+      "row": 6010,
+      "sha256": "0a867756fea0c7d07bb5548f866600066e323ed0d47fc6185d01338b1c1f2a8f"
+    },
+    {
+      "id": "iam-6037.jpg",
+      "expected": "George",
+      "path": "iam-6037.jpg",
+      "row": 6037,
+      "sha256": "955621b7eec4f5a5e78348ef8829416a974d009aa3d4e8b48588ed7470de82cc"
+    },
+    {
+      "id": "iam-6804.jpg",
+      "expected": "Jack",
+      "path": "iam-6804.jpg",
+      "row": 6804,
+      "sha256": "275264b56d1c48a95992d2b98e3add2ed62853eae9a054a613b86b6251e3514d"
+    },
+    {
+      "id": "iam-7939.jpg",
+      "expected": "Brown",
+      "path": "iam-7939.jpg",
+      "row": 7939,
+      "sha256": "fc8dcc397c6ae6dbf414647c82138b5a74ae6d7b917f1424f9774badba0fc49f"
+    },
+    {
+      "id": "iam-8046.jpg",
+      "expected": "Smith",
+      "path": "iam-8046.jpg",
+      "row": 8046,
+      "sha256": "e438319dc36c0d93a29f5ebc65d9889f8bb054f71acd85b359355ac42a2e2c9d"
+    },
+    {
+      "id": "iam-8214.jpg",
+      "expected": "Kenneth",
+      "path": "iam-8214.jpg",
+      "row": 8214,
+      "sha256": "842a83913f682e9f205b31b8ffce7e249a1b4066297216a7791cc526259e4dcc"
+    },
+    {
+      "id": "iam-8697.jpg",
+      "expected": "Brown",
+      "path": "iam-8697.jpg",
+      "row": 8697,
+      "sha256": "058cbefedb001e41a12b8653d02a4273c2236e311835c69e3e22ccd6e51a79fc"
+    }
+  ],
+  "composites": [
+    {
+      "id": "composite-10.jpg",
+      "path": "composite-10.jpg",
+      "expected": "Robert Harry",
+      "row": null,
+      "sha256": "8755fc4086ef4475bc2ad4d98e8df70a17adf2dafdbda2403086e4ca43b8660a",
+      "sources": [
+        "iam-3965.jpg",
+        "iam-4813.jpg"
+      ],
+      "variations": [
+        "original",
+        "tilt"
+      ],
+      "split": "evaluation-composite"
+    },
+    {
+      "id": "composite-12.jpg",
+      "path": "composite-12.jpg",
+      "expected": "Brown Brown",
+      "row": null,
+      "sha256": "aee922eb89794347e54b49b91185defa78cccdd639385a34c3db74a91205aae4",
+      "sources": [
+        "iam-5453.jpg",
+        "iam-6010.jpg"
+      ],
+      "variations": [
+        "original",
+        "tilt"
+      ],
+      "split": "evaluation-composite"
+    },
+    {
+      "id": "composite-14.jpg",
+      "path": "composite-14.jpg",
+      "expected": "George Jack",
+      "row": null,
+      "sha256": "049f6a8653fc92c15d9ca7aefeee1725f15417907d7f8d991ae91647b1d638b0",
+      "sources": [
+        "iam-6037.jpg",
+        "iam-6804.jpg"
+      ],
+      "variations": [
+        "original",
+        "tilt"
+      ],
+      "split": "evaluation-composite"
+    },
+    {
+      "id": "composite-16.jpg",
+      "path": "composite-16.jpg",
+      "expected": "Brown Smith",
+      "row": null,
+      "sha256": "8348c7210738823a3ebe8c3189785518ced0570b8f514e8546e3a13e7629933f",
+      "sources": [
+        "iam-7939.jpg",
+        "iam-8046.jpg"
+      ],
+      "variations": [
+        "original",
+        "tilt"
+      ],
+      "split": "evaluation-composite"
+    },
+    {
+      "id": "composite-18.jpg",
+      "path": "composite-18.jpg",
+      "expected": "Kenneth Brown",
+      "row": null,
+      "sha256": "5a6f62aadc06441f8a3ed127a4fd746e66f552b1364c752e62fab54925f8f5c1",
+      "sources": [
+        "iam-8214.jpg",
+        "iam-8697.jpg"
+      ],
+      "variations": [
+        "original",
+        "tilt"
+      ],
+      "split": "evaluation-composite"
+    }
+  ],
+  "construction": "Pair source indices 10/11, 12/13, 14/15, 16/17 and 18/19. RGB, white canvas, 20 px borders, vertically centred images, inter-word gap max(height)//3. JPEG saved with Pillow defaults. No continuous full names were collected."
+}

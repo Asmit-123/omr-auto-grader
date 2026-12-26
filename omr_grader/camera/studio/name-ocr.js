@@ -1,4 +1,5 @@
 import {pipeline, env} from "./ocr/transformers.min.js";
+import {prepareNameLine} from "./name-image.js";
 env.allowRemoteModels = false;
 env.allowLocalModels = true;
 env.localModelPath = new URL("./ocr/", import.meta.url).href;
@@ -18,4 +19,12 @@ export async function recognizeName(image, mode) {
   }
   const result = await reader(image, {max_new_tokens:64, num_beams:1});
   return result[0]?.generated_text || "";
+}
+export async function recognizeHandwrittenName(image) {
+  // Compare three fixed views. Agreement is useful evidence, not certainty.
+  const views=[image,await prepareNameLine(image,{padding:.6}),
+    await prepareNameLine(image,{padding:1})];
+  const texts=[];
+  for(const view of views) texts.push(await recognizeName(view,"handwritten"));
+  return texts;
 }

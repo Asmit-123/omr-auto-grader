@@ -1,0 +1,49 @@
+// Normalize only the selected identity line. Answer pixels are never touched.
+const makeCanvas = (w,h) => {
+  const c=document.createElement("canvas");c.width=w;c.height=h;return c;
+};
+function inkBox(c) {
+  const rgba=c.getContext("2d",{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data;
+  const samples=[];
+  for(let i=0;i<rgba.length;i+=16) samples.push((rgba[i]+rgba[i+1]+rgba[i+2])/3);
+  samples.sort((a,b)=>a-b);
+  const background=samples[Math.floor(samples.length*.9)];
+  if(background<100) throw Error("Name area is too dark. Retake in even light.");
+  const cutoff=Math.min(200,background*.72);
+  let left=c.width,right=-1,top=c.height,bottom=-1,count=0;
+  const rows=new Float64Array(c.height);
+  for(let y=0;y<c.height;y++) for(let x=0;x<c.width;x++) {
+    const k=4*(y*c.width+x),v=(rgba[k]+rgba[k+1]+rgba[k+2])/3;
+    if(v<cutoff) {left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);count++;rows[y]++;}
+  }
+  if(count<20 || right-left<5 || bottom-top<5 || count>c.width*c.height*.65)
+    throw Error("No clear name line in this area. Select the handwriting without the field label.");
+  return {left,top,width:right-left+1,height:bottom-top+1,
+    score:rows.reduce((sum,n)=>sum+n*n,0),background};
+}
+export async function prepareNameLine(source,{padding=.6,deskew=true}={}) {
+  const image=await createImageBitmap(await(await fetch(source)).blob());
+  try {
+    const scale=Math.min(1,1600/Math.max(image.width,image.height));
+    let c=makeCanvas(Math.max(1,Math.round(image.width*scale)),Math.max(1,Math.round(image.height*scale)));
+    let ctx=c.getContext("2d",{willReadFrequently:true});
+    ctx.fillStyle="white";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(image,0,0,c.width,c.height);
+    let box=inkBox(c);
+    if(deskew) {
+      let best=c,bestBox=box;
+      for(const degrees of [-6,-4,-2,2,4,6]) {
+        const side=Math.ceil(Math.hypot(c.width,c.height));
+        const rotated=makeCanvas(side,side),r=rotated.getContext("2d",{willReadFrequently:true});
+        r.fillStyle="white";r.fillRect(0,0,side,side);r.translate(side/2,side/2);r.rotate(degrees*Math.PI/180);r.drawImage(c,-c.width/2,-c.height/2);
+        const candidate=inkBox(rotated);
+        if(candidate.score>bestBox.score*1.08) {best=rotated;bestBox=candidate;}
+      }
+      c=best;box=bestBox;
+    }
+    const margin=Math.max(12,Math.round(box.height*padding));
+    const out=makeCanvas(box.width+margin*2,box.height+margin*2),o=out.getContext("2d");
+    o.fillStyle="white";o.fillRect(0,0,out.width,out.height);
+    o.drawImage(c,box.left,box.top,box.width,box.height,margin,margin,box.width,box.height);
+    return out.toDataURL("image/png");
+  } finally {image.close();}
+}

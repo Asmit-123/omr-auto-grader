@@ -17,6 +17,13 @@ const assert=require('node:assert/strict');
    const c=canvas(700,100),ctx=c.getContext('2d');
    function name(text){ctx.fillStyle='white';ctx.fillRect(0,0,700,100);ctx.fillStyle='black';ctx.font='48px Arial';ctx.fillText(text,20,65);}
    const {recognizeName}=await import('./name-ocr.js');const results=[];
+   const {prepareNameLine}=await import('./name-image.js');
+   let blankRejected=false,darkRejected=false;
+   ctx.fillStyle='white';ctx.fillRect(0,0,700,100);
+   try {await prepareNameLine(c.toDataURL())} catch(_){blankRejected=true}
+   ctx.fillStyle='black';ctx.fillRect(0,0,700,100);
+   try {await prepareNameLine(c.toDataURL())} catch(_){darkRejected=true}
+
    for(const text of ['ASMIT KUMAR','Jane Smith','ANNE MARIE']){name(text);results.push([text,await recognizeName(c.toDataURL(),'printed')]);}
    name('ASMIT KUMAR');photo(c);namePoints=[[0,0],[1,1]];
    exam.roster=[{roll:'01',name:'Different Person'}];$('roll').value='01';$('student').value='Different Person';
@@ -26,12 +33,13 @@ const assert=require('node:assert/strict');
    await readCandidateName();
    const matched={name:val('student'),verified:$('verified').checked};
    namePoints=[[0,0],[1,1]];const pending=readCandidateName();photo(c);$('student').value='New Student';await pending;
-   return {results,conflict,matched,staleName:val('student')};
+   return {results,conflict,matched,staleName:val('student'),blankRejected,darkRejected};
   });
   for(const [expected,actual] of output.results)assert.equal(actual.toUpperCase(),expected.toUpperCase());
   assert.equal(output.conflict.name,'Different Person');assert.match(output.conflict.status,/differs/);
   assert.equal(output.conflict.verified,false);assert.equal(output.matched.name,'ASMIT KUMAR');
   assert.equal(output.matched.verified,false);assert.equal(output.staleName,'New Student');
+  assert.equal(output.blankRejected,true);assert.equal(output.darkRejected,true);
   assert.deepEqual(external,[]);
   console.log('English OCR and identity checks passed with external requests blocked.');
  } finally {await browser.close();}

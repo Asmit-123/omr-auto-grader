@@ -851,7 +851,11 @@ async function readCandidateName() {
       requireThat(dark>20 && dark/(rgba.length/4)<.65,"No clear text line in this area.");
       copyTo($("namePreview"),crop); $("namePreview").hidden=false;
       const ocr=await import("./name-ocr.js");
-      suggestion=englishName(await ocr.recognizeName(crop.toDataURL("image/png"),mode));
+      if(mode==="handwritten") {
+        const vote=nameConsensus(await ocr.recognizeHandwrittenName(crop.toDataURL("image/png")));
+        if(!vote.name) throw Error("Handwriting readings disagree"+(vote.candidates.length?" ("+vote.candidates.join(" / ")+")":"")+". Verify the spelling manually.");
+        suggestion=vote.name;
+      } else suggestion=ocrName(await ocr.recognizeName(crop.toDataURL("image/png"),mode));
     }
     if(generation !== nameGeneration) return;
     requireThat(val("student")===previous && val("roll")===previousRoll,"Student details changed. Read the name again.");

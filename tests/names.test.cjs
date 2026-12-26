@@ -20,3 +20,18 @@ test('A–Z name grid reads letters and blank word separators',()=>{
  assert.throws(grid([[0,1],[2],[],[]]),/multiple/);
  assert.throws(grid([[],[],[],[]]),/clear English/);
 });
+
+test('OCR names support initials and punctuation without changing spelling',()=>{
+ const {ocrName}=require('../omr_grader/camera/studio/names.js');
+ assert.equal(englishName('A. P. J. Abdul Kalam'),'A. P. J. Abdul Kalam');
+ assert.equal(englishName('Anne O’Neil'),"Anne O'Neil");
+ assert.equal(ocrName('"Harry,"'),'Harry');
+ assert.throws(()=>englishName('A.. Kumar'));
+});
+test('disagreement requires review and consensus is not fuzzy correction',()=>{
+ const {nameConsensus}=require('../omr_grader/camera/studio/names.js');
+ assert.deepEqual(nameConsensus(['Brown','Broom','Boom']).name,'');
+ assert.equal(nameConsensus(['harry','Harry,','Harry.']).name,'harry');
+ assert.equal(nameConsensus(['Robert','1234','']).name,'');
+ assert.equal(nameConsensus(['Gorge','Gorge','Gorge']).name,'Gorge');
+});
