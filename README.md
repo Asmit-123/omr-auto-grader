@@ -130,7 +130,7 @@ The current published prerelease is **v1.0.0 RC2**. **v1.0.0 Stable** is planned
 - Improve printed borderless sheet detection for clipped page corners, uneven contrast and blurred row numbers. Reject cropped bubbles and conflicting layouts.
 - Add regression tests for all 13 prior rejections and check scores in the independent benchmark.
 
-### v0.34.0
+### v0.27.0-v0.34.0
 
 This build combines the planned 0.27 through 0.34 work in Exam Studio.
 
