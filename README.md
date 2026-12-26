@@ -86,11 +86,8 @@ The current published prerelease is **v1.0.0 RC2**. **v1.0.0 Stable** is planned
 
 ### v0.18.0
 
-- Add a local APK verifier, complete asset checks and an offline practice walkthrough for Android 0.18.0. The installed app is unchanged.
-
-### v0.18.0
-
-- Android 0.18.0 reuses an answer key and settings in a new class without student data. Repeated copies and restores get distinct suggested names.
+- Reuse an answer key and settings in a new class without student data. Repeated copies and restores get distinct suggested names.
+- Add a local APK verifier, asset checks and an offline practice walkthrough.
 
 ### v0.19.0
 
