@@ -143,7 +143,17 @@ This build combines the planned 0.27 through 0.34 work in Exam Studio.
 - 0.33 adds dark mode, a capture queue, continuous camera capture and tap-to-review.
 - 0.34 adds portable backups, conflict checks, an installable offline web package and a CI workflow.
 
-### v0.35 through v0.90 — release milestones
+### v0.35–v0.36 — mark detection and image quality
+
+Implemented mark review, corner calibration, perspective correction, shadow compensation and glare warnings. RC2 includes recovery for difficult printed grids.
+
+### v0.37 — student identification improvements
+
+The shared Android and web Studio now normalizes Unicode and repeated spaces when matching identities, rejects duplicate normalized roster rolls, and preserves leading zeros. Roster CSV and spreadsheet import support quoted names, commas and escaped quotes. Names can be entered manually or filled from the roster using a roll read from bubbles, QR or barcode. Printed numeric roll suggestions still require manual verification.
+
+Status is partial. Automatic recognition of arbitrary printed or handwritten names remains unsupported. These changes do not alter answer detection or grading thresholds. The existing RC2 benchmark remains the published grading evidence, and these identification changes are pending a new app package.
+
+### v0.38 through v0.90 — remaining release milestones
 
 These numbers represent planned work toward 1.0.0. The [milestone audit](docs/roadmap.md) records implemented, partial and pending work. Individual releases for each milestone were not published.
 

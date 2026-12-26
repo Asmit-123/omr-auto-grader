@@ -180,8 +180,35 @@ function checkKey(key, counts) {
     ),
   );
 }
+function parseRoster(text) {
+  const rows = [];
+  let row = [], field = "", quoted = false;
+  text = text.replace(/^\uFEFF/u, "");
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"') {
+      if (quoted && text[i + 1] === '"') { field += '"'; i++; }
+      else if (quoted || !field.trim()) quoted = !quoted;
+      else throw Error("Check quotes in the roster CSV.");
+    } else if (!quoted && (c === ',' || c === '\n' || c === '\r')) {
+      row.push(field.trim()); field = "";
+      if (c !== ',') {
+        if (row.some(Boolean)) rows.push(row);
+        row = [];
+        if (c === '\r' && text[i + 1] === '\n') i++;
+      }
+    } else field += c;
+  }
+  requireThat(!quoted, "Close the quoted field in the roster CSV.");
+  row.push(field.trim());
+  if (row.some(Boolean)) rows.push(row);
+  return rows.map((cells) => {
+    requireThat(cells.length >= 2 && cells[0], "Each roster row needs Roll,Name.");
+    return { roll: cells[0], name: cells.slice(1).join(",").trim() };
+  });
+}
 function norm(s) {
-  return s.trim().toUpperCase();
+  return s.normalize("NFKC").trim().replace(/\s+/gu, " ").toUpperCase();
 }
 const rounded = (x) => Math.round(x * 1e6) / 1e6;
 function grade(exam, r) {
@@ -276,4 +303,4 @@ function analyse(ranked, set) {
   });
 }
 if (typeof module !== "undefined")
-  module.exports = { validate, grade, rank, analyse };
+  module.exports = { validate, grade, rank, analyse, parseRoster, norm };

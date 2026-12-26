@@ -110,3 +110,16 @@ test("default marking matches independent scoring across sizes and mixed answer 
     );
   }
 });
+
+test("roster CSV preserves quoted names, leading zeros and Unicode identities", () => {
+  const { parseRoster, norm } = require("../omr_grader/camera/studio/rules.js");
+  assert.deepEqual(parseRoster('\uFEFF"001","Doe, Jane"\r\n002,"A ""B"""'), [
+    {roll:"001",name:"Doe, Jane"}, {roll:"002",name:'A "B"'}
+  ]);
+  assert.equal(norm("  ＡＢ  ０１ "), norm("AB 01"));
+  assert.notEqual(norm("001"), norm("1"));
+  assert.throws(() => parseRoster('001,"Open'), /quoted/);
+  const e = exam();
+  e.roster = [{roll:"Ａ０１",name:"One"},{roll:"A01",name:"Two"}];
+  assert.throws(() => validate(e), /duplicate roster/);
+});

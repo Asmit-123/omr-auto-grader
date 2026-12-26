@@ -356,7 +356,7 @@ function loadExam(x) {
     .map((s) => [s.label, s.last, s.points, s.penalty].join(", "))
     .join("\n");
   $("roster").value = x.roster
-    .map((s) => [s.roll, s.name].join(", "))
+    .map((s) => [s.roll, s.name].map((v) => '"' + v.replace(/"/g, '""') + '"').join(","))
     .join("\n");
   for (const k of sets) $("key" + k).value = x.keys[k];
   for (const id of ["paperSet", "set", "group"])
@@ -386,15 +386,6 @@ function loadExam(x) {
     img.src = x.badge;
     logo = img;
   }
-}
-function parseRoster(text) {
-  return text
-    .split(/\r?\n/)
-    .filter((s) => s.trim())
-    .map((line) => {
-      const [roll, ...name] = line.split(",");
-      return { roll: roll.trim(), name: name.join(",").trim() };
-    });
 }
 function readForm() {
   const keys = Object.fromEntries(
@@ -544,11 +535,12 @@ async function importRoster() {
     requireThat(sheet.rowCount <= 5001, "Choose a roster up to 5000 students.");
     lines = [];
     sheet.eachRow((row) =>
-      lines.push(row.getCell(1).text + "," + row.getCell(2).text),
+      lines.push([row.getCell(1).text, row.getCell(2).text].map((v) => '"' + v.replace(/"/g, '""') + '"').join(",")),
     );
   } else lines = (await f.text()).split(/\r?\n/);
+  const header = parseRoster(lines[0])[0];
   requireThat(
-    /^roll(?: number)?,\s*name/i.test(lines[0].trim()),
+    header && /^roll(?: number)?$/i.test(header.roll) && /^name$/i.test(header.name),
     "First row must be Roll,Name.",
   );
   $("roster").value = lines.slice(1).join("\n");
