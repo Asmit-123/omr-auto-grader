@@ -10,7 +10,10 @@ android {
         versionCode 91
         versionName '1.0.0-rc.2'
     }
-    androidResources { ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:<dir>__pycache__:!*.pyc:!*.partial:!CVS:!thumbs.db:!picasa.ini:!*~' }
+    androidResources {
+        ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:<dir>__pycache__:!*.pyc:!*.partial:!CVS:!thumbs.db:!picasa.ini:!*~'
+        noCompress.add('onnx')
+    }
     sourceSets.main.assets.srcDirs = ['../../omr_grader/camera', '../offline', "$buildDir/generated/engine"]
 }
 

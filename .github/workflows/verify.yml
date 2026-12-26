@@ -21,13 +21,13 @@ jobs:
         with:
           node-version: '22'
       - run: pip install -r requirements-dev.txt
-      - run: python -m pytest -q
-      - run: node --test tests/*.test.cjs
-      - run: python -m benchmarks.freehand
       - uses: actions/cache@v4
         with:
           path: omr_grader/camera/studio/ocr/enhanced
           key: name-model-${{ hashFiles('omr_grader/camera/studio/ocr/enhanced-model.json') }}
+      - run: python -m pytest -q
+      - run: node --test tests/*.test.cjs
+      - run: python -m benchmarks.freehand
       - run: python -m android.package_studio
       - uses: actions/upload-artifact@v4
         with:
