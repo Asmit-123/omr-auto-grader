@@ -5,38 +5,135 @@ Python app uses OpenCV for bubble detection and Streamlit for the interface.
 
 ## Versions and release history
 
-**Current prerelease** is Android **1.0.0-rc.2** (version code 91) and web **1.0.0rc2**. On 10,000 simulated printed sheets, 9,952 were read exactly, 48 were rejected and none was accepted with an incorrect grade. This is **99.52% exact acceptance** for that test set. A separate 3,000-sheet test had 2,991 exact reads and nine rejections. Physical Android and a larger labelled real-photo test remain outstanding. See the [validation report](docs/release-candidate.md).
+The product history below uses the requested chronological numbering. Earlier web and Android development identifiers are retained in the [original changelog](CHANGELOG.md). Version labels here organize the history and do not create additional GitHub releases.
 
-Web and Android use separate version sequences. The first documented tagged web version is **1.0.0**, followed by **1.0.1**. There is no documented **0.0.1** release. The Android GitHub prereleases are **0.20.0–0.26.0**, then **0.34.0**, followed by this 1.0 release candidate. The planned **0.27–0.33** features shipped together in 0.34.0. The other numbers in the [changelog](CHANGELOG.md) and [milestone audit](docs/roadmap.md) identify internal builds or plans, not separate published releases.
+The current published prerelease is **v1.0.0 RC2**. **v1.0.0 Stable** is planned and has not been released.
 
-| Product release | Internal web build | Main change |
-| --- | --- | --- |
-| [Web 1.0.0](https://github.com/Asmit-123/omr-auto-grader/tree/v1.0.0) and [1.0.1](https://github.com/Asmit-123/omr-auto-grader/tree/v1.0.1) | None documented | Initial grader and Streamlit compatibility update |
-| [Android 0.20.0](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v0.20.0)–[0.22.0](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v0.22.0) | 1.22.0.dev0–1.23.0.dev0 where documented | Offline grading, redesigned navigation and borderless sheets |
-| [Android 0.23.0](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v0.23.0)–[0.26.0](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v0.26.0) | None documented | Borderless recovery, printed-grid requirement and safer rejection |
-| [Android 0.34.0](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v0.34.0) | 1.34.0.dev0 | Exam Studio, reports, forms and backups |
-| [Android 1.0.0-rc.2](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v1.0.0-rc.2) | Web 1.0.0rc2, Android build 91 | Printed-grid recovery and review improvements |
+### v0.1.0
 
-The [full changelog](CHANGELOG.md) records internal Android builds 0.2.0–0.19.0 and web development builds. RC2 is a testing release. A stable version of the newer Android and Exam Studio product has not been published.
+- First release: configurable OMR grading engine (any rows x columns grid, tested 5 to 30 questions),
+  answer key, marks and optional negative marking, skipped / multiple-mark detection, grade bands,
+  colour feedback on the original photo, upload / camera input, batch grading with CSV and ZIP export,
+  printable sheet generator, 30 automated tests, Docker / Render / Streamlit Cloud deployment files.
 
-## Exam Studio
+### v0.2.0
 
-Open **Exam Studio** in the [live web app](https://omr-auto-grader.streamlit.app/) or Android app for printable QR forms, paper sets, bubble rolls,
-custom scoring, answer review, class reports and portable backups.
-See the [Studio guide](docs/exam-studio.md) for setup, grading and
-cross-device transfer. The [standalone browser package](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/studio-web.zip) supports offline use.
+- Bundle the Python grading engine and its runtime in Android 0.2.0 for offline grading.
+- Add scanned and typed keys, mixed layouts, review, scoring and local JPEG and CSV exports on Android.
+- Exercise packaged assets in offline Chromium with simulated camera input.
 
-## Android app
+### v0.3.0
 
-[Download the Android 1.0.0 RC2 APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/OMR-Grader-1.0.0-rc.2-debug.apk) · [Release notes and checksum](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v1.0.0-rc.2)
+- Save multiple named exams, keys, grading settings, photos and detailed results in Android 0.3.0.
+- Resume grading and correct earlier sheets after restarting. Verify persistence in offline Chrome.
 
-This debug pre-release runs offline on Android 8.0 or later with an up-to-date Android System WebView. Back up saved exams before updating. See the [setup guide and practice exam](android/README.md#first-offline-check) to try grading and recovery.
+### v0.4.0
 
-## Earlier version details
+- Add optional student names, roll numbers, duplicate checks, search and student details in both CSV exports to Android 0.4.0.
+- Show class averages, highest percentage and number of sheets needing review.
 
-The following details come from the [changelog](CHANGELOG.md). Web development builds and planned milestones are identified separately from published Android releases in the summary above.
+### v0.5.0
 
-### Android 0.34.0 and web 1.34.0.dev0
+- Android 0.5.0 adds storage estimates, quota warnings and a cancellable check for missing student records and photos.
+
+### v0.6.0
+
+- Android 0.6.0 streams local exam backups and restores them as separate copies with checksums and staged writes.
+
+### v0.7.0
+
+- Android 0.7.0 adds question jumps, next-flag navigation, automatic review advancement and a class filter for unresolved flags.
+
+### v0.8.0
+
+- Retry additional observed edges when panel detection fails. Include the shared engine in Android 0.8.0 and add independent photo regressions.
+
+### v0.9.0
+
+- Android 0.9.0 streams a combined class answers CSV with per-question marks, detected and confirmed selections, and student details.
+
+### v0.10.0
+
+- Android 0.10.0 adds sortable per-question class statistics and an aggregate CSV export.
+
+### v0.11.0
+
+- Map detected rows back onto the original photo and add zoomable, aligned review in Android 0.11.0.
+
+### v0.12.0
+
+- Android 0.12.0 warns about repeated photos, protects pending student work and preserves student mode when cancelling teacher image selection.
+
+### v0.13.0
+
+- Android 0.13.0 keeps pending corrections through filter changes and individual confirmations. Review, confirm or discard several edits together.
+
+### v0.14.0
+
+- Android 0.14.0 validates sheet images and answer consistency before publishing restored exams. Rebuild duplicate detection for older backups.
+
+### v0.15.0
+
+- Android 0.15.0 saves pending review edits locally by sheet and recovers them after restart. Drafts stay separate from grades and exports.
+
+### v0.16.0
+
+- Android 0.16.0 saves one ungraded photo and student identity per exam and resumes them after restart. Saving the grade clears the pending record atomically.
+
+### v0.17.0
+
+- Android 0.17.0 shows queued photos and draft counts in Saved exams. Add regression checks for interrupted grading and isolation across exams.
+
+### v0.18.0
+
+- Add a local APK verifier, complete asset checks and an offline practice walkthrough for Android 0.18.0. The installed app is unchanged.
+
+### v0.18.0
+
+- Android 0.18.0 reuses an answer key and settings in a new class without student data. Repeated copies and restores get distinct suggested names.
+
+### v0.19.0
+
+- Android 0.19.0 adds an exam dashboard, bottom navigation and a score breakdown. Review totals include unconfirmed edits.
+- Show active exam settings and key status above the web grading tabs and refresh the interface on both platforms.
+
+### v0.20.0
+
+- Android 0.20.0 separates Home, Answer key, Grade and Results and adds a score distribution with student filters.
+- Refresh the web dashboard, show marking settings on mobile and allow filtering batch results by review or read errors.
+
+### v0.21.0
+
+- Read continuous answer columns across horizontal rules after verifying the combined row spacing and option counts. Filter sparse label fragments and off-centre single-row form fields.
+- Add regression tests for divided two- and three-column forms, including different option counts within one column.
+
+### v0.22.0
+
+- Detect borderless answer columns in scans, photos and marked teacher keys.
+- Add borderless A4 printing, a practice set and reproducible independent layout tests.
+
+### v0.23.0
+
+- Recover borderless layouts from visible page edges and repeated bubble detections. Reject conflicting layouts and clipped answer bubbles during recovery.
+- Add regression coverage for all 17 original borderless rejections and document the expanded benchmark in benchmarks/README.md.
+
+### v0.24.0
+
+- Add a shared detection pass for uneven hand-drawn loops when ordinary grid detection finds no candidates. Require matching positions at two contrast settings.
+- Flag uncertain pen marks for review and leave ambiguous reference answers unresolved.
+- Show detected rows on Android when a student layout disagrees with the key. Allow an answer area retry while retaining the original photo.
+
+### v0.25.0
+
+- Require printed answer grids for student and reference scans. Remove recovery for hand-drawn loops and reject irregular bubble shapes combined with inconsistent row alignment.
+- Check column spacing as well as local spacing for damaged borderless rows.
+
+### v0.26.0
+
+- Improve printed borderless sheet detection for clipped page corners, uneven contrast and blurred row numbers. Reject cropped bubbles and conflicting layouts.
+- Add regression tests for all 13 prior rejections and check scores in the independent benchmark.
+
+### v0.34.0
 
 This build combines the planned 0.27 through 0.34 work in Exam Studio.
 
@@ -49,154 +146,34 @@ This build combines the planned 0.27 through 0.34 work in Exam Studio.
 - 0.33 adds dark mode, a capture queue, continuous camera capture and tap-to-review.
 - 0.34 adds portable backups, conflict checks, an installable offline web package and a CI workflow.
 
+### v0.35 through v0.90 — release milestones
 
-### Android 0.26.0
+These numbers represent planned work toward 1.0.0. The [milestone audit](docs/roadmap.md) records implemented, partial and pending work. Individual releases for each milestone were not published.
 
-- Improve printed borderless sheet detection for clipped page corners, uneven contrast and blurred row numbers. Reject cropped bubbles and conflicting layouts.
-- Add regression tests for all 13 prior rejections and check scores in the independent benchmark.
+### v1.0.0 RC1 — internal candidate
 
-### Android 0.25.0
+Added review flags for glare and faint marks, recovery copies, roster checks and Studio improvements. See the [changelog](CHANGELOG.md) for details.
 
-- Require printed answer grids for student and reference scans. Remove recovery for hand-drawn loops and reject irregular bubble shapes combined with inconsistent row alignment.
-- Check column spacing as well as local spacing for damaged borderless rows.
+### v1.0.0 RC2 — published prerelease
 
-### Android 0.24.0
+Improved printed grid recovery and rejected unclear panels independently. The synthetic benchmark produced 9,952 exact reads and 48 rejections out of 10,000, with zero accepted misreads. Physical Android and labelled real-photo validation remain outstanding. [Download the APK and offline web package](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v1.0.0-rc.2). See the [validation report](docs/release-candidate.md).
 
-- Add a shared detection pass for uneven hand-drawn loops when ordinary grid detection finds no candidates. Require matching positions at two contrast settings.
-- Flag uncertain pen marks for review and leave ambiguous reference answers unresolved.
-- Show detected rows on Android when a student layout disagrees with the key. Allow an answer area retry while retaining the original photo.
+### v1.0.0 Stable — planned
 
-### Android 0.23.0
+Stable release work is deferred until time is available. The [milestone audit](docs/roadmap.md) lists remaining validation work. No stable release is published yet.
 
-- Recover borderless layouts from visible page edges and repeated bubble detections. Reject conflicting layouts and clipped answer bubbles during recovery.
-- Add regression coverage for all 17 original borderless rejections and document the expanded benchmark in benchmarks/README.md.
+## Exam Studio
 
-### 1.23.0.dev0 and Android 0.22.0
+Open **Exam Studio** in the [live web app](https://omr-auto-grader.streamlit.app/) or Android app for printable QR forms, paper sets, bubble rolls,
+custom scoring, answer review, class reports and portable backups.
+See the [Studio guide](docs/exam-studio.md) for setup, grading and
+cross-device transfer. The [standalone browser package](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/studio-web.zip) supports offline use.
 
-- Detect borderless answer columns in scans, photos and marked teacher keys.
-- Add borderless A4 printing, a practice set and reproducible independent layout tests.
+## Android app
 
-### Android 0.21.0
+[Download the Android 1.0.0 RC2 APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/OMR-Grader-1.0.0-rc.2-debug.apk) Â· [Release notes and checksum](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v1.0.0-rc.2)
 
-- Read continuous answer columns across horizontal rules after verifying the combined row spacing and option counts. Filter sparse label fragments and off-centre single-row form fields.
-- Add regression tests for divided two- and three-column forms, including different option counts within one column.
-
-### 1.22.0.dev0
-
-- Android 0.20.0 separates Home, Answer key, Grade and Results and adds a score distribution with student filters.
-- Refresh the web dashboard, show marking settings on mobile and allow filtering batch results by review or read errors.
-
-### 1.21.0.dev0
-
-- Android 0.19.0 adds an exam dashboard, bottom navigation and a score breakdown. Review totals include unconfirmed edits.
-- Show active exam settings and key status above the web grading tabs and refresh the interface on both platforms.
-
-### 1.20.0.dev0 (local development)
-
-- Add a local APK verifier, complete asset checks and an offline practice walkthrough for Android 0.18.0. The installed app is unchanged.
-
-### 1.19.0.dev0 (local development)
-
-- Android 0.18.0 reuses an answer key and settings in a new class without student data. Repeated copies and restores get distinct suggested names.
-
-### 1.18.0.dev0 (local development)
-
-- Android 0.17.0 shows queued photos and draft counts in Saved exams. Add regression checks for interrupted grading and isolation across exams.
-
-### 1.17.0.dev0 (local development)
-
-- Android 0.16.0 saves one ungraded photo and student identity per exam and resumes them after restart. Saving the grade clears the pending record atomically.
-
-### 1.16.0.dev0 (local development)
-
-- Android 0.15.0 saves pending review edits locally by sheet and recovers them after restart. Drafts stay separate from grades and exports.
-
-### 1.15.0.dev0 (local development)
-
-- Android 0.14.0 validates sheet images and answer consistency before publishing restored exams. Rebuild duplicate detection for older backups.
-
-### 1.14.0.dev0 (local development)
-
-- Android 0.13.0 keeps pending corrections through filter changes and individual confirmations. Review, confirm or discard several edits together.
-
-### 1.13.0.dev0 (local development)
-
-- Android 0.12.0 warns about repeated photos, protects pending student work and preserves student mode when cancelling teacher image selection.
-
-### 1.12.0.dev0 (local development)
-
-- Map detected rows back onto the original photo and add zoomable, aligned review in Android 0.11.0.
-
-### 1.11.0.dev0 (local development)
-
-- Android 0.10.0 adds sortable per-question class statistics and an aggregate CSV export.
-
-### 1.10.0.dev0 (local development)
-
-- Android 0.9.0 streams a combined class answers CSV with per-question marks, detected and confirmed selections, and student details.
-
-### 1.9.0.dev0 (local development)
-
-- Retry additional observed edges when panel detection fails. Include the shared engine in Android 0.8.0 and add independent photo regressions.
-
-### 1.8.0.dev0 (local development)
-
-- Android 0.7.0 adds question jumps, next-flag navigation, automatic review advancement and a class filter for unresolved flags.
-
-### 1.7.0.dev0 (local development)
-
-- Android 0.6.0 streams local exam backups and restores them as separate copies with checksums and staged writes.
-
-### 1.6.0.dev0 (local development)
-
-- Android 0.5.0 adds storage estimates, quota warnings and a cancellable check for missing student records and photos.
-
-### 1.5.0.dev0 (local development)
-
-- Add optional student names, roll numbers, duplicate checks, search and student details in both CSV exports to Android 0.4.0.
-- Show class averages, highest percentage and number of sheets needing review.
-
-### 1.4.0.dev0 (local development)
-
-- Save multiple named exams, keys, grading settings, photos and detailed results in Android 0.3.0.
-- Resume grading and correct earlier sheets after restarting. Verify persistence in offline Chrome.
-
-### 1.3.0.dev0 (local development)
-
-- Bundle the Python grading engine and its runtime in Android 0.2.0 for offline grading.
-- Add scanned and typed keys, mixed layouts, review, scoring and local JPEG and CSV exports on Android.
-- Exercise packaged assets in offline Chromium with simulated camera input.
-
-### 1.2.0.dev0 (local development)
-
-- Add guided camera capture to Streamlit with on-device frame checks and manual confirmation.
-- Share the capture screen with a camera-only Android companion.
-- Add a local comparison tool for independently labelled photos.
-
-### 1.1.0.dev0 (local development)
-
-- Detect multiple answer grids in reading order and count options per row.
-- Generate mixed-option A4 templates and split long exams into columns.
-- Read marked teacher keys, check layouts and flag uncertain marks for review.
-- Record teacher corrections in scores, annotated images and question exports.
-- Process batch images incrementally and include class question analysis in the ZIP.
-- Add a 100-question practice exam, regression tests and synthetic photo benchmarks.
-
-### 1.0.1
-- Replaced the deprecated `use_container_width` setting with `width="stretch"`; minimum Streamlit is now 1.66.
-- App footer and package now show the version number.
-- README: live app link and a note that phone users should use "Upload a file" for the back camera.
-- Added this changelog.
-
-### 1.0.0
-- First release: configurable OMR grading engine (any rows x columns grid, tested 5 to 30 questions),
-  answer key, marks and optional negative marking, skipped / multiple-mark detection, grade bands,
-  colour feedback on the original photo, upload / camera input, batch grading with CSV and ZIP export,
-  printable sheet generator, 30 automated tests, Docker / Render / Streamlit Cloud deployment files.
-
-### Validation baseline
-
-The [21 December validation report](benchmarks/RESULTS.md) records 30,825 exact results, 375 rejections and zero accepted discrepancies across 31,200 synthetic and transformed cases: 98.80% acceptance and 100% exact grading among accepted cases. These are historical benchmark results, not a live-exam accuracy guarantee or a full rerun of the latest build. Physical-device and classroom validation remain necessary.
+This debug pre-release runs offline on Android 8.0 or later with an up-to-date Android System WebView. Back up saved exams before updating. See the [setup guide and practice exam](android/README.md#first-offline-check) to try grading and recovery.
 
 ## Screenshots
 
@@ -252,8 +229,8 @@ These instructions describe the local code.
 | Mode | When to use it |
 | --- | --- |
 | Auto-detect layout | Count rows and choices from each image. Leave the key empty to see the detected layout and bubble centres before grading. |
-| Custom sheet | Print a new exam or check a known layout. Select 1â€“200 questions and 2â€“10 choices. For mixed rows, set the maximum and enable **Vary options by question**. |
-| Sample sheet | Use the supplied 5 Ã— 5 project samples and their preset answer key. |
+| Custom sheet | Print a new exam or check a known layout. Select 1Ã¢â‚¬â€œ200 questions and 2Ã¢â‚¬â€œ10 choices. For mixed rows, set the maximum and enable **Vary options by question**. |
+| Sample sheet | Use the supplied 5 Ãƒâ€” 5 project samples and their preset answer key. |
 
 Type a key as `BEADC`, `B, E, A, D, C` or `2 5 1 4 3`. Each row has one correct
 answer. For a marked teacher sheet, fill exactly one bubble per question. Check
