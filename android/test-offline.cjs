@@ -1,7 +1,7 @@
 const {chromium}=require('playwright');
 const fs=require('node:fs'), assert=require("node:assert/strict");
 (async()=>{
- let ctx,page;
+ let ctx,page,firstLaunch=true;
  const remote=[];
  const demo=process.argv[2]+'/demo';
  async function launch(){
@@ -55,7 +55,20 @@ const fs=require('node:fs'), assert=require("node:assert/strict");
    };
    Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:camera});
  },'data:image/jpeg;base64,'+fs.readFileSync("samples/sheet2.jpg").toString("base64"));
- await page.goto("https://appassets.androidplatform.net/index.html");
+ await page.goto("https://appassets.androidplatform.net/index.html"+(firstLaunch?"":"?classic=1"));
+ if(firstLaunch){
+   const workspace=page.frameLocator("#studioFrame");await workspace.locator("#home").waitFor();
+   assert.equal(await workspace.locator(".exam-entry[data-source=studio]").count(),1);
+   await workspace.locator('.exam-entry[data-source=studio] [data-target=setup]').click();
+   await workspace.locator('#teacherPhoto').setInputFiles('tests/fixtures/workspace/key.png');
+   await workspace.locator('#keyA').evaluate(async input=>{const start=performance.now();while(input.value!=='ABCDACCCAA'){if(performance.now()-start>30000)throw Error('Native teacher-key reply missing');await new Promise(r=>setTimeout(r,100));}});
+   page.once('dialog',d=>d.accept());await workspace.locator('#discardExamEdits').click();
+   await page.evaluate(()=>worker.onerror());
+   await workspace.locator('#retryEngine').waitFor();await workspace.locator('#retryEngine').click();
+   await page.waitForFunction(()=>engineReady);
+   await workspace.locator("#classicTools").click();firstLaunch=false;
+   console.log('Android startup library and shared teacher-key draft passed offline');
+ }
  await page.waitForFunction(()=>!document.getElementById('controls').disabled);
  }
  try {
@@ -105,8 +118,10 @@ const fs=require('node:fs'), assert=require("node:assert/strict");
  await studio.locator("#record").click();
  await studio.locator('[data-view=results]').click();
  assert.match(await studio.locator("#ranking").innerText(),/0123/);
- await studio.locator("#exit").click();
+ await studio.locator("[data-view=home]").click();
+ await studio.locator("#classicTools").click();
  console.log("Studio rotated form, roll, scoring and class results passed");
+ await click("goExams");
  await click("quickKey");
  assert.ok(await page.isVisible("#key") && await page.isHidden("#overview"));
  await click("continueGrade");
@@ -228,6 +243,19 @@ assert.ok(await page.isVisible("#queued"));
 await click("grade");await checkScore("80 / 100");
 assert.doesNotMatch(await text("exams"),/Ungraded photo/);
 console.log("Interrupted grade preserved pending photo and identity");
+const resumedStudio=page.frameLocator("#studioFrame");
+const originalRecord=await page.evaluate(()=>vault.read("exams",active));
+await page.locator("#workspaceHome").click();
+await resumedStudio.locator("[data-view=home]").click();
+const legacyCard=resumedStudio.locator('.exam-entry[data-source=classic]').filter({hasText:'Biology'});
+await legacyCard.locator('[data-target=results]').click();
+assert.match(await resumedStudio.locator('#legacyRecords').innerText(),/Asha Rao/);
+assert.match(await resumedStudio.locator('#legacyRecords').innerText(),/80/);
+await resumedStudio.locator('#legacyRecords button').first().click();await finish();
+assert.equal(await text('score'),'80 / 100');
+assert.deepEqual(await page.evaluate(()=>vault.read('exams',active)),originalRecord);
+console.log('Unified library reopens original classic result with saved scores and storage unchanged');
+
 assert.equal(await page.evaluate(()=>vault.read("settings",["queuedPhoto",active])),undefined);
 assert.equal(await page.evaluate(()=>vault.read("settings",["queuedStudent",active])),undefined);
 console.log("Ungraded student restored after restart, key scan preserved photo, queue cleared on grade");

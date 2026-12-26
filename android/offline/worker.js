@@ -25,7 +25,7 @@ async function boot() {
             lastJob={inputBytes:pixels.byteLength,inputOwned};
             py.globals.set("request_json",JSON.stringify(job));
             const result = JSON.parse(py.runPython("response(request_json)"));
-            if (job.mode === "studio") result.studioId = job.id;
+            if (job.mode === "studio" || (job.mode === "teacher" && job.workspaceKey)) result.studioId = job.id;
             if (!result.error && job.mode === "student") {
                 const bytes = py.FS.readFile("/tmp/feedback.rgba");
                 result.feedback = bytes.buffer;

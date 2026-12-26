@@ -50,6 +50,17 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           node tests/studio-browser.cjs
+          node tests/workspace-browser.cjs
+          python -m streamlit run app.py --server.headless true --server.port 8501 > "$RUNNER_TEMP/workspace-server.log" 2>&1 &
+          webserver=$!
+          trap 'kill "$server" "$webserver"' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8501/_stcore/health; then break; fi
+            sleep 1
+          done
+          node tests/workspace-web-browser.cjs
+          kill "$webserver"
+          trap 'kill "$server"' EXIT
           node tests/name-browser.cjs
           python -m android.check_apk "$apk"
           sha256sum "$apk" > dist/ci-checksum.txt

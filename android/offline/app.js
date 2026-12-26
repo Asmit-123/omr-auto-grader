@@ -5,6 +5,7 @@ const records = [];
 const drafts=new Map();
 let submittedEdits=[];
 let worker, current, layout, mode, stopCamera, result, feedback, corrections = {};
+let engineReady=false;
 let photoId=null, pickerMode;
 let working = false, editedQuestion=0, reviewPosition=0;
 const nameOf = n => n < 26 ? String.fromCharCode(n+65) : String(n+1);
@@ -23,11 +24,14 @@ function busy(active) {
     $("controls").disabled = active || failedSave;
 }
 function startup() {
+    engineReady=false;worker?.terminate();
+    $("studioFrame").contentWindow.postMessage({engineState:"starting"},location.origin);
     busy(true);
     $("retry").hidden = true;
     $("health").textContent = "Starting engine…";
     function failed() {
-        worker?.terminate();
+        worker?.terminate();engineReady=false;busy(false);$("controls").disabled=true;
+        $("studioFrame").contentWindow.postMessage({engineState:"failed"},location.origin);
         rollbackEdits();
         $("health").textContent = "Engine unavailable";
         $("retry").hidden = false;
@@ -46,7 +50,9 @@ function startup() {
             busy(false);
             message();
             if (data.ready) {
+                engineReady=true;$("studioFrame").contentWindow.postMessage({engineState:"ready"},location.origin);
                 $("health").textContent = "● Offline ready";
+                if(!workspaceStarted && !new URLSearchParams(location.search).has("classic")){workspaceStarted=true;openWorkspace(true);}
                 return;
             }
             if (data.error) {
@@ -572,23 +578,53 @@ $("checkKey").onclick=()=>navigate("Key");
 $("resetArea").onclick=()=>{anchor=selection=null;drawArea()};
 $("retryArea").onclick=()=>{if(selection) submit(selection)};
 
-$("openStudio").onclick=()=>{
-    if(working) return;
-    if(!$("studioFrame").getAttribute("src")) $("studioFrame").src="studio/index.html?android=1";
+let workspaceStarted=false;
+function publishWorkspace(){
+    const frame=$("studioFrame");if(!frame.getAttribute("src"))return;
+    const exams=Array.from(library.values()).filter(x=>x.key.trim() || x.records.length || queuedExams.has(x.id)).map(x=>({
+        id:x.id,name:x.title || "Untitled exam",questions:(/^[a-z]+$/i.test(x.key.trim())?x.key.trim().length:x.key.trim().split(/[\s,;]+/).filter(Boolean).length),
+        updated:x.updated,queued:queuedExams.has(x.id),drafts:examDrafts.get(x.id)?.size || 0,
+        records:x.records.map(r=>({id:r[0],score:r[1],total:r[2],percent:r[3],review:r[9],name:r[11] || "",roll:r[12] || ""}))
+    }));
+    frame.contentWindow.postMessage({workspaceCatalog:{exams,classicTools:true}},location.origin);
+    frame.contentWindow.postMessage({engineState:engineReady?"ready":"failed"},location.origin);
+    frame.contentWindow.postMessage({classic:{key:$("key").value,points:$("points").value,penalty:$("penalty").value,counts:layout?.counts,grids:layout?.grids}},location.origin);
+}
+function openWorkspace(initial=false){
+    if(working || failedSave || (initial!==true && !canLeaveStudent()))return;
+    if($("storage").textContent==="Saving on device..."){message("Wait for local changes to finish saving before opening the library.");return;}
+    if(stopCamera)closeCamera();
     const frame=$("studioFrame");
-    const sendKey=()=>frame.contentWindow.postMessage({classic:{
-        key:$("key").value,points:$("points").value,penalty:$("penalty").value,
-        counts:layout?.counts,grids:layout?.grids
-    }},location.origin);
-    frame.onload=sendKey;
-    sendKey();
-    $("studioDialog").showModal();
-};
+    if(!frame.getAttribute("src")){frame.onload=publishWorkspace;frame.src="studio/index.html?android=1";}
+    publishWorkspace();
+    if(!$("studioDialog").open)$("studioDialog").showModal();
+}
+$("workspaceHome").onclick=$("openStudio").onclick=openWorkspace;
+$("studioDialog").oncancel=event=>event.preventDefault();
 $("studioDialog").onclose=()=>$("studioFrame").contentWindow.postMessage({pause:true},location.origin);
-window.addEventListener("message",event=>{
+window.addEventListener("message",async event=>{
     if(event.origin!==location.origin || event.source!==$("studioFrame").contentWindow) return;
     const job=event.data;
+    if(job.workspace){
+        const request=job.workspace;
+        if(request.action==="ready")return publishWorkspace();
+        if(request.action==="restartEngine"){if(!working && !failedSave)startup();return;}
+        if(request.action!=="openClassic" || !["setup","scan","results","data"].includes(request.target))return;
+        if(working || failedSave)return;
+        if(request.examId){
+            const target=library.get(request.examId);if(!target)return;
+            if(target.id!==active){await switchExam(target);if(active!==target.id)return;}
+        }
+        $("studioDialog").close();
+        navigate({setup:"Key",scan:"Grade",results:"Results",data:"Home"}[request.target]);
+        if(request.target==="data")$("space").open=true;
+        if(request.recordId!==undefined){
+            const id=Number(request.recordId);if(!records.some(r=>r[0]===id))return;
+            $("pendingOnly").checked=false;$("findStudent").value="";scoreBand=null;showStudents();$("history").value=String(id);await reopen();
+        }
+        return;
+    }
     if(job.closeStudio) return $("studioDialog").close();
-    if(job.mode==="studio" && job.id && job.pixels instanceof ArrayBuffer)
+    if((job.mode==="studio" || (job.mode==="teacher" && job.workspaceKey)) && typeof job.id==="string" && job.pixels instanceof ArrayBuffer)
         worker.postMessage(job,[job.pixels]);
 });

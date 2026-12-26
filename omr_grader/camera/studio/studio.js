@@ -151,7 +151,7 @@ async function recover() {
 }
 function setClassic(data) {
   classic = data;
-  $("classic").hidden = !data?.key;
+  $("classic").hidden = $("classicNotice").hidden = !data?.key;
 }
 function beginExam(x) {
   requireThat(!dirty, "Save exam edits first.");
@@ -341,9 +341,11 @@ function fillLibrary() {
     ...db.exams.map((x) => new Option(x.name + " · " + x.results.length, x.id)),
   );
   $("library").value = exam.id;
+  $("activeExam").textContent=exam.name;$("activeSummary").textContent=exam.keys.A.length+" questions · "+exam.results.length+" results";
 }
 function loadExam(x) {
   exam = x;
+  $("activeExam").textContent=x.name;$("activeSummary").textContent=x.keys.A.length+" questions · "+x.results.length+" results";
   dirty = false;
   fillLibrary();
   clearScan();
@@ -451,13 +453,13 @@ function saveForm() {
   say("Saved. Reports now use these keys and rules.");
 }
 function view(id) {
-  if (busy) throw Error("Wait for the scan to finish.");
+  if (busy || readingName) throw Error("Wait for reading to finish or cancel name reading first.");
   requireThat(
     !dirty || id === "setup",
     "Save your exam edits before continuing.",
   );
   if (id !== "scan") stopCamera();
-  if (["setup", "design", "data"].includes(id) && raw) {
+  if (["home", "legacy", "setup", "design", "data"].includes(id) && (raw || queue.length)) {
     if (
       !confirm(
         "Discard the open scan and queued photos before editing the exam?",
@@ -470,9 +472,11 @@ function view(id) {
   document.querySelectorAll("section").forEach((s) => (s.hidden = s.id !== id));
   document.querySelectorAll("nav button").forEach((b) => {
     b.classList.toggle("active", b.dataset.view === id);
-    if (b.dataset.view === id) b.setAttribute("aria-current", "page");
+    if (b.dataset.view === id || (id==="legacy" && b.dataset.view==="home")) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   });
+  $("activeContext").hidden=["home","legacy"].includes(id);
+  if(id==="home")renderWorkspace();
   say("");
   if (id === "results") reports();
   if (id === "design") design();
@@ -953,7 +957,7 @@ async function nextPhoto() {
   photo(image);
   await read();
 }
-let requestId, started;
+let requestId, requestKind, started;
 function reviewImage(c) {
   copyTo(c, aligned);
   if (!$("light").checked) return;
@@ -1016,7 +1020,7 @@ function read() {
   };
   busy = true;
   started = performance.now();
-  requestId = job.id;
+  requestId = job.id;requestKind="studio";
   $("read").disabled = true;
   say("Reading the grid…");
   clearTimeout(timer);
@@ -1041,8 +1045,10 @@ async function receive(data) {
   if (!requestId || data?.id !== requestId) return;
   clearTimeout(timer);
   requestId = null;
+  const kind=requestKind;requestKind=null;
   try {
     if (data.error) throw Error(data.error);
+    if(kind==="teacher"){busy=false;receiveTeacherKey(data);return;}
     const counts = data.rows.map((q) => q.count);
     if (exam.counts.length)
       requireThat(
@@ -1125,7 +1131,7 @@ async function receive(data) {
     );
   } finally {
     busy = false;
-    $("read").disabled = false;
+    $("read").disabled = false;$("teacherPhoto").disabled=false;$("teacherPhoto").value="";
   }
 }
 window.addEventListener(
@@ -1134,11 +1140,14 @@ window.addEventListener(
     if (e.source !== parent) return;
     if (android) {
       if (e.origin !== location.origin) return;
+      if (e.data.engineState) return setEngineState(e.data.engineState);
+      if (e.data.workspaceCatalog) return setWorkspace(e.data.workspaceCatalog);
       if (e.data.classic) return setClassic(e.data.classic);
       if (e.data.pause) stopCamera();
       else await receive(e.data);
     } else if (e.data.type === "streamlit:render") {
-      setClassic(e.data.args.classic);
+      setClassic(e.data.args.classic);setWorkspace(e.data.args.workspace);
+      if(e.data.args.active===false){stopCamera();if(readingName)$("nameCancel").click();}
       await receive(e.data.args.reply);
     }
   }),
@@ -1763,7 +1772,101 @@ async function restore() {
   storageInfo();
   say("Imported without overwriting conflicting results.");
 }
+let legacyExams = [], selectedLegacy = null;
+function workspaceRequest(action, extra = {}) {
+  const value={id:uid(),workspace:{action,...extra}};
+  if(android)parent.postMessage(value,location.origin);
+  else if(!offline)tell("setComponentValue",{value,dataType:"json"});
+}
+function setWorkspace(data) {
+  legacyExams=Array.isArray(data?.exams)?data.exams:[];
+  $("classicTools").hidden=!(android || data?.classicTools);
+  if(!$("home").hidden)renderWorkspace();
+  if(selectedLegacy && !$("legacy").hidden){
+    const next=legacyExams.find(x=>x.id===selectedLegacy.id);
+    if(next)showLegacy(next);else {selectedLegacy=null;view("home");}
+  }
+}
+function leaveWorkspaceExam() {
+  requireThat(!busy && !readingName,"Wait for reading to finish or cancel name reading first.");
+  requireThat(!dirty,"Save your exam edits before switching exams.");
+  if((raw || queue.length) && !confirm("Discard the open scan and queued photos?"))return false;
+  stopCamera();queue=[];clearScan();return true;
+}
+function openWorkspaceExam(id,target="setup") {
+  if(!leaveWorkspaceExam())return;
+  const saved=db.exams.find(x=>x.id===id);requireThat(saved,"Refresh the exam library.");
+  loadExam(saved);view(target);
+}
+function showLegacy(x) {
+  selectedLegacy=x;
+  $("legacyName").textContent=x.name;
+  $("legacyInfo").textContent=x.questions+" questions · "+x.records.length+" original results"+(x.session?" · this web session":" · saved on this device");
+  $("legacyWork").textContent=[x.queued?"An ungraded photo is waiting.":"",x.drafts?x.drafts+" sheets have unconfirmed edits.":""].filter(Boolean).join(" ");
+  $("legacyBackup").hidden=!!x.session;
+  table("legacyRecords",["Student / file","Roll","Score","Total","%","Review","Original record"],x.records.map(r=>{
+    const b=el("button","Open");b.onclick=wrap(()=>workspaceRequest("openClassic",{examId:x.id,target:"results",recordId:r.id}));
+    return [r.name||"Sheet "+r.id,r.roll||"",r.score??"—",r.total??"—",r.percent??"—",r.review?"Check":"",b];
+  }));
+}
+function renderWorkspace() {
+  const entries=workspaceEntries(db.exams,legacyExams,$("examSearch").value);
+  $("workspaceSummary").textContent=entries.length+" exams · "+entries.reduce((n,x)=>n+x.count,0)+" results";
+  const cards=entries.map(x=>{
+    const card=el("article","");card.className="exam-entry";card.dataset.source=x.source;card.dataset.exam=x.id;
+    const controls=el("div","");controls.className="line";
+    card.append(el("small",x.detail),el("h3",x.name),el("p",x.questions+" questions · "+x.count+" results"));
+    if(x.queued || x.drafts)card.append(el("p",[x.queued?"Ungraded photo":"",x.drafts?x.drafts+" drafts":""].filter(Boolean).join(" · ")));
+    for(const [target,label] of [["setup","Exam"],["scan","Scan"],["results","Reports"]]){
+      const b=el("button",label);b.dataset.target=target;
+      b.onclick=wrap(()=>{
+        if(x.source==="studio")return openWorkspaceExam(x.id,target);
+        if(!leaveWorkspaceExam())return;
+        const original=legacyExams.find(e=>e.id===x.id);requireThat(original,"Refresh the library.");
+        if(target==="scan")workspaceRequest("openClassic",{examId:x.id,target:"scan"});
+        else {view("legacy");showLegacy(original);}
+      });controls.append(b);
+    }
+    card.append(controls);return card;
+  });
+  $("examCards").replaceChildren(...(cards.length?cards:[el("p","No exams match your search.")]));height();
+}
+async function readTeacherKey(file) {
+  requireThat(!busy && !readingName && !dirty,"Save edits and finish reading before scanning a teacher key.");
+  if((raw || queue.length) && !confirm("Discard the open student scan and queued photos?"))return;
+  stopCamera();queue=[];clearScan();busy=true;$("teacherPhoto").disabled=true;
+  try{
+    const source=await fileImage(file),scale=Math.min(1,2200/Math.max(source.width,source.height));
+    const c=canvas(Math.round(source.width*scale),Math.round(source.height*scale));c.getContext("2d").drawImage(source,0,0,c.width,c.height);
+    const job={mode:"teacher",id:uid(),workspaceKey:true,width:c.width,height:c.height};
+    requestId=job.id;requestKind="teacher";say("Reading the teacher key. Check every answer before saving…");
+    clearTimeout(timer);timer=setTimeout(()=>{busy=false;requestId=null;requestKind=null;$("teacherPhoto").disabled=false;say("Key scan timed out. Try a smaller image.",true);},120000);
+    if(android || offline){job.pixels=c.getContext("2d").getImageData(0,0,c.width,c.height).data.buffer;if(offline)window.studioWorker.postMessage(job,[job.pixels]);else parent.postMessage(job,location.origin,[job.pixels]);}
+    else {job.image=c.toDataURL("image/jpeg",.98).split(",")[1];tell("setComponentValue",{value:job,dataType:"json"});}
+    c.width=0;
+  }catch(error){busy=false;requestId=null;requestKind=null;clearTimeout(timer);$("teacherPhoto").disabled=false;$("teacherPhoto").value="";throw error;}
+}
+function receiveTeacherKey(data) {
+  requireThat(Array.isArray(data.answers)&&data.answers.length>=1&&data.answers.length<=200&&Array.isArray(data.counts)&&data.counts.length===data.answers.length,"Invalid teacher-key reading.");
+  requireThat(data.counts.every((n,i)=>Number.isInteger(n)&&n>=2&&n<=10&&(data.answers[i]===null||(Number.isInteger(data.answers[i])&&data.answers[i]>=0&&data.answers[i]<n))),"Check the teacher-key layout.");
+  requireThat(Array.isArray(data.grids)&&data.grids.every(n=>Number.isInteger(n)&&n>0)&&data.grids.reduce((a,b)=>a+b,0)===data.answers.length,"Invalid teacher-key column lengths.");
+  const x=blank();x.name="Scanned teacher key";x.keys.A=data.answers.map(a=>a===null?"?":letters[a]).join("");
+  x.counts=data.counts;x.options=Math.max(...x.counts);x.sections=[{label:"All",last:x.keys.A.length,points:1,penalty:0}];
+  x.layout={grids:data.grids,corners:null};
+  // Draft only: ambiguous answers stay visible and validation blocks saving them.
+  loadExam(x);view("setup");dirty=true;
+  const missing=data.answers.flatMap((a,i)=>a===null?[i+1]:[]);
+  say(missing.length?"Replace ? at questions "+missing.join(", ")+". Verify every key answer before saving.":"Teacher key read. Verify every answer and the scoring rules, then save the draft.");
+}
 function init() {
+  click("retryEngine",()=>{if(android)workspaceRequest("restartEngine");else if(offline)startOfflineEngine();});
+  $("examSearch").oninput=renderWorkspace;
+  click("workspaceNew",()=>{if(!leaveWorkspaceExam())return;view("setup");$("new").click();});
+  click("workspacePractice",()=>{if(!leaveWorkspaceExam())return;loadExam(blank());view("setup");dirty=true;say("Practice draft. Save before scanning.");});
+  click("classicTools",()=>{if(leaveWorkspaceExam())workspaceRequest("openClassic",{target:"setup"});});
+  click("legacyBack",()=>view("home"));
+  for(const [id,target] of [["legacyGrade","scan"],["legacyKey","setup"],["legacyBackup","data"]])click(id,()=>workspaceRequest("openClassic",{examId:selectedLegacy.id,target}));
+  $("teacherPhoto").onchange=wrap(()=>readTeacherKey($("teacherPhoto").files[0]));
   for (const k of sets) {
     const label = el("label", "Set " + k),
       a = el("textarea", "");
@@ -1777,11 +1880,13 @@ function init() {
     .querySelectorAll("nav button")
     .forEach((b) => (b.onclick = wrap(() => view(b.dataset.view))));
   $("setup").oninput = (e) => {
-    if (e.target.id !== "library") dirty = true;
+    if (!["library","teacherPhoto"].includes(e.target.id)) dirty = true;
   };
   $("library").onchange = () => {
-    if (dirty && !confirm("Discard unsaved changes?")) return fillLibrary();
-    loadExam(db.exams.find((x) => x.id === val("library")));
+    if (dirty) {if(!confirm("Discard unsaved changes?"))return fillLibrary();dirty=false;}
+    const next=db.exams.find((x) => x.id === val("library"));
+    if(!leaveWorkspaceExam())return fillLibrary();
+    loadExam(next);
     say("");
   };
   click("new", () => {
@@ -1832,6 +1937,11 @@ function init() {
     }),
   );
   $("baseline").onchange = comparison;
+  click("discardExamEdits",()=>{
+    requireThat(!busy,"Wait for the scan to finish.");
+    if(dirty && !confirm("Discard unsaved exam edits? Saved keys and results will stay unchanged."))return;
+    loadExam(db.exams.find(x=>x.id===exam.id)||db.exams.find(x=>x.id===db.active)||db.exams[0]);view("home");
+  });
   click("classic", importClassic);
   click("clone", () =>
     beginExam({
@@ -2114,7 +2224,7 @@ function init() {
     stopCamera();
     parent.postMessage({ closeStudio: true }, location.origin);
   });
-  $("exit").hidden = !android;
+  $("exit").hidden = true;
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) stopCamera();
   });
@@ -2169,22 +2279,28 @@ function init() {
   }
   if (!db.exams.length) saveExam(blank());
   loadExam(db.exams.find((x) => x.id === db.active) || db.exams[0]);
-  view("setup");
+  view("home");
+  if(android)workspaceRequest("ready");
   storageInfoReminder();
 }
-if (offline) {
+function setEngineState(state) {
+  const failed=state==="failed",ready=state==="ready";
+  if(!ready){clearTimeout(timer);requestId=null;requestKind=null;busy=false;}
+  $("read").disabled=!ready || busy;$("teacherPhoto").disabled=!ready || busy;
+  $("retryEngine").hidden=ready;$("retryEngine").disabled=!failed;
+  if(failed)say("The offline engine stopped. Restart it and read the photo again. Saved results are unchanged.",true);
+  else if(!busy && !dirty)say(ready?"Offline engine ready.":"Starting the offline engine…");
+}
+function startOfflineEngine(){
+  window.studioWorker?.terminate();setEngineState("starting");
   const w = (window.studioWorker = new Worker("worker.js"));
-  $("read").disabled = true;
   w.onmessage = wrap(async ({ data }) => {
-    if (data.ready) {
-      $("read").disabled = false;
-      if (!recovering) say("Offline engine ready.");
-      return;
-    }
-    if (data.failed) throw Error("Engine unavailable. Reconnect and reload.");
+    if(w!==window.studioWorker)return;
+    if(data.ready){setEngineState("ready");return;}
+    if(data.failed){w.terminate();setEngineState("failed");return;}
     await receive({ ...data, id: data.studioId });
   });
-  w.onerror = () =>
-    say("Engine failed to load. Check your offline installation.", true);
+  w.onerror=()=>{if(w===window.studioWorker){w.terminate();setEngineState("failed");}};
 }
+if (offline) startOfflineEngine();
 wrap(init)();

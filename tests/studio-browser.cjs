@@ -24,6 +24,7 @@ const path = require("node:path");
     await p.waitForFunction(() =>
       document.querySelector("#status").textContent.includes("ready"),
     );
+    await click("[data-view=setup]");
     await p.fill("#keyB", "ABCDABCDAB");
     await p.fill("#counts", "2,3,4,5,2,3,4,5,2,3");
     await p.fill("#sections", "Core,5,2,0.5\nLab,10,1,0.25");
@@ -141,17 +142,20 @@ const path = require("node:path");
     await p.reload();
     await p.locator("#versions option").first().waitFor({ state: "attached" });
     await click("#recover");
+    await p.locator("[data-view=setup]").click();
     await p.locator("#library").waitFor();
     assert.equal(await p.inputValue("#keyA"), "ABC");
     await p.evaluate(() => localStorage.setItem("omr.studio.1", "bad data"));
     await p.reload();
     await p.locator("#restore").setInputFiles(backup);
+    await p.locator("[data-view=setup]").click();
     await p.locator("#library").waitFor();
     assert.equal(await p.inputValue("#keyA"), contents.exams[0].keys.A);
     await click("[data-view=data]");
     await p.check("#liveSync");
     const second = await p.context().newPage();
     await second.goto(p.url());
+    await second.locator("[data-view=setup]").click();
     await second.locator("#name").fill("Changed on another tab");
     second.on("dialog", (d) => d.accept());
     await second.locator("#save").click();
@@ -161,7 +165,7 @@ const path = require("node:path");
     await second.close();
     for (const width of [320, 390, 1280]) {
       await p.setViewportSize({ width, height: 844 });
-      for (const page of ["setup", "design", "scan", "results", "data"]) {
+      for (const page of ["home", "setup", "design", "scan", "results", "data"]) {
         await click("[data-view=" + page + "]");
         assert.ok(
           await p.evaluate(

@@ -22,6 +22,7 @@ const fixtures=JSON.parse(fs.readFileSync(path.join(fixtureRoot,'manifest.json')
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('ready'));
   await page.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:60000});
   await page.context().setOffline(true);
+  await page.click("[data-view=setup]");
   await page.click('#save');
   const output=await page.evaluate(async ({fixtures,reference})=>{
    const c=canvas(700,100),ctx=c.getContext('2d');

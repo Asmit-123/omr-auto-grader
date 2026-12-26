@@ -33,141 +33,151 @@ def stat(label, value, icon):
             f'<path d="{icon}"/></svg><div><small>{label}</small><b>{value}</b></div></div>')
 
 
-# --------------------------------------------------------------------------- sidebar: exam setup
-st.sidebar.title("Exam setup")
-preset = st.sidebar.radio(
-    "Sheet type",
-    ["Sample sheet (5 × 5, from the project)", "Custom sheet", "Auto-detect layout"],
-    help="Use a printed answer grid. The sample preset matches the bundled five-question template.",
-)
-auto = preset == "Auto-detect layout"
-if auto:
-    questions, choices, default_key = None, None, ""
-    st.sidebar.caption("Use printed grids with or without borders. Hand-drawn grids are unsupported. Allow at least three rows per borderless column. Read down each column, then move right. Rows can have different option counts. Leave the key empty to inspect the layout.")
-elif preset.startswith("Sample"):
-    questions, choices, default_key = 5, 5, "B, E, A, D, C"
-    st.sidebar.caption("5 questions · 5 choices (A–E)")
-else:
-    questions = st.sidebar.number_input("Number of questions", 1, 200, 20)
-    choices = st.sidebar.number_input("Choices per question", 2, 10, 4)
-    default_key = ""
-    st.sidebar.caption("Count questions across all columns. Enter one key answer per question in reading order. Printing works without a key.")
-
-counts_text = None
-if preset == "Custom sheet" and st.sidebar.checkbox("Vary options by question"):
-    counts_text = st.sidebar.text_area(
-        "Options per question", value=", ".join([str(choices)] * questions),
-        help="Set Choices per question to the maximum, then list each row's option count.",
-        key=f"counts_{questions}_{choices}",
+# Both workspaces stay mounted so returning to the library retains uploads and reviews.
+navigation = st.session_state.pop("workspace_navigation", None)
+if navigation:
+    st.session_state.workspace_mode = "Classic tools"
+    st.session_state.classic_target = navigation
+st.segmented_control("Workspace", ["Exam library", "Classic tools"], default="Exam library", key="workspace_mode")
+classic_visible = st.session_state.workspace_mode == "Classic tools"
+with st.sidebar.expander("Classic grading settings", expanded=classic_visible):
+    # --------------------------------------------------------------------------- sidebar: exam setup
+    st.title("Exam setup")
+    preset = st.radio(
+        "Sheet type",
+        ["Sample sheet (5 × 5, from the project)", "Custom sheet", "Auto-detect layout"],
+        help="Use a printed answer grid. The sample preset matches the bundled five-question template.",
     )
-
-master = None
-master_id = ""
-reference_mode = auto and st.sidebar.checkbox("Read key from a marked sheet")
-if reference_mode:
-    reference = st.sidebar.file_uploader("Teacher's answer sheet", type=["jpg", "jpeg", "png", "bmp", "webp"],
-                                         key="reference")
-    if reference:
-        master_id = hashlib.sha256(reference.getbuffer()).hexdigest()
-        try:
-            if st.session_state.get("reference_id") != master_id:
-                st.session_state.reference_key = read_marked_key(decode_image(reference.getvalue()))
-                st.session_state.reference_id = master_id
-            master = st.session_state.reference_key
-            default_key = ", ".join("?" if a is None else LETTERS[a] if a < 26 else str(a+1)
-                                    for a in master.answers)
-            unresolved = [str(n) for n, a in enumerate(master.answers, 1) if a is None]
-            if unresolved:
-                st.sidebar.warning("Replace ? for questions " + ", ".join(unresolved))
-            st.sidebar.caption(f"Check the {len(master.answers)} detected answers before grading.")
-        except ValueError as error:
-            st.sidebar.error(str(error))
+    auto = preset == "Auto-detect layout"
+    if auto:
+        questions, choices, default_key = None, None, ""
+        st.caption("Use printed grids with or without borders. Hand-drawn grids are unsupported. Allow at least three rows per borderless column. Read down each column, then move right. Rows can have different option counts. Leave the key empty to inspect the layout.")
+    elif preset.startswith("Sample"):
+        questions, choices, default_key = 5, 5, "B, E, A, D, C"
+        st.caption("5 questions · 5 choices (A–E)")
     else:
-        st.sidebar.info("Upload the marked key first, then student photos.")
-if not master:
-    st.session_state.pop("reference_key", None)
-    st.session_state.pop("reference_id", None)
+        questions = st.number_input("Number of questions", 1, 200, 20)
+        choices = st.number_input("Choices per question", 2, 10, 4)
+        default_key = ""
+        st.caption("Count questions across all columns. Enter one key answer per question in reading order. Printing works without a key.")
 
-key_text = st.sidebar.text_area(
-    "Answer key", value=default_key, height=90,
-    help="Letters or numbers, e.g. B, E, A, D, C  or  BEADC  or  2 5 1 4 3",
-    key=f"key_{preset}_{questions}_{choices}_{master_id}",
-)
-marks_correct = st.sidebar.number_input("Marks per correct answer", 0.25, 100.0, 1.0, 0.25)
-negative = st.sidebar.checkbox("Negative marking")
-marks_wrong = st.sidebar.number_input("Marks deducted per wrong answer", 0.0, 100.0, 0.25, 0.25) if negative else 0.0
-with st.sidebar.expander("Advanced"):
-    ink_level = st.slider(
-        "Ink brightness cutoff", 80, 200, 145, 5,
-        help="Raise this to include pale pencil. Check any flagged erasures or smudges before using the score.",
-    )
-    sensitivity = st.slider(
-        "Mark sensitivity", 0.15, 0.60, 0.35, 0.05,
-        help="Lower values accept smaller marks. Raise to ignore stray smudges.",
-    )
+    counts_text = None
+    if preset == "Custom sheet" and st.checkbox("Vary options by question"):
+        counts_text = st.text_area(
+            "Options per question", value=", ".join([str(choices)] * questions),
+            help="Set Choices per question to the maximum, then list each row's option count.",
+            key=f"counts_{questions}_{choices}",
+        )
 
-layout = {} if auto else {"questions": questions, "choices": choices}
-print_error = None
-if counts_text is not None:
-    try:
-        counts = [int(n) for n in counts_text.replace(",", " ").split()]
-        if len(counts) != questions or any(n < 2 or n > choices for n in counts):
-            print_error = f"Enter {questions} option counts between 2 and {choices}."
+    master = None
+    master_id = ""
+    reference_mode = auto and st.checkbox("Read key from a marked sheet")
+    if reference_mode:
+        reference = st.file_uploader("Teacher's answer sheet", type=["jpg", "jpeg", "png", "bmp", "webp"],
+                                             key="reference")
+        if reference:
+            master_id = hashlib.sha256(reference.getbuffer()).hexdigest()
+            try:
+                if st.session_state.get("reference_id") != master_id:
+                    st.session_state.reference_key = read_marked_key(decode_image(reference.getvalue()))
+                    st.session_state.reference_id = master_id
+                master = st.session_state.reference_key
+                default_key = ", ".join("?" if a is None else LETTERS[a] if a < 26 else str(a+1)
+                                        for a in master.answers)
+                unresolved = [str(n) for n, a in enumerate(master.answers, 1) if a is None]
+                if unresolved:
+                    st.warning("Replace ? for questions " + ", ".join(unresolved))
+                st.caption(f"Check the {len(master.answers)} detected answers before grading.")
+            except ValueError as error:
+                st.error(str(error))
         else:
-            layout["expected_counts"] = counts
-    except ValueError:
-        print_error = "Use whole numbers separated by commas or spaces for the option counts."
+            st.info("Upload the marked key first, then student photos.")
+    if not master:
+        st.session_state.pop("reference_key", None)
+        st.session_state.pop("reference_id", None)
 
-cfg, cfg_error = None, None
-if print_error:
-    cfg_error = print_error
-elif reference_mode and master is None:
-    cfg_error = "Upload a marked teacher sheet first."
-elif not auto and not key_text.strip():
-    cfg_error = "Enter the answer key to start grading."
-else:
-    try:
-        key = parse_answer_key(key_text, choices)
-        if master:
-            if len(key) != len(master.counts) or any(a >= n for a, n in zip(key, master.counts)):
-                raise ValueError("Enter one valid answer for each row on the teacher sheet.")
-            layout.update(expected_counts=master.counts, expected_grids=master.grid_sizes)
-        cfg = OMRConfig(**layout, auto_detect=auto, answer_key=key, ink_level=ink_level,
-                        marks_correct=float(marks_correct), marks_wrong=float(marks_wrong),
-                        relative_fill=float(sensitivity))
-        cfg.validate()
-    except ValueError as e:
-        cfg = None
-        cfg_error = str(e)
+    key_text = st.text_area(
+        "Answer key", value=default_key, height=90,
+        help="Letters or numbers, e.g. B, E, A, D, C  or  BEADC  or  2 5 1 4 3",
+        key=f"key_{preset}_{questions}_{choices}_{master_id}",
+    )
+    marks_correct = st.number_input("Marks per correct answer", 0.25, 100.0, 1.0, 0.25)
+    negative = st.checkbox("Negative marking")
+    marks_wrong = st.number_input("Marks deducted per wrong answer", 0.0, 100.0, 0.25, 0.25) if negative else 0.0
+    with st.expander("Advanced"):
+        ink_level = st.slider(
+            "Ink brightness cutoff", 80, 200, 145, 5,
+            help="Raise this to include pale pencil. Check any flagged erasures or smudges before using the score.",
+        )
+        sensitivity = st.slider(
+            "Mark sensitivity", 0.15, 0.60, 0.35, 0.05,
+            help="Lower values accept smaller marks. Raise to ignore stray smudges.",
+        )
 
-if cfg_error and (key_text.strip() or print_error):
-    st.sidebar.error(cfg_error)
-elif not auto and questions > MAX_RELIABLE_QUESTIONS:
-    st.sidebar.info("Long exams print in columns. Read each column from top to bottom, starting on the left.")
+    layout = {} if auto else {"questions": questions, "choices": choices}
+    print_error = None
+    if counts_text is not None:
+        try:
+            counts = [int(n) for n in counts_text.replace(",", " ").split()]
+            if len(counts) != questions or any(n < 2 or n > choices for n in counts):
+                print_error = f"Enter {questions} option counts between 2 and {choices}."
+            else:
+                layout["expected_counts"] = counts
+        except ValueError:
+            print_error = "Use whole numbers separated by commas or spaces for the option counts."
+
+    cfg, cfg_error = None, None
+    if print_error:
+        cfg_error = print_error
+    elif reference_mode and master is None:
+        cfg_error = "Upload a marked teacher sheet first."
+    elif not auto and not key_text.strip():
+        cfg_error = "Enter the answer key to start grading."
+    else:
+        try:
+            key = parse_answer_key(key_text, choices)
+            if master:
+                if len(key) != len(master.counts) or any(a >= n for a, n in zip(key, master.counts)):
+                    raise ValueError("Enter one valid answer for each row on the teacher sheet.")
+                layout.update(expected_counts=master.counts, expected_grids=master.grid_sizes)
+            cfg = OMRConfig(**layout, auto_detect=auto, answer_key=key, ink_level=ink_level,
+                            marks_correct=float(marks_correct), marks_wrong=float(marks_wrong),
+                            relative_fill=float(sensitivity))
+            cfg.validate()
+        except ValueError as e:
+            cfg = None
+            cfg_error = str(e)
+
+    if cfg_error and (key_text.strip() or print_error):
+        st.error(cfg_error)
+    elif not auto and questions > MAX_RELIABLE_QUESTIONS:
+        st.info("Long exams print in columns. Read each column from top to bottom, starting on the left.")
 
 with st.container(key="exam_header", gap="small"):
     st.html('<div class="tag">GRADING DASHBOARD</div>')
     st.title("OMR Sheet Auto-Grader")
-    if cfg_error:
-        st.write("Check Exam setup before grading.")
-    elif cfg.answer_key:
-        st.write("Key ready. Choose a sheet to grade.")
-    else:
-        st.write("Inspect a sheet or add a key in Exam setup.")
+    st.write("Choose an exam from the library to edit keys, scan sheets or review results.")
 
-question_total = questions or (len(cfg.answer_key) if cfg and cfg.answer_key else "Auto")
-cards = [
-    stat("Questions" if not auto else "Key length", question_total, "M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"),
-    stat("Per correct", f"+{marks_correct:g}", "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6"),
-    stat("Wrong penalty", f"{marks_wrong:g}", "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12h8"),
-]
-st.markdown('<div class="stats">' + "".join(cards) + '</div>', unsafe_allow_html=True)
+from omr_grader.studio import classic_catalog, render_studio
+signature = st.session_state.get("batch_signature")
+report = st.session_state.get("report") if signature and signature[0][0] == repr(cfg) else None
+catalog = classic_catalog(cfg, st.session_state.get("workspace_single"), report)
+# CSS hides the inactive workspace; its widgets remain mounted to preserve session files.
+st.html("<style>.st-key-" + ("workspace_studio" if classic_visible else "classic_tools,.st-key-exam_header") + "{display:none}</style>")
+with st.container(key="workspace_studio"):
+    st.caption("Keys and Studio results stay in this browser. Web scans are processed by this Streamlit server. Android and the installable browser edition process scans on the device.")
+    render_studio(cfg, catalog, active=not classic_visible)
 
-tab_single, tab_batch, tab_print, tab_how, studio_tab = st.tabs(["Grade one sheet", "Batch", "Print", "Guide", "Exam Studio"])
-with studio_tab:
-    st.caption("Use the sidebar key to start a Studio exam. Saved Studio records stay on this device. Photos sent for grading are processed by this Streamlit server.")
-    from omr_grader.studio import render_studio
-    render_studio(cfg)
+classic_area = st.container(key="classic_tools")
+with classic_area:
+    st.caption("Classic grading uses its original settings and review controls. Use Exam library above to return; uploaded files and confirmed reviews remain in this session.")
+    cards = [stat("Questions", questions or (len(cfg.answer_key) if cfg else "Auto"), "M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"),
+             stat("Per correct", f"+{marks_correct:g}", "M8 12l3 3 5-6"),
+             stat("Wrong penalty", f"{marks_wrong:g}", "M8 12h8")]
+    st.markdown('<div class="stats">' + "".join(cards) + '</div>', unsafe_allow_html=True)
+    labels = ["Grade one sheet", "Batch", "Print", "Guide"]
+    default = "Batch" if st.session_state.get("classic_target") == "results" else "Grade one sheet"
+    tab_single, tab_batch, tab_print, tab_how = st.tabs(labels, default=default)
 
 
 def show_legend():
@@ -265,7 +275,7 @@ def show_result(res, label: str, reviews, source_id):
 
 
 # --------------------------------------------------------------------------- single sheet
-with tab_single:
+with classic_area, tab_single:
     if cfg is None:
         st.info(cfg_error)
     else:
@@ -293,10 +303,15 @@ with tab_single:
                 digest = hashlib.sha256(data + repr(cfg).encode()).hexdigest()
                 single_reviews = review_state("single", digest).setdefault(0, {})
                 res = grade_bytes(data, cfg, reviews=single_reviews)
+            if res.ok:
+                st.session_state.workspace_single = dict(id="single", name=label, roll="", score=res.marks,
+                    total=res.total_marks, percent=res.percentage, review=any(q.review_reason for q in res.questions), config=repr(cfg))
+            else:
+                st.session_state.pop("workspace_single", None)
             show_result(res, label, single_reviews, f"single_{digest}")
 
 # --------------------------------------------------------------------------- batch
-with tab_batch:
+with classic_area, tab_batch:
     if auto and cfg and not cfg.answer_key:
         st.info("Enter the answer key before batch grading.")
     elif cfg is None:
@@ -378,7 +393,7 @@ with tab_batch:
             st.session_state.pop("batch_signature", None)
 
 # --------------------------------------------------------------------------- printable sheet
-with tab_print:
+with classic_area, tab_print:
     if auto:
         st.info("Choose Custom sheet to design a printable exam with uniform or mixed options.")
     elif print_error:
@@ -399,7 +414,7 @@ with tab_print:
         p2.download_button("⬇ PNG image", encode_png(sheet), "omr_sheet.png", "image/png")
 
 # --------------------------------------------------------------------------- how it works
-with tab_how:
+with classic_area, tab_how:
     st.subheader("Try a 100-question exam")
     st.write("Download and unzip a teacher key, a blank template, and three practice sheets with mixed options.")
     unframed_demo = st.checkbox("Use borderless practice sheets", key="demo_borderless")

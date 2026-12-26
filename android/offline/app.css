@@ -191,3 +191,5 @@ h2 .icon{margin-right:8px;vertical-align:-3px}
 #readIssue{background:#fff2cc;color:#744000;padding:12px;border-radius:12px}
 #areaPreview{display:block;width:100%;height:auto;cursor:crosshair;touch-action:manipulation}
 #selectionStatus{font-weight:600;color:#4535b9}
+
+header{flex-wrap:wrap}#workspaceHome{font-size:14px;min-height:38px}header strong{min-width:0}

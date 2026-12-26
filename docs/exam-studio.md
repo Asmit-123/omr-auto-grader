@@ -1,10 +1,10 @@
 # Exam Studio
 
-Choose **Exam Studio** on the Android home screen or in the Streamlit tab bar. Studio has its own keys, records and backup format. Classic exams, teacher-key scans and photos remain in their existing workflows. Studio does not silently import, change or delete classic records.
+Both Android and the hosted web app start in the **OMR workspace** exam library. Choose an exam, then use **Exam**, **Design**, **Scan**, **Reports** and **Backup**. Search includes Studio exams, Android's saved classic exams and the current hosted classic session. Classic report previews show original scores and open their original review controls. See the [unified interface guide](unified-interface.md) for compatibility and session limits.
 
 ## Candidate features
 
-- **Use classic key** copies the current answer key, available layout constraints and scoring values into a fresh Studio draft. Review the draft before saving. Classic sensitivity settings, photos and result histories stay separate.
+- **Copy classic key to a new draft** copies the current answer key, available layout constraints and scoring values into a fresh Studio draft. Review the draft before saving. Classic sensitivity settings, photos and result histories stay separate.
 - **Scan** suggests roster entries by roll. A conflicting name requires confirmation. Fixed-width numeric rolls printed by the Studio designer can produce an offline suggestion when QR and bubble readings are missing. This is limited to aligned Studio forms with a configured digit length. Enter the suggestion manually after checking the page. Handwritten text is unsupported.
 - Treat warnings about glare, shadows or erasures as prompts to inspect the original. The lighting and contrast controls affect only the review image. A sheet with widespread unclear bubble interiors requires a retake. Keep the paper flat and avoid direct reflections.
 - **Compare exams** uses a selected baseline and the current exam. It matches normalized rolls and excludes conflicting nonempty names. Changes use percentage points. Download Excel with a baseline selected to include the comparison. Confirm that both exams use the same roster.
@@ -12,6 +12,8 @@ Choose **Exam Studio** on the Android home screen or in the Streamlit tab bar. S
 - **Backup** can transfer just one exam. Import it on another device to merge compatible records. Export and merge in the other direction to bring changes back. Optional idle-tab updates work within the same browser profile and origin. Leave an active scan or an edited draft open and a conflicting save will be blocked.
 
 ## First exam
+
+Use **New exam** in the library for an empty draft, or **Practice exam** for a sample. In Exam, **Read a marked teacher key** creates a separate draft using the original reader; correct every `?` and check the detected row counts before saving. **Discard unsaved changes** returns to saved work.
 
 1. In **Exam**, try the practice key or choose **New exam**. Enter one answer per question in Set A. Add B, C or D when students have different versions. Active sets must have equal length, between 1 and 200. Use A through J. The optional row counts apply to all sets.
 2. Leave Sections empty for one point per correct answer with no penalty. To split an exam, enter one line for each section with its name, last question, correct points and positive penalty amount.

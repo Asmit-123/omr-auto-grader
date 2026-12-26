@@ -163,7 +163,17 @@ Implemented background name reading, cancellation, automatic model-worker releas
 
 Desktop offline checks found **2.87× faster name preprocessing** with all 80 generated test views pixel-identical to v0.37. A 24-scan mixed-option batch returned every answer and score exactly, with stable WebAssembly heap capacity after warmup. These are small desktop tests; physical Android speed, memory and heat remain unverified. See the [measurements and reproduction steps](docs/performance.md).
 
-### v0.39 through v0.90 — remaining release milestones
+### v0.39.0 — unified interface
+
+Completed the shared **OMR workspace** in Android, the hosted web app and the installable browser edition. All start in the exam library, with navigation through Exam, Design, Scan, Reports and Backup. Search and source labels distinguish same-named exams. The active exam and its question/result counts stay visible.
+
+The library includes Studio exams, Android's saved classic exams and the hosted app's current classic session. Original classic scores and review flags are displayed directly; opening a record retains its original photos, grading settings and review controls. Android lists unfinished photos and saved review drafts. Hosted uploads and confirmed corrections survive switching between the library and classic tools. Storage formats and grading engines are preserved rather than silently converting old records.
+
+Marked teacher keys can now be read from the shared Exam screen. They create a separate draft with the detected mixed-option layout. Uncertain answers remain `?` and block saving until corrected. Unsaved exam edits, active reading and unfinished scans have navigation checks and a discard option.
+
+The **254 Python tests and 27 JavaScript tests passed**, alongside offline and hosted browser checks. Detection, scoring and name-selection rules remain unchanged. Physical-phone validation remains outstanding. See [workflow, compatibility and validation](docs/unified-interface.md).
+
+### v0.40 through v0.90 — remaining release milestones
 
 These numbers represent planned work toward 1.0.0. The [milestone audit](docs/roadmap.md) records implemented, partial and pending work. Individual releases for each milestone were not published.
 
@@ -181,7 +191,7 @@ Stable release work is deferred until time is available. The [milestone audit](d
 
 ## Exam Studio
 
-Open **Exam Studio** in the [live web app](https://omr-auto-grader.streamlit.app/) or Android app for printable QR forms, paper sets, bubble rolls,
+Open the **Exam library** in the [live web app](https://omr-auto-grader.streamlit.app/) or Android app for printable QR forms, paper sets, bubble rolls,
 custom scoring, answer review, class reports and portable backups.
 See the [Studio guide](docs/exam-studio.md) for setup, grading and
 cross-device transfer. The [standalone browser package](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/studio-web.zip) supports offline use.

@@ -233,6 +233,7 @@ async function persist(withPhoto=false) {
             showDraftStatus();
         }
         library.set(active,exam);
+        publishWorkspace();
         if (version===revision) {
             refreshList();
             savedStatus("Saved on this device");

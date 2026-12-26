@@ -10,23 +10,43 @@
     <header>
       <div>
         <small>OMR / 1.0 RC 2</small>
-        <h1>Exam Studio</h1>
+        <h1>OMR workspace</h1>
       </div>
-      <button id="theme">Dark</button><button id="exit" hidden>Close</button>
+      <button id="theme">Dark</button><button id="exit" hidden>Classic tools</button>
     </header>
     <nav aria-label="Exam workflow">
+      <button data-view="home">Library</button>
       <button data-view="setup">Exam</button
       ><button data-view="design">Design</button
       ><button data-view="scan">Scan</button
       ><button data-view="results">Reports</button
       ><button data-view="data">Backup</button>
     </nav>
-    <div id="status" role="status"></div>
+    <div id="status" role="status"></div><button id="retryEngine" hidden>Restart offline engine</button>
     <main>
-      <section id="setup">
+      <section id="home">
+        <div class="card workspace-intro">
+          <small>YOUR EXAMS</small><h2>One place to pick up your work</h2>
+          <p>Choose an exam to edit its key, scan sheets or review results. Existing classic records keep their original grading settings.</p>
+          <div class="line"><button id="workspaceNew" class="primary">New exam</button><button id="workspacePractice">Practice exam</button><button id="classicTools" hidden>Classic grading tools</button></div>
+          <label>Find an exam<input id="examSearch" type="search" placeholder="Exam name or source" /></label>
+          <p id="workspaceSummary" role="status"></p><div id="examCards" class="exam-grid"></div>
+        </div>
+      </section>
+      <section id="legacy" hidden>
+        <div class="card">
+          <button id="legacyBack">Back to library</button><h2 id="legacyName"></h2>
+          <p id="legacyInfo"></p><p id="legacyWork"></p>
+          <div class="line"><button id="legacyGrade" class="primary">Continue grading</button><button id="legacyKey">Answer key</button><button id="legacyBackup">Back up original exam</button></div>
+          <p>These are the original saved scores. Opening or browsing this exam does not convert responses, apply Studio rules, or change its photos and unconfirmed edits.</p>
+          <div id="legacyRecords" class="scroll"></div>
+        </div>
+      </section>
+      <div id="activeContext" class="card" hidden><small>CURRENT EXAM</small><strong id="activeExam"></strong><span id="activeSummary"></span></div>
+      <section id="setup" hidden>
         <div class="card">
           <h2>Exam library</h2>
-          <button id="classic" hidden>Use classic key</button>
+          <button id="classic" hidden>Copy classic key to a new draft</button><p id="classicNotice" hidden>Copies the key, available layout checks and scoring rules. Classic ink sensitivity, photos and original results stay with the original exam.</p>
           <button id="clone">Reuse design and rules</button>
           <p>
             Start from a key or reuse a design. Results stay on this device.
@@ -56,6 +76,8 @@
         </div>
         <div class="card">
           <h2>Keys and scoring</h2>
+          <label>Read a marked teacher key<input id="teacherPhoto" type="file" accept="image/*" /></label>
+          <p>Reading a key creates a separate draft. Verify every answer and replace any ? before saving. Existing results are kept with their exam.</p>
           <label>Exam name<input id="name" maxlength="70" /></label>
           <div class="two" id="keys"></div>
           <p>
@@ -89,7 +111,7 @@
           /></label>
           <p id="template"></p>
           <button id="forget">Reset layout</button>
-          <button class="primary" id="save">Save exam</button>
+          <button class="primary" id="save">Save exam</button><button id="discardExamEdits">Discard unsaved changes</button>
         </div>
         <div class="card">
           <h2>Student roster</h2>
@@ -337,6 +359,7 @@
     <script src="zxing.js"></script>
     <script src="rules.js"></script>
     <script src="names.js"></script>
+    <script src="workspace.js"></script>
     <script src="studio.js"></script>
   </body>
 </html>

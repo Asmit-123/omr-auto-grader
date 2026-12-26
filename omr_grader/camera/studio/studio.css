@@ -364,3 +364,18 @@ nav button[aria-current="page"] {
     outline: 2px solid Highlight;
   }
 }
+
+/* The same library and context are used on phones and desktop. */
+nav { overflow-x:auto; }
+nav button { min-width:54px; }
+#activeContext { display:flex; gap:8px 16px; flex-wrap:wrap; align-items:center; padding:12px 16px; }
+#activeContext small { margin:0; font-size:11px; letter-spacing:1px; }
+#activeSummary { color:var(--soft); font-size:13px; }
+.workspace-intro > small { color:var(--ink); font-weight:750; letter-spacing:2px; }
+.exam-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); gap:14px; }
+.exam-entry { padding:16px; border:1px solid var(--edge); border-radius:14px; min-width:0; }
+.exam-entry h3 { margin:8px 0; overflow-wrap:anywhere; }
+.exam-entry small { display:block; }
+.exam-entry .line button { width:auto; flex:1; }
+.exam-entry button { margin-top:8px; }
+#legacyRecords table { white-space:nowrap; }
