@@ -821,8 +821,10 @@ function identity() {
   const student = exam.roster.find((x) => norm(x.roll) === norm(val("roll")));
   $("student").value = student?.name || "";
 }
-let namePoints = [], selectingName = false, readingName = false, nameGeneration = 0;
+let namePoints = [], selectingName = false, readingName = false, nameGeneration = 0, nameRuntime = null;
 function resetNameRead() {
+  nameRuntime?.cancelNameReading();
+  readingName=false;$("nameRead").disabled=false;$("nameCancel").hidden=true;
   namePoints = []; selectingName = false; nameGeneration++;
   $("namePreview").hidden = true;
   $("nameStatus").textContent = "Verify every suggested name before saving.";
@@ -834,7 +836,7 @@ async function readCandidateName() {
   const bounds = [Math.min(a[0],b[0])*raw.width,Math.min(a[1],b[1])*raw.height,
     Math.max(a[0],b[0])*raw.width,Math.max(a[1],b[1])*raw.height];
   const mode=val("nameMode");
-  readingName = true; $("nameRead").disabled = true; $("verified").checked = false;
+  readingName = true; $("nameCancel").hidden=false; $("nameRead").disabled = true; $("verified").checked = false;
   $("nameStatus").textContent = "Reading locally. First use loads the bundled model…";
   try {
     let suggestion;
@@ -850,12 +852,14 @@ async function readCandidateName() {
       for(let i=0;i<rgba.length;i+=4) if(rgba[i]+rgba[i+1]+rgba[i+2]<450) dark++;
       requireThat(dark>20 && dark/(rgba.length/4)<.65,"No clear text line in this area.");
       copyTo($("namePreview"),crop); $("namePreview").hidden=false;
-      const ocr=await import("./name-ocr.js");
+      nameRuntime=await import("./name-client.js");
+      if(generation!==nameGeneration)return;
+      const result=await nameRuntime.readName(crop.toDataURL("image/png"),mode);
       if(mode==="handwritten") {
-        const vote=await ocr.recognizeHandwrittenName(crop.toDataURL("image/png"),handwritingConsensus);
+        const vote=result;
         if(!vote.name) throw Error("Handwriting readings disagree"+(vote.candidates.length?" ("+vote.candidates.join(" / ")+")":"")+". Verify the spelling manually.");
         suggestion=vote.name;
-      } else suggestion=ocrName(await ocr.recognizeName(crop.toDataURL("image/png"),mode));
+      } else suggestion=result.name;
     }
     if(generation !== nameGeneration) return;
     requireThat(val("student")===previous && val("roll")===previousRoll,"Student details changed. Read the name again.");
@@ -869,7 +873,7 @@ async function readCandidateName() {
     $("nameStatus").textContent="Suggested name “"+suggestion+"”. Verify spelling and the roll number before saving.";
   } catch(e) {
     if(generation===nameGeneration) $("nameStatus").textContent=e.message+" You can enter the name manually.";
-  } finally { readingName=false; $("nameRead").disabled=false; }
+  } finally { if(generation===nameGeneration){readingName=false; $("nameRead").disabled=false; $("nameCancel").hidden=true;} }
 }
 function clearScan() {
   resetNameRead();
@@ -1964,6 +1968,12 @@ function init() {
     $("original").scrollIntoView({block:"center"});
   });
   click("nameRead", readCandidateName);
+  click("nameCancel", () => {
+    nameGeneration++;nameRuntime?.cancelNameReading();
+    readingName=false;$("nameRead").disabled=false;$("nameCancel").hidden=true;
+    $("verified").checked=false;
+    $("nameStatus").textContent="Name reading cancelled. You can enter the name manually.";
+  });
   $("nameMode").onchange=resetNameRead;
   $("original").onclick = (e) => {
     if(selectingName) {

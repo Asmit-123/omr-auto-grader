@@ -88,4 +88,7 @@ function bubbleName(pixels, width, height, bounds, positions) {
   }
   return englishName(name);
 }
-if(typeof module!=="undefined") module.exports={englishName,bubbleName,ocrName,nameConsensus,handwritingConsensus};
+const nameRules={englishName,bubbleName,ocrName,nameConsensus,handwritingConsensus};
+
+if(typeof module!=="undefined") module.exports=nameRules;
+else globalThis.OMRNameRules=nameRules;

@@ -1,5 +1,5 @@
 import {pipeline, env} from "./ocr/transformers.min.js";
-import {prepareNameLine} from "./name-image.js";
+import {prepareNameViews} from "./name-image.js";
 env.allowRemoteModels = false;
 env.allowLocalModels = true;
 env.localModelPath = new URL("./ocr/", import.meta.url).href;
@@ -25,7 +25,8 @@ env.customCache={
   },
   async put() {},
 };
-let reader, active;
+let reader, active, loads=0, inferences=0;
+export function readerStats(){return {model:active||null,loads,inferences};}
 export async function recognizeName(image, mode) {
   if (!["printed", "handwritten", "enhanced"].includes(mode)) throw Error("Choose a name style.");
   if (active !== mode) {
@@ -33,17 +34,15 @@ export async function recognizeName(image, mode) {
     reader = null;
     active = null;
     reader = await pipeline("image-to-text", mode, {quantized:true});
-    active = mode;
+    active = mode;loads++;
   }
+  inferences++;
   const result = await reader(image, {max_new_tokens:64, num_beams:1});
   return result[0]?.generated_text || "";
 }
 export async function recognizeHandwrittenName(image,decide) {
   // Compare three fixed views. Agreement is useful evidence, not certainty.
-  const views=[image,await prepareNameLine(image,{padding:.6}),
-    await prepareNameLine(image,{padding:1}),
-    await prepareNameLine(image,{padding:1,shear:-.2}),
-    await prepareNameLine(image,{padding:2,shear:-.2})];
+  const views=await prepareNameViews(image);
   const texts=[];
   for(const view of views) texts.push(await recognizeName(view,"handwritten"));
   let verdict=decide(texts),enhancedText="";

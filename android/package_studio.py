@@ -30,7 +30,7 @@ def build(archive=True):
 if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js");</script></head>""")
     # The first page must wait for control before requesting virtual model URLs.
     files["name-ocr.js"] = b"""await (async()=>{
-if(!window.studioPWA)return;
+if(typeof window==="undefined"||!window.studioPWA)return;
 let timer;
 try{await Promise.race([
  (async()=>{await navigator.serviceWorker.ready;

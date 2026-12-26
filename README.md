@@ -157,7 +157,13 @@ All five previously incorrect George/Robert cases now read correctly. The **130-
 
 Implementation is complete for selected English name lines and configured vertical A–Z grids, with operator verification. Full-page name location and other name-grid arrangements remain outside this scope. Physical Android operation, memory use and latency remain unverified. The larger offline models bring the **local preview APK to about 848 MB**. Models are fetched and verified during builds, then bundled for offline use. The published RC2 download predates these changes. The answer-grading engine and its published benchmark are unchanged.
 
-### v0.38 through v0.90 — remaining release milestones
+### v0.38.0 — performance
+
+Implemented background name reading, cancellation, automatic model-worker release, shared image preparation and removal of an extra full scan-buffer copy in the shared Android and web Studio. Model weights, detection and scoring rules are unchanged.
+
+Desktop offline checks found **2.87× faster name preprocessing** with all 80 generated test views pixel-identical to v0.37. A 24-scan mixed-option batch returned every answer and score exactly, with stable WebAssembly heap capacity after warmup. These are small desktop tests; physical Android speed, memory and heat remain unverified. See the [measurements and reproduction steps](docs/performance.md).
+
+### v0.39 through v0.90 — remaining release milestones
 
 These numbers represent planned work toward 1.0.0. The [milestone audit](docs/roadmap.md) records implemented, partial and pending work. Individual releases for each milestone were not published.
 

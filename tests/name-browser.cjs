@@ -23,12 +23,25 @@ const fixtures=JSON.parse(fs.readFileSync(path.join(fixtureRoot,'manifest.json')
   await page.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:60000});
   await page.context().setOffline(true);
   await page.click('#save');
-  const output=await page.evaluate(async fixtures=>{
+  const output=await page.evaluate(async ({fixtures,reference})=>{
    const c=canvas(700,100),ctx=c.getContext('2d');
    const samples=await Promise.all(fixtures.map(async image=>({...image,bitmap:await bitmap(image.source)})));
    function name(text){ctx.fillStyle='white';ctx.fillRect(0,0,700,100);ctx.drawImage(samples.find(image=>image.label===text).bitmap,0,0);}
    const {recognizeName}=await import('./name-ocr.js');const results=[];
-   const {prepareNameLine}=await import('./name-image.js');
+   const {prepareNameLine,prepareNameViews}=await import('./name-image.js');
+   const previous=await import('data:text/javascript;base64,'+reference);
+   const workerCode=`import {prepareNameViews} from ${JSON.stringify(new URL('./name-image.js',location.href).href)};self.onmessage=async e=>{try{self.postMessage({views:await prepareNameViews(e.data)})}catch(error){self.postMessage({error:error.message})}}`;
+   const workerUrl=URL.createObjectURL(new Blob([workerCode],{type:'text/javascript'}));
+   const prepWorker=new Worker(workerUrl,{type:'module'});
+   const hash=async source=>{const b=await bitmap(source),c=canvas(b.width,b.height);c.getContext('2d').drawImage(b,0,0);b.close?.();return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',c.getContext('2d').getImageData(0,0,c.width,c.height).data))).join(',')};
+   try{for(const image of fixtures){
+    const current=await prepareNameViews(image.source);
+    const threaded=await new Promise((resolve,reject)=>{prepWorker.onmessage=e=>e.data.error?reject(Error(e.data.error)):resolve(e.data.views);prepWorker.onerror=reject;prepWorker.postMessage(image.source)});
+    let i=1;for(const options of [{padding:.6},{padding:1},{padding:1,shear:-.2},{padding:2,shear:-.2}]){
+     const expected=await hash(await previous.prepareNameLine(image.source,options));
+     if(expected!==await hash(current[i])||expected!==await hash(threaded[i]))throw Error('Name preprocessing pixels changed');i++;
+    }
+   }}finally{prepWorker.terminate();URL.revokeObjectURL(workerUrl)}
    let blankRejected=false,darkRejected=false;
    ctx.fillStyle='white';ctx.fillRect(0,0,700,100);
    try {await prepareNameLine(c.toDataURL())} catch(_){blankRejected=true}
@@ -47,12 +60,17 @@ const fixtures=JSON.parse(fs.readFileSync(path.join(fixtureRoot,'manifest.json')
    await readCandidateName();
    const matched={name:val('student'),verified:$('verified').checked};
    namePoints=[[0,0],[1,1]];const pending=readCandidateName();photo(c);$('student').value='New Student';await pending;
-   return {results,conflict,matched,staleName:val('student'),blankRejected,darkRejected,handwritingRuntimeLoaded,enhancedRuntimeLoaded};
-  },fixtures);
+   const staleName=val('student');
+   namePoints=[[0,0],[1,1]];const cancelledRead=readCandidateName();
+   await new Promise(r=>setTimeout(r,0));$('nameCancel').click();$('student').value='Manual Student';await cancelledRead;
+   const cancelled={name:val('student'),reading:readingName,cancelHidden:$('nameCancel').hidden,readDisabled:$('nameRead').disabled};
+   return {results,conflict,matched,staleName,cancelled,blankRejected,darkRejected,handwritingRuntimeLoaded,enhancedRuntimeLoaded};
+  },{fixtures,reference:fs.readFileSync(path.join(__dirname,'fixtures/name-image-v037.mjs')).toString('base64')});
   for(const [expected,actual] of output.results)assert.equal(actual.toUpperCase(),expected.toUpperCase());
   assert.equal(output.conflict.name,'Different Person');assert.match(output.conflict.status,/differs/);
   assert.equal(output.conflict.verified,false);assert.equal(output.matched.name,'ASMIT KUMAR');
   assert.equal(output.matched.verified,false);assert.equal(output.staleName,'New Student');
+  assert.deepEqual(output.cancelled,{name:'Manual Student',reading:false,cancelHidden:true,readDisabled:false});
   assert.equal(output.blankRejected,true);assert.equal(output.darkRejected,true);
   assert.equal(output.handwritingRuntimeLoaded,true);assert.equal(output.enhancedRuntimeLoaded,true);
   assert.deepEqual(virtualEncoderRequests,[]);

@@ -1,0 +1,325 @@
+{
+  "platform": "win32",
+  "architecture": "x64",
+  "cpu": "AMD Ryzen 5 6600H with Radeon Graphics         ",
+  "browser": "160.0.8195.45",
+  "preparation": [
+    {
+      "id": "iam-212.jpg",
+      "oldMs": 102.79999999701977,
+      "newMs": 28.400000005960464
+    },
+    {
+      "id": "iam-881.jpg",
+      "oldMs": 45.19999998807907,
+      "newMs": 14.700000002980232
+    },
+    {
+      "id": "iam-1004.jpg",
+      "oldMs": 121.90000000596046,
+      "newMs": 47.599999994039536
+    },
+    {
+      "id": "iam-1012.jpg",
+      "oldMs": 212.5,
+      "newMs": 63.79999999701977
+    },
+    {
+      "id": "iam-1315.jpg",
+      "oldMs": 91.59999999403954,
+      "newMs": 29.100000008940697
+    },
+    {
+      "id": "iam-1430.jpg",
+      "oldMs": 155.79999999701977,
+      "newMs": 56
+    },
+    {
+      "id": "iam-2705.jpg",
+      "oldMs": 47,
+      "newMs": 17.5
+    },
+    {
+      "id": "iam-2927.jpg",
+      "oldMs": 85,
+      "newMs": 27.299999997019768
+    },
+    {
+      "id": "iam-3152.jpg",
+      "oldMs": 78.8999999910593,
+      "newMs": 25.700000002980232
+    },
+    {
+      "id": "iam-3332.jpg",
+      "oldMs": 67,
+      "newMs": 19.899999991059303
+    },
+    {
+      "id": "iam-3965.jpg",
+      "oldMs": 55.3999999910593,
+      "newMs": 18.900000005960464
+    },
+    {
+      "id": "iam-4813.jpg",
+      "oldMs": 122.29999999701977,
+      "newMs": 37.099999994039536
+    },
+    {
+      "id": "iam-5453.jpg",
+      "oldMs": 84.5,
+      "newMs": 27.799999997019768
+    },
+    {
+      "id": "iam-6010.jpg",
+      "oldMs": 73.20000000298023,
+      "newMs": 22.599999994039536
+    },
+    {
+      "id": "iam-6037.jpg",
+      "oldMs": 62.70000000298023,
+      "newMs": 20.599999994039536
+    },
+    {
+      "id": "iam-6804.jpg",
+      "oldMs": 53.69999998807907,
+      "newMs": 14.800000011920929
+    },
+    {
+      "id": "iam-7939.jpg",
+      "oldMs": 96,
+      "newMs": 30.5
+    },
+    {
+      "id": "iam-8046.jpg",
+      "oldMs": 45.80000001192093,
+      "newMs": 13
+    },
+    {
+      "id": "iam-8214.jpg",
+      "oldMs": 62.599999994039536,
+      "newMs": 20.900000005960464
+    },
+    {
+      "id": "iam-8697.jpg",
+      "oldMs": 72.79999999701977,
+      "newMs": 27.899999991059303
+    }
+  ],
+  "reader": {
+    "milliseconds": [
+      1624.7999999970198,
+      842.9000000059605,
+      857.2999999970198
+    ],
+    "warm": {
+      "active": true,
+      "pending": false,
+      "created": 1,
+      "terminated": 0,
+      "last": {
+        "model": "printed",
+        "loads": 1,
+        "inferences": 3
+      }
+    },
+    "idle": {
+      "active": false,
+      "pending": false,
+      "created": 1,
+      "terminated": 1,
+      "last": {
+        "model": "printed",
+        "loads": 1,
+        "inferences": 3
+      }
+    },
+    "enhanced": {
+      "active": false,
+      "pending": false,
+      "created": 2,
+      "terminated": 2,
+      "last": {
+        "model": "enhanced",
+        "loads": 2,
+        "inferences": 6
+      }
+    },
+    "enhancedMs": 13081.300000011921,
+    "cancelled": true,
+    "ticks": 876,
+    "maxUiGapMs": 31.899999991059303
+  },
+  "grading": {
+    "bootMs": 1959.800000011921,
+    "records": [
+      {
+        "count": 10,
+        "milliseconds": 1407,
+        "heapCapacityBytes": 126156800,
+        "inputBytes": 8699840,
+        "score": 2.5
+      },
+      {
+        "count": 60,
+        "milliseconds": 984.7000000029802,
+        "heapCapacityBytes": 126156800,
+        "inputBytes": 8699840,
+        "score": 13.75
+      },
+      {
+        "count": 200,
+        "milliseconds": 1052.7000000029802,
+        "heapCapacityBytes": 126156800,
+        "inputBytes": 8699840,
+        "score": 45
+      },
+      {
+        "count": 10,
+        "milliseconds": 1274.300000011921,
+        "heapCapacityBytes": 151388160,
+        "inputBytes": 8699840,
+        "score": 2.5
+      },
+      {
+        "count": 60,
+        "milliseconds": 942.5999999940395,
+        "heapCapacityBytes": 151388160,
+        "inputBytes": 8699840,
+        "score": 13.75
+      },
+      {
+        "count": 200,
+        "milliseconds": 997.3999999910593,
+        "heapCapacityBytes": 151388160,
+        "inputBytes": 8699840,
+        "score": 45
+      },
+      {
+        "count": 10,
+        "milliseconds": 1262,
+        "heapCapacityBytes": 151388160,
+        "inputBytes": 8699840,
+        "score": 2.5
+      },
+      {
+        "count": 60,
+        "milliseconds": 941.5,
+        "heapCapacityBytes": 151388160,
+        "inputBytes": 8699840,
+        "score": 13.75
+      },
+      {
+        "count": 200,
+        "milliseconds": 996.7000000029802,
+        "heapCapacityBytes": 151388160,
+        "inputBytes": 8699840,
+        "score": 45
+      },
+      {
+        "count": 10,
+        "milliseconds": 1260.7999999970198,
+        "heapCapacityBytes": 151388160,
+        "inputBytes": 8699840,
+        "score": 2.5
+      },
+      {
+        "count": 60,
+        "milliseconds": 940.9000000059605,
+        "heapCapacityBytes": 151388160,
+        "inputBytes": 8699840,
+        "score": 13.75
+      },
+      {
+        "count": 200,
+        "milliseconds": 996.7999999970198,
+        "heapCapacityBytes": 151388160,
+        "inputBytes": 8699840,
+        "score": 45
+      },
+      {
+        "count": 10,
+        "milliseconds": 1257.7999999970198,
+        "heapCapacityBytes": 151388160,
+        "inputBytes": 8699840,
+        "score": 2.5
+      },
+      {
+        "count": 60,
+        "milliseconds": 939,
+        "heapCapacityBytes": 151388160,
+        "inputBytes": 8699840,
+        "score": 13.75
+      },
+      {
+        "count": 200,
+        "milliseconds": 1001.2999999970198,
+        "heapCapacityBytes": 151388160,
+        "inputBytes": 8699840,
+        "score": 45
+      },
+      {
+        "count": 10,
+        "milliseconds": 1260.7999999970198,
+        "heapCapacityBytes": 151388160,
+        "inputBytes": 8699840,
+        "score": 2.5
+      },
+      {
+        "count": 60,
+        "milliseconds": 939.2000000029802,
+        "heapCapacityBytes": 151388160,
+        "inputBytes": 8699840,
+        "score": 13.75
+      },
+      {
+        "count": 200,
+        "milliseconds": 1034.9000000059605,
+        "heapCapacityBytes": 151388160,
+        "inputBytes": 8699840,
+        "score": 45
+      },
+      {
+        "count": 10,
+        "milliseconds": 1297,
+        "heapCapacityBytes": 151388160,
+        "inputBytes": 8699840,
+        "score": 2.5
+      },
+      {
+        "count": 60,
+        "milliseconds": 940.2000000029802,
+        "heapCapacityBytes": 151388160,
+        "inputBytes": 8699840,
+        "score": 13.75
+      },
+      {
+        "count": 200,
+        "milliseconds": 992,
+        "heapCapacityBytes": 151388160,
+        "inputBytes": 8699840,
+        "score": 45
+      },
+      {
+        "count": 10,
+        "milliseconds": 1290.5,
+        "heapCapacityBytes": 151388160,
+        "inputBytes": 8699840,
+        "score": 2.5
+      },
+      {
+        "count": 60,
+        "milliseconds": 946.5,
+        "heapCapacityBytes": 151388160,
+        "inputBytes": 8699840,
+        "score": 13.75
+      },
+      {
+        "count": 200,
+        "milliseconds": 995.5999999940395,
+        "heapCapacityBytes": 151388160,
+        "inputBytes": 8699840,
+        "score": 45
+      }
+    ]
+  }
+}

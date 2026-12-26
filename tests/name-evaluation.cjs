@@ -25,7 +25,7 @@ const {chromium}=require('playwright');
    const source='data:image/jpeg;base64,'+fs.readFileSync(path.join(root,item.path)).toString('base64');
    for(const variation of item.variations||['original','tilt','blur','shadow','small','faint']) {
     const output=await page.evaluate(async({source,variation})=>{
-     const {recognizeHandwrittenName}=await import('./name-ocr.js');
+     const {readName,nameReaderStats}=await import('./name-client.js');
      const image=await createImageBitmap(await(await fetch(source)).blob());
      const scale=variation==='small'?.6:1,margin=30,c=document.createElement('canvas');
      c.width=Math.ceil(image.width*scale)+margin*2;c.height=Math.ceil(image.height*scale)+margin*2;
@@ -36,14 +36,14 @@ const {chromium}=require('playwright');
      if(variation==='shadow'){const g=ctx.createLinearGradient(0,0,c.width,0);g.addColorStop(0,'rgba(0,0,0,.32)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,c.width,c.height);}
      const src=variation==='original'?source:c.toDataURL();
      const start=performance.now();
-     const vote=await recognizeHandwrittenName(src,handwritingConsensus);
-     return {...vote,seconds:(performance.now()-start)/1000};
+     const vote=await readName(src,"handwritten");
+     return {...vote,worker:nameReaderStats(),seconds:(performance.now()-start)/1000};
     },{source,variation});
     const normalize=t=>String(t).normalize('NFKC').trim().replace(/\s+/g,' ').replace(/[.,;!?]+$/g,'').toUpperCase();
     const old=previousById.get(item.id+'|'+variation);
     results.push({id:item.id,row:item.row,expected:item.expected,sha256:item.sha256,split:item.split||(index<10?'development':'evaluation'),variation,
      baseline:old?.baseline??null,baselineExact:old?.baselineExact??null,previousName:old?.name??null,previousStatus:old?.status??null,
-     name:output.name,status:!output.name?'review':normalize(output.name)===normalize(item.expected)?'exact':'wrong',views:output.readings,enhancedText:output.enhancedText,seconds:output.seconds});
+     name:output.name,status:!output.name?'review':normalize(output.name)===normalize(item.expected)?'exact':'wrong',views:output.readings,enhancedText:output.enhancedText,worker:output.worker,seconds:output.seconds});
    }
    fs.writeFileSync(path.join(root,'results-fixed.json'),JSON.stringify(results,null,2));
    console.log(item.id,results.filter(r=>r.id===item.id).map(r=>r.status).join(','));

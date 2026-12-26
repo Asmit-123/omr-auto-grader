@@ -10,10 +10,19 @@ async function boot() {
         py.FS.writeFile(file, await response.text());
     }
     py.runPython("from grade_bridge import response");
+    let lastJob=null;
     self.onmessage = ({data}) => {
+        if(data.mode==="runtime-stats"){
+            self.postMessage({runtimeStats:{heapCapacityBytes:py._module.HEAPU8.byteLength,
+                temporaryFiles:["/tmp/feedback.rgba","/tmp/sheet.rgba"].filter(name=>py.FS.analyzePath(name).exists),lastJob},id:data.id});
+            return;
+        }
         const {pixels, ...job} = data;
+        const started=performance.now();
         try {
-            py.FS.writeFile("/tmp/sheet.rgba", new Uint8Array(pixels));
+            py.FS.writeFile("/tmp/sheet.rgba", new Uint8Array(pixels),{canOwn:true});
+            const inputOwned=py.FS.lookupPath("/tmp/sheet.rgba").node.contents.buffer===pixels;
+            lastJob={inputBytes:pixels.byteLength,inputOwned};
             py.globals.set("request_json",JSON.stringify(job));
             const result = JSON.parse(py.runPython("response(request_json)"));
             if (job.mode === "studio") result.studioId = job.id;
@@ -31,6 +40,7 @@ async function boot() {
             for (const name of ["/tmp/feedback.rgba","/tmp/sheet.rgba"]) {
                 if (py.FS.analyzePath(name).exists) py.FS.unlink(name);
             }
+            if(lastJob)lastJob.milliseconds=performance.now()-started;
         }
     };
     self.postMessage({ready:true});
