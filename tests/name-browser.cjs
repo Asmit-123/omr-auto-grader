@@ -1,5 +1,12 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const fixtureRoot=path.join(__dirname,'fixtures/names');
+const fixtures=JSON.parse(fs.readFileSync(path.join(fixtureRoot,'manifest.json'))).images.map(image=>{
+ const bytes=fs.readFileSync(path.join(fixtureRoot,image.file));
+ assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),image.sha256);
+ return {label:image.label,source:'data:image/png;base64,'+bytes.toString('base64')};
+});
 (async()=>{
  const browser=await chromium.launchPersistentContext('',{channel:process.env.BROWSER_CHANNEL||'chrome',headless:true});
  try {
@@ -16,9 +23,10 @@ const assert=require('node:assert/strict');
   await page.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:60000});
   await page.context().setOffline(true);
   await page.click('#save');
-  const output=await page.evaluate(async()=>{
+  const output=await page.evaluate(async fixtures=>{
    const c=canvas(700,100),ctx=c.getContext('2d');
-   function name(text){ctx.fillStyle='white';ctx.fillRect(0,0,700,100);ctx.fillStyle='black';ctx.font='48px Arial';ctx.fillText(text,20,65);}
+   const samples=await Promise.all(fixtures.map(async image=>({...image,bitmap:await bitmap(image.source)})));
+   function name(text){ctx.fillStyle='white';ctx.fillRect(0,0,700,100);ctx.drawImage(samples.find(image=>image.label===text).bitmap,0,0);}
    const {recognizeName}=await import('./name-ocr.js');const results=[];
    const {prepareNameLine}=await import('./name-image.js');
    let blankRejected=false,darkRejected=false;
@@ -40,7 +48,7 @@ const assert=require('node:assert/strict');
    const matched={name:val('student'),verified:$('verified').checked};
    namePoints=[[0,0],[1,1]];const pending=readCandidateName();photo(c);$('student').value='New Student';await pending;
    return {results,conflict,matched,staleName:val('student'),blankRejected,darkRejected,handwritingRuntimeLoaded,enhancedRuntimeLoaded};
-  });
+  },fixtures);
   for(const [expected,actual] of output.results)assert.equal(actual.toUpperCase(),expected.toUpperCase());
   assert.equal(output.conflict.name,'Different Person');assert.match(output.conflict.status,/differs/);
   assert.equal(output.conflict.verified,false);assert.equal(output.matched.name,'ASMIT KUMAR');

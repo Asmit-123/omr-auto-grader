@@ -1,0 +1,20 @@
+{
+  "source": "Original synthetic names rendered with Windows Chrome Canvas, 48px Arial at (20,65) on a white 700x100 canvas. Fixed pixels are used across operating systems.",
+  "images": [
+    {
+      "file": "printed-asmit.png",
+      "label": "ASMIT KUMAR",
+      "sha256": "293a5a0746d038b6905c2d9b29d910454372cb3fab98ec247dde2918ae721f87"
+    },
+    {
+      "file": "printed-jane.png",
+      "label": "Jane Smith",
+      "sha256": "57c3e2ee87d0c0183318d78f0ba82916f89b063a2f842973edba5a0abb8b464a"
+    },
+    {
+      "file": "printed-anne.png",
+      "label": "ANNE MARIE",
+      "sha256": "06ad1d7ae6da546c30ef36fcc394db019e7566d45df62da80365a72b6f5482f8"
+    }
+  ]
+}

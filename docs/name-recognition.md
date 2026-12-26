@@ -42,7 +42,7 @@ These cases have been used during development and are a regression set. They are
 
 [Per-case results](../benchmarks/name-recognition-results.csv), [the 12 end-to-end regressions](../benchmarks/name-regressions.csv), and [source metadata and hashes](../benchmarks/name-recognition-sources.json) are committed. Source images remain private and are not redistributed. The original Brown demonstration was downloaded from https://huggingface.co/datasets/Xenova/transformers.js-docs/resolve/main/handwriting.jpg for an earlier smoke test.
 
-All 250 Python tests and 20 JavaScript tests passed. Offline browser checks covered both handwriting runtimes, printed OCR, empty/dark crops, roster conflicts, stale-photo results, grading, reports and backups. The answer-detection and scoring code is unchanged.
+All 250 Python tests and 20 JavaScript tests passed. Offline browser checks covered both handwriting runtimes, fixed printed OCR fixtures, empty/dark crops, roster conflicts, stale-photo results, grading, reports and backups. Printed fixtures use identical PNG pixels across operating systems. A separately rendered Linux Arial example read Jane Smith as JANE SIMITH. That font-dependent miss remains a known printed-name limitation, and identity verification remains mandatory. A crop-normalization trial worsened the Windows result and was reverted. The answer-detection and scoring code is unchanged.
 
 ## Reproduce
 
