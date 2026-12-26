@@ -852,7 +852,7 @@ async function readCandidateName() {
       copyTo($("namePreview"),crop); $("namePreview").hidden=false;
       const ocr=await import("./name-ocr.js");
       if(mode==="handwritten") {
-        const vote=nameConsensus(await ocr.recognizeHandwrittenName(crop.toDataURL("image/png")));
+        const vote=await ocr.recognizeHandwrittenName(crop.toDataURL("image/png"),handwritingConsensus);
         if(!vote.name) throw Error("Handwriting readings disagree"+(vote.candidates.length?" ("+vote.candidates.join(" / ")+")":"")+". Verify the spelling manually.");
         suggestion=vote.name;
       } else suggestion=ocrName(await ocr.recognizeName(crop.toDataURL("image/png"),mode));

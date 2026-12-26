@@ -10,7 +10,7 @@ android {
         versionCode 91
         versionName '1.0.0-rc.2'
     }
-    androidResources { ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:<dir>__pycache__:!*.pyc:!CVS:!thumbs.db:!picasa.ini:!*~' }
+    androidResources { ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:<dir>__pycache__:!*.pyc:!*.partial:!CVS:!thumbs.db:!picasa.ini:!*~' }
     sourceSets.main.assets.srcDirs = ['../../omr_grader/camera', '../offline', "$buildDir/generated/engine"]
 }
 
@@ -19,4 +19,9 @@ tasks.register('copyEngine', Sync) {
     into "$buildDir/generated/engine"
 }
 
-preBuild.dependsOn copyEngine
+tasks.register('fetchNameModels', Exec) {
+    workingDir rootProject.projectDir.parentFile
+    commandLine(System.getenv('PYTHON') ?: 'python', '-m', 'android.fetch_name_models')
+}
+
+preBuild.dependsOn copyEngine, fetchNameModels

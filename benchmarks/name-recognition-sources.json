@@ -226,5 +226,12 @@
       "split": "evaluation-composite"
     }
   ],
-  "construction": "Pair source indices 10/11, 12/13, 14/15, 16/17 and 18/19. RGB, white canvas, 20 px borders, vertically centred images, inter-word gap max(height)//3. JPEG saved with Pillow defaults. No continuous full names were collected."
+  "construction": "Pair source indices 10/11, 12/13, 14/15, 16/17 and 18/19. RGB, white canvas, 20 px borders, vertically centred images, inter-word gap max(height)//3. JPEG saved with Pillow defaults. No continuous full names were collected.",
+  "validation": "These are regression cases used in development, not independent field validation. All 130 image/model traces were generated, final decisions replayed after repetition filtering, and 12 affected cases rerun end-to-end with the final reader.",
+  "regressions_end_to_end": 12,
+  "model_metadata": {
+    "omr_grader/camera/studio/ocr/models.json": "d8706e92f331cb799d49fa3cc322b0fb07ecc14069292c6420c68f8631a698f2",
+    "omr_grader/camera/studio/ocr/enhanced-model.json": "3325bbd8e5bd9dc47eec3c88f2fb6fe7c36df0f77264e78993cf341f0649248b"
+  },
+  "image_normalizer_sha256_lf": "c56cda30843e3c6d8aedbe3de414a3f2249b82d37f3d7a93b5577c350ffa4ff6"
 }

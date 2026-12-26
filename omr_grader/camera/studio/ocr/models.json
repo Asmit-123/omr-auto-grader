@@ -44,12 +44,6 @@
   {
     "model": "Xenova/trocr-small-handwritten",
     "revision": "02bea33ca09a70e2e2d91140a7e6e1a729606a5b",
-    "path": "handwritten/onnx/encoder_model_quantized.onnx",
-    "sha256": "2f29edbd925f8a49c9c7d1349895f960cf09d2efdc76fe23f957048d476e0d03"
-  },
-  {
-    "model": "Xenova/trocr-small-handwritten",
-    "revision": "02bea33ca09a70e2e2d91140a7e6e1a729606a5b",
     "path": "handwritten/onnx/decoder_model_merged_quantized.onnx",
     "sha256": "51076aa396ab5939c4668db9de901ad51765094b4c05c4c8c1f8ae2012ba1e08"
   },
@@ -106,5 +100,12 @@
     "revision": "56c1626ea0b4aab378f3228235be2e824d4256bd",
     "path": "printed/onnx/decoder_model_merged_quantized.onnx",
     "sha256": "f05fa0cb7db72c5c751c0d15a2dc53a61a43376b4af3567a85f0ed72280bcc2f"
+  },
+  {
+    "model": "Xenova/trocr-small-handwritten",
+    "revision": "02bea33ca09a70e2e2d91140a7e6e1a729606a5b",
+    "path": "handwritten/onnx/encoder_model.onnx",
+    "sha256": "f6a2c3ac23a426c85f8557f2763bf39cce7eeacf3004563762e023050ddc1fd9",
+    "precision": "FP32"
   }
 ]

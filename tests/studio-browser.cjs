@@ -18,7 +18,7 @@ const path = require("node:path");
     p.setDefaultTimeout(30000);
     const click = (s) => p.locator(s).click();
     await p.goto("http://127.0.0.1:8594/");
-    await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await p.waitForFunction(() => navigator.serviceWorker.controller, null, {timeout:60000});
     await p.context().setOffline(true);
     await p.reload();
     await p.waitForFunction(() =>

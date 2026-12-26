@@ -4,34 +4,49 @@ Studio shares the same name reader between Android and the web edition. Open a p
 
 OCR suggestions may have spelling errors or change letter case. Verify the name and roll against the original before saving. A roster conflict shows both names and preserves the existing entry. OCR does not infer a roll number from a name. It does not select an answer key or change answer grading. Changed photos invalidate pending suggestions. Saving waits for recognition to finish. Manual entry remains available on failure.
 
-## Offline models
+## Offline models and size
 
-The app bundles Transformers.js 2.17.2 (Apache 2.0), ONNX Runtime Web 1.14.0 (MIT) and the quantized encoder and merged decoder for Xenova/trocr-small-printed and Xenova/trocr-small-handwritten (Microsoft TrOCR, MIT). The individual licenses ship in `studio/ocr`. Model revisions and SHA-256 checksums are recorded in `studio/ocr/models.json`. Remote model loading is disabled. Only one OCR model is retained at a time. Bundled OCR assets add approximately 156 MB before ZIP compression. Mobile memory use and latency need physical-device testing.
+The app uses Transformers.js 2.17.2 (Apache 2.0) and ONNX Runtime Web 1.14.0 (MIT). The printed reader uses quantized TrOCR-small weights. Handwriting uses a TrOCR-small FP32 image encoder and INT8 decoder. Difficult cases can use TrOCR-base with an FP32 encoder and INT8 decoder. The model licenses are MIT, and license files ship under `studio/ocr`.
 
-## Handwriting improvements and validation
+The original quantized image encoder confused the tilted/blurred Robert samples. Using its higher-precision counterpart corrected those readings. The small model continued to confuse George with gorge. A larger model read George correctly from the original crop. It is used only when the lightweight checks disagree, and its answer must exactly match a candidate found by those checks. A larger model prediction by itself is insufficient to fill the name.
 
-The reader evaluates the original selected line and two normalized views. Normalization finds the ink bounds, adds white margins and compensates for small rotations up to six degrees. All three use the same bundled model. A name needs at least two matching readings, with a unique winning spelling. Disagreement requests manual review. Agreement is not a probability estimate and does not establish correctness. Initials, apostrophes and hyphens are supported. The original Brown demonstration now gives `brom`, `Brown`, `Brown`, with Brown as the suggestion.
+Model revisions, byte counts and SHA-256 hashes are pinned in `studio/ocr/models.json` and `studio/ocr/enhanced-model.json`. The larger assets are downloaded and verified by `python -m android.fetch_name_models` during builds and kept in an ignored local cache. They are bundled into the resulting apps. Source builds require an initial model download of approximately 597 MB. Installed Android apps make no model-download requests. Hosted Streamlit prepares the model assets in the background while its existing grading interface remains available.
 
-The benchmark uses 20 human-written word images representing 12 name labels from the test split of [the public IAM-word mirror](https://huggingface.co/datasets/priyank-m/IAM_words_text_recognition). Each image is tested in six conditions, giving 120 cases. Conditions are original, four-degree rotation, 0.6-pixel blur, a light-to-dark shadow gradient, 60% scale and faded ink. Five synthetic two-word lines concatenate pairs from the second ten source images. Original and rotated versions add ten composite cases. These composites use human-written word images but are not independently handwritten full names.
+Bundled OCR assets total approximately 818 MB before ZIP compression. The signed local APK is **847,887,005 bytes**, about 848 MB. This is a substantial size increase. Physical Android memory use, latency and operation remain unverified. The reader disposes the current model before switching to another one.
 
-The first ten source images were used for development. The second ten and their composites were held back from crop-parameter selection. This gives 60 development cases and 70 evaluation cases, not 130 independent writers. Writer identities are unavailable. The source corpus may overlap the pretrained model's training material, so these results cannot establish performance on unseen classroom names or Indian candidate names.
+The standalone browser package divides large models into 64 MiB cache entries and streams their original bytes to the loader. Core grading, basic OCR and enhanced OCR use separate caches. Reconstructed model bytes were verified against their source SHA-256 hashes. If a browser cannot cache the optional models, core offline grading remains available and names can be entered manually. Private browsing can have insufficient quota for the enhanced reader. Full offline OCR was tested in a normal persistent Chrome profile. The general grading workflow was also tested in a private browser context.
 
-| Set | Cases | Raw OCR exact | Updated exact | Review | Incorrect suggestion |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Development words and variations | 60 | 47 | 46 | 9 | 5 |
-| Evaluation words and variations | 60 | 58 | 57 | 3 | 0 |
-| Evaluation composites | 10 | 8 | 9 | 1 | 0 |
-| Total | 130 | 113 | 112 | 13 | 5 |
+## Recognition checks
 
-Exact comparison ignores case, normalizes spaces and removes trailing OCR punctuation. The baseline uses a single original-image inference with the same text cleanup. Incorrect suggestions fell from 17 to five. Four raw errors became exact, eight became review requests, and five previously exact readings were withheld for review. This trades some suggestion coverage for fewer incorrect suggestions. Three George cases still read gorge and two Robert cases read Roberts or Dobbs. An operator must check spelling, even when multiple views agree. No automatic spelling substitution from a name dictionary is performed.
+Five fixed handwriting views are evaluated. They comprise the original crop, two crops normalized with different white margins, and two shear-adjusted crops. Normalization corrects small rotations up to six degrees. The app requires corroboration across neutral and shear views. Unopposed valid readings can still corroborate a spelling after repeated decoder output has been rejected.
 
-[Per-case results](../benchmarks/name-recognition-results.csv) include source hashes, labels, transformations, raw outputs and all three readings. [Source metadata](../benchmarks/name-recognition-sources.json) includes the public row identifiers and hashes without redistributing images. The demonstration used for Brown is at https://huggingface.co/datasets/Xenova/transformers.js-docs/resolve/main/handwriting.jpg and is not redistributed.
+If these checks disagree, the larger model reads the original selected line. Its spelling must match an existing visual candidate. Initials, apostrophes and hyphens are supported. Repeated decoder sequences such as Robert. Robert are withheld instead of silently shortened. A genuinely repeated name such as Brown Brown can be entered manually. These checks use no dictionary of expected candidate names and no image-specific exceptions.
 
-Browser tests with external requests blocked check printed OCR, empty and dark crops, roster conflicts and invalidation of pending results after changing photos. Unit tests cover initials, punctuation, disagreements, empty name grids and multiple bubble marks. The answer-grading engine is unchanged. All 244 Python tests and 17 JavaScript tests passed.
+Every identity still requires operator verification. Agreement between models and image views is evidence, not a calibrated confidence score or proof of correctness.
+
+## Regression results
+
+The benchmark uses 20 human-written word images representing 12 name labels from the test split of [a public IAM-word mirror](https://huggingface.co/datasets/priyank-m/IAM_words_text_recognition). Each image is tested in six conditions, giving 120 cases. Conditions are original, four-degree rotation, 0.6-pixel blur, a light-to-dark shadow gradient, 60% scale and faded ink. Five synthetic two-word lines concatenate pairs of source images. Original and rotated versions add ten composite cases. These are 130 cases derived from 20 source images, and writer identities are unavailable.
+
+| Reader | Exact | Review | Incorrect suggestion |
+| --- | ---: | ---: | ---: |
+| Initial single raw OCR pass | 113 | 0 | 17 |
+| Previous v0.37 reader | 112 | 13 | 5 |
+| Current reader | 123 | 7 | 0 |
+
+All five prior mistakes now produce the correct spelling. They were George in the original, blurred and reduced-scale images, and Robert in the tilted and blurred images. Nine previously reviewed cases also became exact. Three formerly exact cases are now withheld, including the two repeated-name composites. The seven remaining reviews comprise difficult lighting/faded ink and the repeated-name composites.
+
+Exact comparison ignores case, normalizes spaces and removes trailing OCR punctuation. It preserves repeated names in the ground truth. The image/model readings were generated for all 130 cases. After a decoder-repetition filter was added, the final decision function was replayed over all recorded readings. No additional enhanced inference was missing. All 12 affected cases, including the five original errors and seven newly found repetition regressions, were then rerun end-to-end through the final reader with external requests blocked. All 12 were exact.
+
+These cases have been used during development and are a regression set. They are not independent classroom validation. The corpus may overlap pretrained-model training material. Zero incorrect suggestions in this small set establishes no guarantee for arbitrary handwriting or unseen Indian candidate names. The seven reviews require human input.
+
+[Per-case results](../benchmarks/name-recognition-results.csv), [the 12 end-to-end regressions](../benchmarks/name-regressions.csv), and [source metadata and hashes](../benchmarks/name-recognition-sources.json) are committed. Source images remain private and are not redistributed. The original Brown demonstration was downloaded from https://huggingface.co/datasets/Xenova/transformers.js-docs/resolve/main/handwriting.jpg for an earlier smoke test.
+
+All 250 Python tests and 20 JavaScript tests passed. Offline browser checks covered both handwriting runtimes, printed OCR, empty/dark crops, roster conflicts, stale-photo results, grading, reports and backups. The answer-detection and scoring code is unchanged.
 
 ## Reproduce
 
-Install the existing Python development dependencies and Playwright 1.56.1 with Chrome available. From the repository root, download the public subset into the ignored private folder and build the offline package.
+Install the existing Python development dependencies and Playwright 1.56.1 with Chrome available. From the repository root, prepare the public subset and offline package.
 
 ```text
 python -m benchmarks.name_samples
@@ -39,17 +54,18 @@ python -m android.package_studio
 python -m http.server 8594 --bind 127.0.0.1 --directory dist/studio-web
 ```
 
-In another terminal, run the image benchmark and the browser regression checks.
+In another terminal, run the image benchmark and browser checks.
 
 ```text
-node tests/name-evaluation.cjs private/name-evaluation
+node tests/name-evaluation.cjs private/name-evaluation 2
 node tests/name-browser.cjs
+node tests/studio-browser.cjs
 ```
 
-The benchmark verifies image hashes against the downloaded manifest. Compare these hashes with the committed source metadata before comparing runs. `results.json` stays in the private input directory. The composite construction is recorded in the source metadata.
+Compare downloaded source hashes with the committed metadata before comparing runs. Dataset downloads stop after repeated rate limits and should be retried later. The composite construction is recorded in the source metadata. Final model readings are written to `results-fixed.json` in the private input directory. `tests/name-replay.cjs` replays a combined 130-case trace with the final selection rules and asserts all five old errors are exact and that no incorrect suggestion remains.
 
-## v0.37 status
+## v0.37 status and preview
 
-The English identity workflow is implemented with editable OCR suggestions, configured vertical A–Z bubble names, roll bubbles, QR/barcodes, roster and duplicate checks, and mandatory identity verification. Full-page name location, alternative grid orientations and non-English scripts are outside this supported scope. The recorded handwriting errors mean this is not dependable unattended identification.
+The supported English identity workflow is implemented with editable name suggestions, configured vertical A–Z bubble names, roll bubbles, QR/barcodes, roster and duplicate checks, and mandatory identity verification. Full-page name location, alternative grid orientations and non-English scripts are outside this scope. Unattended identification remains unverified.
 
-The local preview APK is `dist/OMR-Grader-name-preview.apk`. Its metadata remains RC2 for local testing and it has not replaced the published RC2 release. Physical Android operation, memory use and latency remain unverified. Those device checks remain visible in the release evidence and the performance milestone. No v0.38 implementation work is included here.
+The local preview APK is `dist/OMR-Grader-name-preview.apk`. All 75 packaged assets match source. Its SHA-256 is `4debe7b4d3ca139c6e9f3e6f74e6612fb4ded1c33e383f8aa513ba2eaeaf736c`. Its version metadata remains RC2 for local testing, and it has not replaced the published RC2 download. Physical phone validation remains outstanding. No v0.38 implementation work is included.

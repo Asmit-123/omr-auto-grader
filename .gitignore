@@ -12,3 +12,4 @@ android/**/build/
 *.keystore
 *.apk
 /private/
+/omr_grader/camera/studio/ocr/enhanced/

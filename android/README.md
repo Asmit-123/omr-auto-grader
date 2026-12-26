@@ -306,3 +306,10 @@ Physical device testing remains open. In airplane mode, check cold startup,
 camera denial and retry, capture, image selection, saving and reopening local
 files, and memory use over a full class. Compare scores with independently
 marked real sheets before relying on them.
+
+
+### English handwriting preview build
+
+The current source includes a higher-precision English name reader and an enhanced offline fallback. See [name recognition evidence](../docs/name-recognition.md). The local preview APK is about 848 MB, and physical phone memory and latency checks remain outstanding. The published RC2 APK predates these changes.
+
+Gradle runs `python -m android.fetch_name_models` before building. The first build downloads approximately 597 MB of pinned model assets and verifies their hashes. Set the `PYTHON` environment variable if the required interpreter is not available as `python`. Subsequent builds reuse verified local files. The installed APK contains the models and retains camera-only permission.

@@ -7,7 +7,16 @@ function englishName(text) {
   return value;
 }
 function ocrName(text) {
-  return englishName(String(text).trim().replace(/^["“”]+|["“”,;:!?\.]+$/g,""));
+  const name=englishName(String(text).trim().replace(/^["“”]+|["“”,;:!?\.]+$/g,""));
+  const words=name.toUpperCase().split(" ").map(word=>word.replace(/\.$/,""));
+  const adjacent=words.some((word,index)=>index>0 && word.length>1 && word===words[index-1]);
+  let repeated=false;
+  for(let size=1;size<=words.length/2;size++) {
+    if(words.length%size===0 && words.slice(0,size).some(word=>word.length>1)
+        && words.every((word,index)=>word===words[index%size])) repeated=true;
+  }
+  if(adjacent || repeated) throw Error("The name reading repeats itself. Verify the name manually.");
+  return name;
 }
 function nameConsensus(texts) {
   const groups=new Map();
@@ -21,6 +30,25 @@ function nameConsensus(texts) {
   const winner=ordered[0];
   return {name:winner && winner.votes>=2 && winner.votes>(ordered[1]?.votes||0)?winner.name:"",
     candidates:ordered.map(item=>item.name)};
+}
+function handwritingConsensus(texts,enhancedText="") {
+  const neutral=nameConsensus(texts.slice(0,3));
+  const slanted=nameConsensus(texts.slice(3,5));
+  const candidates=[...new Set([...neutral.candidates,...slanted.candidates])];
+  let name=neutral.name && slanted.candidates.some(name=>name.toUpperCase()===neutral.name.toUpperCase())
+    ? neutral.name : "";
+  // After rejecting decoder loops, two unopposed readings in different
+  // geometry groups can still corroborate the same spelling.
+  if(!name && neutral.candidates.length===1 && slanted.candidates.length===1
+      && neutral.candidates[0].toUpperCase()===slanted.candidates[0].toUpperCase())
+    name=neutral.candidates[0];
+  if(!name && enhancedText) {
+    try {
+      const enhanced=ocrName(enhancedText);
+      if(candidates.some(candidate=>candidate.toUpperCase()===enhanced.toUpperCase())) name=enhanced;
+    } catch (_) { /* A larger model must agree with an existing visual reading. */ }
+  }
+  return {name,candidates};
 }
 function bubbleName(pixels, width, height, bounds, positions) {
   if (!Array.isArray(bounds) || bounds.length !== 4 || !bounds.every(Number.isFinite)
@@ -60,4 +88,4 @@ function bubbleName(pixels, width, height, bounds, positions) {
   }
   return englishName(name);
 }
-if(typeof module!=="undefined") module.exports={englishName,bubbleName,ocrName,nameConsensus};
+if(typeof module!=="undefined") module.exports={englishName,bubbleName,ocrName,nameConsensus,handwritingConsensus};

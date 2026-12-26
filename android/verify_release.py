@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 from zipfile import ZipFile
+from itertools import zip_longest
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -15,7 +16,7 @@ def sources(root=ROOT):
     expected = {"assets/engine.py": root / "omr_grader/engine.py"}
     for folder in (root / "android/offline", root / "omr_grader/camera"):
         for path in folder.rglob("*"):
-            if not path.is_file() or "__pycache__" in path.parts:
+            if not path.is_file() or "__pycache__" in path.parts or path.suffix == ".partial":
                 continue
             name = "assets/" + path.relative_to(folder).as_posix()
             if name in expected:
@@ -35,8 +36,11 @@ def verify_assets(archive, expected):
     if actual != set(expected):
         raise ValueError(f"Asset list differs: {sorted(actual.symmetric_difference(expected))}")
     for name, source in expected.items():
-        if archive.read(name) != source.read_bytes():
-            raise ValueError(f"Asset differs: {name}")
+        with archive.open(name) as packaged, source.open("rb") as local:
+            chunks = zip_longest(iter(lambda: packaged.read(1024*1024), b""),
+                                 iter(lambda: local.read(1024*1024), b""))
+            if any(left != right for left, right in chunks):
+                raise ValueError(f"Asset differs: {name}")
 
 
 def verify_badging(output, gradle):

@@ -1,0 +1,67 @@
+{
+  "model": "Xenova/trocr-base-handwritten",
+  "revision": "e301d1c4c4d4ece88f164518eb7aee07062eaca2",
+  "precision": "FP32 encoder and INT8 decoder",
+  "files": [
+    {
+      "path": "config.json",
+      "url": "https://huggingface.co/Xenova/trocr-base-handwritten/resolve/e301d1c4c4d4ece88f164518eb7aee07062eaca2/config.json",
+      "bytes": 4536,
+      "sha256": "cab1805dfa83add9c0fdad8418bd9b420a9ba7e90dab7216c371a857ac117201"
+    },
+    {
+      "path": "generation_config.json",
+      "url": "https://huggingface.co/Xenova/trocr-base-handwritten/resolve/e301d1c4c4d4ece88f164518eb7aee07062eaca2/generation_config.json",
+      "bytes": 185,
+      "sha256": "cce308da91e0d656e07404c70d4b9c9f5839d426f679eff6fda6dcc0e727e3b6"
+    },
+    {
+      "path": "onnx/decoder_model_merged_quantized.onnx",
+      "url": "https://huggingface.co/Xenova/trocr-base-handwritten/resolve/e301d1c4c4d4ece88f164518eb7aee07062eaca2/onnx/decoder_model_merged_quantized.onnx",
+      "bytes": 249597124,
+      "sha256": "624f81a5e10206b7757b08d1fa821a19b7cbbf3970385a934f3cf0529efdfc43"
+    },
+    {
+      "path": "onnx/encoder_model.onnx",
+      "url": "https://huggingface.co/Xenova/trocr-base-handwritten/resolve/e301d1c4c4d4ece88f164518eb7aee07062eaca2/onnx/encoder_model.onnx",
+      "bytes": 344487712,
+      "sha256": "0bece888fe151d9971052f81b60f14de9995de9f7c099927a08764b2be158836"
+    },
+    {
+      "path": "preprocessor_config.json",
+      "url": "https://huggingface.co/Xenova/trocr-base-handwritten/resolve/e301d1c4c4d4ece88f164518eb7aee07062eaca2/preprocessor_config.json",
+      "bytes": 378,
+      "sha256": "0860b87c599518cc75f8d9bdb2eaa99897406b76bbe273055a389c9f81c9c387"
+    },
+    {
+      "path": "quantize_config.json",
+      "url": "https://huggingface.co/Xenova/trocr-base-handwritten/resolve/e301d1c4c4d4ece88f164518eb7aee07062eaca2/quantize_config.json",
+      "bytes": 3111,
+      "sha256": "0299bec509b92f55dc399792b3568d8ae854b62c5631a6cf2b3788fabbb0b65c"
+    },
+    {
+      "path": "special_tokens_map.json",
+      "url": "https://huggingface.co/Xenova/trocr-base-handwritten/resolve/e301d1c4c4d4ece88f164518eb7aee07062eaca2/special_tokens_map.json",
+      "bytes": 957,
+      "sha256": "8293ae960b0a0852d4d3813118030a1149a3ed9fe37bc2e1e7b3c2e62eb2d4b7"
+    },
+    {
+      "path": "tokenizer.json",
+      "url": "https://huggingface.co/Xenova/trocr-base-handwritten/resolve/e301d1c4c4d4ece88f164518eb7aee07062eaca2/tokenizer.json",
+      "bytes": 2108614,
+      "sha256": "2f1a555a1ee93656b4e6f67aa75d492a843c225e5ef754bae24c36bd85851cd7"
+    },
+    {
+      "path": "tokenizer_config.json",
+      "url": "https://huggingface.co/Xenova/trocr-base-handwritten/resolve/e301d1c4c4d4ece88f164518eb7aee07062eaca2/tokenizer_config.json",
+      "bytes": 1376,
+      "sha256": "d665acdbbe99751cc7a2f1925d8dbd7a9b3bd9bc6bb843fea703caab20e5bc31"
+    },
+    {
+      "path": "vocab.json",
+      "url": "https://huggingface.co/Xenova/trocr-base-handwritten/resolve/e301d1c4c4d4ece88f164518eb7aee07062eaca2/vocab.json",
+      "bytes": 798293,
+      "sha256": "ed19656ea1707df69134c4af35c8ceda2cc9860bf2c3495026153a133670ab5e"
+    }
+  ]
+}

@@ -21,7 +21,9 @@ function inkBox(c) {
   return {left,top,width:right-left+1,height:bottom-top+1,
     score:rows.reduce((sum,n)=>sum+n*n,0),background};
 }
-export async function prepareNameLine(source,{padding=.6,deskew=true}={}) {
+export async function prepareNameLine(source,{padding=.6,deskew=true,shear=0}={}) {
+  if(!Number.isFinite(shear) || Math.abs(shear)>.4 || !Number.isFinite(padding) || padding<0 || padding>2)
+    throw Error("Check the name image settings.");
   const image=await createImageBitmap(await(await fetch(source)).blob());
   try {
     const scale=Math.min(1,1600/Math.max(image.width,image.height));
@@ -39,6 +41,14 @@ export async function prepareNameLine(source,{padding=.6,deskew=true}={}) {
         if(candidate.score>bestBox.score*1.08) {best=rotated;bestBox=candidate;}
       }
       c=best;box=bestBox;
+    }
+    if(shear) {
+      // A second geometry check exposes errors hidden by repeated neutral crops.
+      const extra=Math.ceil(Math.abs(shear)*c.height);
+      const slanted=makeCanvas(c.width+extra*2,c.height),s=slanted.getContext("2d");
+      s.fillStyle="white";s.fillRect(0,0,slanted.width,slanted.height);
+      s.transform(1,0,shear,1,extra-shear*c.height/2,0);s.drawImage(c,0,0);
+      c=slanted;box=inkBox(c);
     }
     const margin=Math.max(12,Math.round(box.height*padding));
     const out=makeCanvas(box.width+margin*2,box.height+margin*2),o=out.getContext("2d");

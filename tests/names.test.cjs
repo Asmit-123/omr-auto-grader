@@ -35,3 +35,31 @@ test('disagreement requires review and consensus is not fuzzy correction',()=>{
  assert.equal(nameConsensus(['Robert','1234','']).name,'');
  assert.equal(nameConsensus(['Gorge','Gorge','Gorge']).name,'Gorge');
 });
+
+test('handwriting requires agreement across crop and shear checks',()=>{
+ const {handwritingConsensus}=require('../omr_grader/camera/studio/names.js');
+ assert.equal(handwritingConsensus(['gorge','gorge.','gorge.','going','George']).name,'');
+ assert.equal(handwritingConsensus(['Dobbs','Robert','Robert','Dobbs.','Robert.']).name,'Robert');
+ assert.equal(handwritingConsensus(['Robert','Robert','Robert','','']).name,'');
+ assert.equal(handwritingConsensus(['Robert','Roberts','Dobbs','Robert','Robert']).name,'');
+ assert.equal(handwritingConsensus(['A. P. Kumar','A. P. Kumar','123','A. P. Kumar','']).name,'A. P. Kumar');
+});
+
+test('the enhanced model must match a visual candidate exactly',()=>{
+ const {handwritingConsensus}=require('../omr_grader/camera/studio/names.js');
+ const views=['gorge','gorge.','gorge.','going','George'];
+ assert.equal(handwritingConsensus(views,'George').name,'George');
+ assert.equal(handwritingConsensus(views,'Georges').name,'');
+ assert.equal(handwritingConsensus(views,'1234').name,'');
+ assert.equal(handwritingConsensus(['','','','',''],'George').name,'');
+});
+
+test('decoder repetitions are withheld without rewriting actual names',()=>{
+ const {ocrName,handwritingConsensus}=require('../omr_grader/camera/studio/names.js');
+ for(const text of ['Brown. Brown','Robert Robert','Mary Ann Mary Ann']) assert.throws(()=>ocrName(text),/repeats/);
+ assert.equal(englishName('Robert Robert'),'Robert Robert');
+ assert.equal(ocrName('A. A. Kumar'),'A. A. Kumar');
+ const views=['robert','Robert. Robert','Robert. Robert','Robert. Robert','Robert'];
+ assert.equal(handwritingConsensus(views).name,'robert');
+ assert.equal(handwritingConsensus(views,'Robert').name.toUpperCase(),'ROBERT');
+});

@@ -1,0 +1,13 @@
+id,variation,expected,name,status,views,enhancedText
+iam-1315.jpg,tilt,Robert,Robert,exact,"[""Dobbs"", ""Robert"", ""Robert"", ""Dobbs."", ""Robert.""]",
+iam-1315.jpg,blur,Robert,Robert,exact,"[""above"", ""Robert"", ""Robert"", ""Roberts"", ""Robert""]",
+iam-1004.jpg,original,George,george,exact,"[""gorge"", ""gorge."", ""gorge."", ""going"", ""George""]",george
+iam-3332.jpg,original,Brown,brown,exact,"[""brown"", ""Brown. Brown."", ""Brown. Brown"", ""Brown. Brown"", ""Brown""]",
+iam-3965.jpg,original,Robert,robert,exact,"[""robert"", ""Robert. Robert"", ""Robert. Robert"", ""Robert. Robert"", ""Robert""]",
+iam-1004.jpg,blur,George,george,exact,"[""gorge"", ""gorge."", ""gorge."", ""going"", ""George""]",george
+iam-3965.jpg,small,Robert,Robert,exact,"[""Robert. Robert"", ""Robert"", ""Robert. Robert"", ""Robert. Robert"", ""Robert""]",
+iam-5453.jpg,original,Brown,brown,exact,"[""brown"", ""Brown. Brown."", ""Brown. Brown."", ""Brown. Brown"", ""Brown.""]",
+iam-1004.jpg,small,George,george,exact,"[""gorge"", ""gorge."", ""gorge."", ""going"", ""George""]",george
+iam-5453.jpg,tilt,Brown,Brown,exact,"[""Brown."", ""Brown. Brown."", ""Brown. Brown"", ""Brown. Brown"", ""Brown""]",
+iam-6037.jpg,tilt,George,George,exact,"[""George"", ""George. George"", ""George. George"", ""George. George"", ""George""]",
+iam-5453.jpg,small,Brown,Brown,exact,"[""Brown. Brown."", ""Brown."", ""Brown. Brown."", ""Brown. Brown"", ""Brown""]",

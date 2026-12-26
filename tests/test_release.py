@@ -63,3 +63,24 @@ def test_asset_inventory(tmp_path):
             archive.writestr("assets/stale.js", b"duplicate")
         with pytest.raises(ValueError, match="Duplicate entries"):
             verify_assets(archive, expected)
+
+def test_asset_comparison_checks_the_last_chunk(tmp_path):
+    source = tmp_path / "weights.onnx"
+    data = b"x" * (2 * 1024 * 1024 + 17)
+    source.write_bytes(data)
+    with ZipFile(BytesIO(), "w") as archive:
+        archive.writestr("classes.dex", b"code")
+        archive.writestr("AndroidManifest.xml", b"manifest")
+        archive.writestr("assets/weights.onnx", data[:-1] + b"y")
+        with pytest.raises(ValueError, match="Asset differs"):
+            verify_assets(archive, {"assets/weights.onnx": source})
+
+def test_incomplete_model_downloads_are_not_assets(tmp_path):
+    from android.verify_release import sources
+    folder = tmp_path / "omr_grader/camera/studio/ocr/enhanced"
+    folder.mkdir(parents=True)
+    (folder / "model.onnx").write_bytes(b"complete")
+    (folder / "model.onnx-123.partial").write_bytes(b"incomplete")
+    expected = sources(tmp_path)
+    assert "assets/studio/ocr/enhanced/model.onnx" in expected
+    assert not any(name.endswith(".partial") for name in expected)
