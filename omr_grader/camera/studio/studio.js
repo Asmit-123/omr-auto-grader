@@ -2289,7 +2289,7 @@ function setEngineState(state) {
   $("read").disabled=!ready || busy;$("teacherPhoto").disabled=!ready || busy;
   $("retryEngine").hidden=ready;$("retryEngine").disabled=!failed;
   if(failed)say("The offline engine stopped. Restart it and read the photo again. Saved results are unchanged.",true);
-  else if(!busy && !dirty)say(ready?"Offline engine ready.":"Starting the offline engine…");
+  else if(!busy && !dirty && !recovering)say(ready?"Offline engine ready.":"Starting the offline engine…");
 }
 function startOfflineEngine(){
   window.studioWorker?.terminate();setEngineState("starting");

@@ -32,10 +32,10 @@ The answer-detection engine, scoring rules, model weights and name-selection rul
 
 ## Local preview
 
-`dist/OMR-Grader-v039-workspace-preview.apk` is the signed local Android preview, with 78 assets matching source and camera permission only. Size: 847,911,812 bytes. SHA-256:
+`dist/OMR-Grader-v039-workspace-preview.apk` is the signed local Android preview, with 78 assets matching source and camera permission only. Size: 847,911,817 bytes. SHA-256:
 
 ```text
-3498dc6eba3331d1db1b1d77a126dbd64e636710efef5491dfabfd1e406374d2
+c384a657e5d74aee86746a539fd63c183d325c6320b38af44a18e873ba351473
 ```
 
 The offline web package is built at `dist/studio-web.zip`. As with the preceding milestones, Android metadata remains `1.0.0-rc.2`, build 91; this is not a new official release tag and does not replace the published RC2 download.

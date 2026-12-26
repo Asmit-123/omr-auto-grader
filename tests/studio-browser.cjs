@@ -108,6 +108,7 @@ const path = require("node:path");
     assert.match(await p.locator("#ranking").innerText(), /11\.5/);
     await click("[data-view=data]");
     await p.locator("#versions option").first().waitFor({ state: "attached" });
+
     await click("#recover");
     await p.waitForFunction(() =>
       document.querySelector("#name").value.startsWith("Recovered"),
@@ -141,6 +142,8 @@ const path = require("node:path");
     await p.evaluate(() => localStorage.setItem("omr.studio.1", "invalid"));
     await p.reload();
     await p.locator("#versions option").first().waitFor({ state: "attached" });
+    await p.waitForFunction(()=>!document.querySelector("#read").disabled);
+    assert.match(await p.innerText("#status"),/Library unreadable/);
     await click("#recover");
     await p.locator("[data-view=setup]").click();
     await p.locator("#library").waitFor();
