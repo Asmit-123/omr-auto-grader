@@ -1404,16 +1404,26 @@ _UNCLEAR = ("Too many bubble interiors are unclear. Use a higher resolution "
             "photo in even lighting so empty bubbles are white.")
 
 
-def _unclear_interiors(fills, counts):
+def _unclear_interiors(fills, counts, grid_sizes=None):
     # At low resolution thick outlines can bleed into the interior of
     # nearly every bubble. A high sheet-wide background plus many weak
     # secondary marks makes a numeric score unsafe, even with review flags.
-    if len(counts) >= 3:
-        real = fills[np.arange(fills.shape[1]) < np.asarray(counts)[:, None]]
+    def unclear(values, options):
+        if len(options) < 3:
+            return False
+        real = values[np.arange(values.shape[1]) < np.asarray(options)[:, None]]
         weak = real[(real > 0) & (real < .85)]
-        if (weak.size >= .5 * real.size and np.median(weak) >= .15
-                and np.count_nonzero((weak >= .30) & (weak <= .55)) >= .05 * real.size):
+        return (weak.size >= .5 * real.size and np.median(weak) >= .15
+                and np.count_nonzero((weak >= .30) & (weak <= .55)) >= .05 * real.size)
+
+    if unclear(fills, counts):
+        return True
+    # A blurred panel can be hidden by clean panels in a sheet-wide average.
+    offset = 0
+    for size in grid_sizes or []:
+        if unclear(fills[offset:offset+size], counts[offset:offset+size]):
             return True
+        offset += size
     return False
 
 
@@ -1438,7 +1448,7 @@ def read_marked_key(image: np.ndarray) -> KeyReading:
         faint.update(start + i for i in light)
         fills[start:start+len(grid.rows), :values.shape[1]] = values
         start += len(grid.rows)
-    if _unclear_interiors(fills, counts):
+    if _unclear_interiors(fills, counts, [len(grid.rows) for grid in grids]):
         raise ValueError(_UNCLEAR)
     threshold = mark_threshold(fills, cfg)
     answers = []
@@ -1586,7 +1596,7 @@ def grade_image(img_bgr: np.ndarray, cfg: OMRConfig, *,
     if detect:
         # Every auto-detected bubble has an explicit centre.
         cw, ch = gw // max(counts), gh // max(sizes)
-    if detect and _unclear_interiors(fills, counts):
+    if detect and _unclear_interiors(fills, counts, sizes):
         return _fail(_UNCLEAR, stages)
     if recovered:
         # Secondary detection is restricted to unequivocal interior measurements.
