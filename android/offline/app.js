@@ -628,3 +628,5 @@ window.addEventListener("message",async event=>{
     if((job.mode==="studio" || (job.mode==="teacher" && job.workspaceKey)) && typeof job.id==="string" && job.pixels instanceof ArrayBuffer)
         worker.postMessage(job,[job.pixels]);
 });
+
+window.studioStreamDestination=(token,opened)=>$("studioFrame").contentWindow.postMessage({studioDestination:{token,opened}},location.origin);

@@ -47,9 +47,9 @@ Unmarked pages can be rotationally ambiguous. A failed upright read may be retri
 
 ## Storage and privacy
 
-Studio stores keys, detected and confirmed selections, confidence information, identity, and duplicate-photo fingerprints locally. It does not put photos in Studio backups. Streamlit receives a JPEG for processing and holds the last response in the current session. Android and the standalone offline edition grade on the device. Use a trusted deployment for student data.
+Studio stores keys, detected and confirmed selections, confidence information, identity and duplicate-photo fingerprints in transactional device storage. Unfinished working photos, review drafts and queued sheets can be resumed from the library. Verified transfers can optionally include those photos for a fresh read; compatible version-1 backups contain saved responses without photos. See the [storage and transfer guide](storage-transfer.md). Streamlit receives a JPEG for processing and holds the last response in the current session. Android and the standalone offline edition grade on the device. Use a trusted deployment for student data.
 
-Use **Backup** to transfer a JSON file between devices or browser profiles. Treat this unencrypted file as private. Imports merge by exam ID and roll. Conflicting records or rules stop the import. No background cloud synchronization is enabled. The reminder tracks backup requests, not completion of a native save dialog. Verify that the file exists before clearing device or browser data. Keep another copy before changing a key.
+Use **Backup → Export verified transfer** to transfer between devices or browser profiles with a preview, explicit conflict choices and a receiving receipt. Compatible version-1 JSON backups remain available through the original backup controls. Treat this unencrypted file as private. Imports merge by exam ID and roll. Conflicting records or rules stop the import. No background cloud synchronization is enabled. The reminder tracks backup requests, not completion of a native save dialog. Verify that the file exists before clearing device or browser data. Keep another copy before changing a key.
 
 ## Installable browser edition
 

@@ -22,8 +22,8 @@
       ><button data-view="results">Reports</button
       ><button data-view="data">Backup</button>
     </nav>
-    <div id="status" role="status"></div><button id="retryEngine" hidden>Restart offline engine</button>
-    <main>
+    <div id="status" role="status"></div><p id="saveState" role="status">Opening local storage…</p><button id="retryEngine" hidden>Restart offline engine</button>
+    <main id="workspaceContent">
       <section id="home">
         <div class="card workspace-intro">
           <small>YOUR EXAMS</small><h2>One place to pick up your work</h2>
@@ -197,7 +197,7 @@
       </section>
       <section id="scan" hidden>
         <div class="card">
-          <h2 id="scanTitle">Capture</h2>
+          <p id="scanSaveState" role="status"></p><button id="retryScanSave" hidden>Retry scan save</button><h2 id="scanTitle">Capture</h2>
           <div class="two">
             <label>Paper set<select id="set"></select></label
             ><label
@@ -317,6 +317,18 @@
       </section>
       <section id="data" hidden>
         <div class="card">
+          <h2>Transfer between devices</h2>
+          <p>Export a verified transfer, open it on the other device and review the preview. Return its receipt to confirm accepted and skipped exams. Files contain private keys and student data.</p>
+          <label class="check"><input id="transferPhotos" type="checkbox" />Include unfinished scan photos and queued sheets</label><p>Imported photos must be read and verified again. Leave this off to transfer keys and saved results only.</p><button id="transferExport" class="primary">Export verified transfer</button><button id="shareTransfer" hidden>Share prepared transfer</button>
+          <label>Preview incoming transfer<input id="transferFile" type="file" accept="application/octet-stream,.json" /></label>
+          <p id="transferStatus" role="status"></p>
+          <div id="transferPreview" hidden><div id="transferRows"></div><button id="transferApply">Import preview</button><button id="transferCancel">Cancel preview</button></div>
+          <button id="receiptDownload">Export last receiving receipt</button>
+          <label>Confirm an outgoing transfer<input id="receiptFile" type="file" accept="application/octet-stream,.json" /></label>
+          <div id="transferHistory"></div>
+        </div>
+        <div class="card"><h2>Device storage</h2><p id="quotaInfo"></p><button id="persistStorage">Request persistent storage</button></div>
+        <div class="card">
           <h2>Recovery copies</h2>
           <p id="snapshotState">
             The last three saved versions stay on this device. Export a separate
@@ -360,6 +372,7 @@
     <script src="rules.js"></script>
     <script src="names.js"></script>
     <script src="workspace.js"></script>
+    <script src="storage.js"></script><script src="transfer.js"></script><script src="storage-ui.js"></script>
     <script src="studio.js"></script>
   </body>
 </html>

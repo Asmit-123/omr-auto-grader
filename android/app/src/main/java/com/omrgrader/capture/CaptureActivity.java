@@ -33,6 +33,7 @@ public final class CaptureActivity extends Activity {
     private WebView screen;
     private PermissionRequest pending;
     private byte[] pendingExport;
+    private String studioStreamToken;
     private ValueCallback<Uri[]> picker;
 
     @Override public void onCreate(Bundle state) {
@@ -199,6 +200,26 @@ public final class CaptureActivity extends Activity {
             }
         }
 
+        @JavascriptInterface public void chooseStudioStream(String type, String token) {
+            if (type == null || !java.util.Arrays.asList("pdf", "xlsx", "json").contains(type)
+                    || token == null || !token.matches("[0-9a-f]{16}")) return;
+            runOnUiThread(() -> {
+                if (studioStreamToken != null || pendingExport != null || streamOutput != null) {
+                    studioDestination(token, false); return;
+                }
+                studioStreamToken = token;
+                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
+                intent.setType("json".equals(type) ? "application/json" : "application/octet-stream");
+                intent.putExtra(Intent.EXTRA_TITLE, "OMR-Studio-" + System.currentTimeMillis() + "." + type);
+                try { startActivityForResult(intent, STREAM_SAVE); }
+                catch (android.content.ActivityNotFoundException error) {
+                    studioStreamToken = null; studioDestination(token, false);
+                }
+            });
+        }
+
         @JavascriptInterface public void saveStudio(String type, String base64) {
             if (base64 == null || base64.length() > 35000000) return;
             String mime;
@@ -219,6 +240,10 @@ public final class CaptureActivity extends Activity {
             if (name == null || !name.matches("[A-Za-z0-9-]{1,50}") || data == null) return;
             export(data.getBytes(StandardCharsets.UTF_8), "text/csv", name, ".csv");
         }
+    }
+
+    private void studioDestination(String token, boolean opened) {
+        screen.evaluateJavascript("studioStreamDestination(" + org.json.JSONObject.quote(token) + "," + opened + ")", null);
     }
 
     private void export(byte[] data, String type, String name, String extension) {
@@ -254,7 +279,9 @@ public final class CaptureActivity extends Activity {
         }
         if (request == STREAM_SAVE) {
             boolean opened = result == RESULT_OK && data != null && bridge.begin(data.getData());
-            screen.evaluateJavascript("streamDestination(" + opened + ")", null);
+            if (studioStreamToken != null) {
+                String token = studioStreamToken; studioStreamToken = null; studioDestination(token, opened);
+            } else screen.evaluateJavascript("streamDestination(" + opened + ")", null);
             return;
         }
         if (request != SAVE) return;

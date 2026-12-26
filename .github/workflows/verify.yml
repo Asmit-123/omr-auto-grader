@@ -51,6 +51,7 @@ jobs:
           trap 'kill "$server"' EXIT
           node tests/studio-browser.cjs
           node tests/workspace-browser.cjs
+          node tests/storage-browser.cjs
           python -m streamlit run app.py --server.headless true --server.port 8501 > "$RUNNER_TEMP/workspace-server.log" 2>&1 &
           webserver=$!
           trap 'kill "$server" "$webserver"' EXIT

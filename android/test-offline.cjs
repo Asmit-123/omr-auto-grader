@@ -29,9 +29,10 @@ const fs=require('node:fs'), assert=require("node:assert/strict");
  await page.addInitScript(()=>{
     window.exportsSaved={};
     window.LocalExport={
-        chooseStream(csv){window.parts=[];window.csvStream=csv;streamDestination(true)},
+        chooseStream(csv){window.parts=[];window.studioStream=false;window.csvStream=csv;streamDestination(true)},
+        chooseStudioStream(type,token){window.parts=[];window.studioStream=true;parent.studioStreamDestination(token,!window.cancelStudioSave)},
         appendStream(chunk){parts.push(Uint8Array.from(atob(chunk),c=>c.charCodeAt(0)));return true},
-        closeStream(){if(csvStream)window.answersCSV=new Blob(parts);else window.backupBlob=new Blob(parts);return true},
+        closeStream(){if(window.studioStream){window.studioBlob=new Blob(parts);window.studioStream=false;return true}if(csvStream)window.answersCSV=new Blob(parts);else window.backupBlob=new Blob(parts);return true},
         saveCsv(name, text){exportsSaved[name]=text},
         saveImage(data){exportsSaved.image=data.length}
     };
@@ -57,7 +58,7 @@ const fs=require('node:fs'), assert=require("node:assert/strict");
  },'data:image/jpeg;base64,'+fs.readFileSync("samples/sheet2.jpg").toString("base64"));
  await page.goto("https://appassets.androidplatform.net/index.html"+(firstLaunch?"":"?classic=1"));
  if(firstLaunch){
-   const workspace=page.frameLocator("#studioFrame");await workspace.locator("#home").waitFor();
+   const workspace=page.frameLocator("#studioFrame");await workspace.locator("#home").waitFor();await workspace.locator(".exam-entry[data-source=studio]").waitFor();
    assert.equal(await workspace.locator(".exam-entry[data-source=studio]").count(),1);
    await workspace.locator('.exam-entry[data-source=studio] [data-target=setup]').click();
    await workspace.locator('#teacherPhoto').setInputFiles('tests/fixtures/workspace/key.png');
@@ -66,8 +67,19 @@ const fs=require('node:fs'), assert=require("node:assert/strict");
    await page.evaluate(()=>worker.onerror());
    await workspace.locator('#retryEngine').waitFor();await workspace.locator('#retryEngine').click();
    await page.waitForFunction(()=>engineReady);
+   await workspace.locator('[data-view=data]').click();
+   await workspace.locator('#transferExport').click();
+   await workspace.locator('body').evaluate(async()=>{const start=performance.now();while(!window.studioBlob){if(performance.now()-start>10000)throw Error('Native streamed export missing');await new Promise(r=>setTimeout(r,50));}});
+   const transfer=await workspace.locator('body').evaluate(async()=>JSON.parse(await window.studioBlob.text()));
+   assert.equal(transfer.format,'OMR-TRANSFER');assert.equal(transfer.payload.exams.length,1);
+   await workspace.locator('body').evaluate(()=>{window.cancelStudioSave=true;});
+   await workspace.locator('#backup').click();await workspace.getByText(/Save cancelled/).waitFor();
+   assert.equal(await workspace.locator('body').evaluate(()=>localStorage.getItem('omr.studio.backup')),null);
+   await workspace.locator('body').evaluate(()=>{window.cancelStudioSave=false;});
+   await workspace.locator('[data-view=home]').click();
    await workspace.locator("#classicTools").click();firstLaunch=false;
    console.log('Android startup library and shared teacher-key draft passed offline');
+
  }
  await page.waitForFunction(()=>!document.getElementById('controls').disabled);
  }
@@ -116,6 +128,7 @@ const fs=require('node:fs'), assert=require("node:assert/strict");
  assert.equal(await studio.locator("#roll").inputValue(),"0123");
  await studio.locator("#verified").check();
  await studio.locator("#record").click();
+ await studio.locator("body").evaluate(async()=>{const start=performance.now();while(recording||storageSaving||raw){if(performance.now()-start>10000)throw Error(document.querySelector("#status").textContent);await new Promise(r=>setTimeout(r,30));}});
  await studio.locator('[data-view=results]').click();
  assert.match(await studio.locator("#ranking").innerText(),/0123/);
  await studio.locator("[data-view=home]").click();

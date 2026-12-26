@@ -26,7 +26,7 @@ function wrap(fn) {
   };
 }
 function click(id, fn) {
-  $(id).onclick = wrap(fn);
+  $(id).onclick = wrap(async (...args)=>{requireThat(storageReady||["theme","retryEngine"].includes(id),"Local storage is still opening. Reload if it remains unavailable.");requireThat(!storageSaving&&!recording,"Wait for the current save to finish.");return await fn(...args);});
 }
 function tell(type, body) {
   parent.postMessage(
@@ -48,6 +48,7 @@ let db = { version: 1, exams: [] },
   manual = [],
   calibrating = false,
   busy = false,
+  recording = false,
   queue = [],
   stream,
   overlay = true,
@@ -56,9 +57,7 @@ let db = { version: 1, exams: [] },
   timer,
   lastHash;
 const storageKey = "omr.studio.1";
-let classic,
-  snapshots,
-  recovering = false;
+let classic, recovering = false;
 function checkedLibrary(saved) {
   requireThat(
     saved?.version === 1 &&
@@ -70,49 +69,13 @@ function checkedLibrary(saved) {
   saved.exams.forEach(validate);
   return saved;
 }
-function restoreLibrary(backup) {
+async function restoreLibrary(backup) {
   checkedLibrary(backup);
   if (!confirm("Replace unreadable storage with this backup?")) return;
-  persist(backup);
+  await persist(backup);
   location.reload();
 }
-function connectSnapshots() {
-  if (!snapshots)
-    snapshots = new Promise((resolve, reject) => {
-      const request = indexedDB.open("omr.studio.recovery", 1);
-      request.onupgradeneeded = () =>
-        request.result.createObjectStore("versions", { autoIncrement: true });
-      request.onerror = () => reject(request.error);
-      request.onsuccess = () => resolve(request.result);
-    });
-  return snapshots;
-}
-async function versions(action, value) {
-  const connection = await connectSnapshots();
-  return new Promise((resolve, reject) => {
-    const tx = connection.transaction(
-      "versions",
-      action === "list" ? "readonly" : "readwrite",
-    );
-    const store = tx.objectStore("versions");
-    let request;
-    if (action === "save") {
-      store.add({ time: Date.now(), json: value });
-      const keys = store.getAllKeys();
-      keys.onsuccess = () =>
-        keys.result.slice(0, -3).forEach((k) => store.delete(k));
-    } else if (action === "clear") store.clear();
-    else request = store.getAll();
-    tx.oncomplete = () => resolve(request?.result.reverse());
-    tx.onabort = () => reject(tx.error);
-  });
-}
-function snapshot(json) {
-  versions("save", json).catch(() => {
-    $("snapshotState").textContent =
-      "Automatic copy failed. Export a backup now.";
-  });
-}
+async function versions(action,value){return studioStore.versions(action,value);}
 async function listVersions() {
   const items = await versions("list");
   $("versions").replaceChildren(
@@ -145,7 +108,7 @@ async function recover() {
     )
   )
     return;
-  persist({ ...db, exams: [...copies, ...db.exams], active: copies[0].id });
+  await persist({ ...db, exams: [...copies, ...db.exams], active: copies[0].id });
   loadExam(copies[0]);
   view("setup");
 }
@@ -296,27 +259,23 @@ function printedRoll(image, digits) {
   return roll;
 }
 
-function persist(next, retain = true) {
-  const json = JSON.stringify(next);
-  requireThat(
-    localStorage.getItem(storageKey) === lastHash,
-    "Studio changed in another tab. Reload before saving.",
-  );
-  localStorage.setItem(storageKey, json);
-  lastHash = json;
-  db = next;
-  if (retain) snapshot(json);
+async function persist(next, retain = true, options={}) {
+  requireThat(!storageSaving,"Wait for the current local save to finish.");
+  next=structuredClone(next);checkedLibrary(next);storageSaving=true;$("workspaceContent").inert=true;storageStatus("Saving on this device…");
+  try{
+    const removed=db.exams.filter(x=>!next.exams.some(n=>n.id===x.id)).map(x=>x.id);
+    const revision=await studioStore.commit(JSON.stringify(next),lastHash,{retain,...options,clearScans:[...removed,...(options.clearScans||[])]});
+    lastHash=revision;db=next;
+    scanIndex=scanIndex.filter(x=>![...removed,...(options.clearScans||[])].includes(x.examId));
+    for(const scan of options.scans||[])scanIndex=[...scanIndex.filter(x=>x.examId!==scan.examId),{examId:scan.examId,updated:scan.updated,revision:1}];
+    notifyRevision();storageStatus("Saved on this device");await refreshScanIndex().catch(()=>{});
+  }catch(error){storageStatus("Save failed. Previous data is unchanged. "+error.message,true);throw error;}
+  finally{storageSaving=false;$("workspaceContent").inert=recording;}
 }
-function saveExam(next) {
-  validate(next);
-  next.updated = Date.now();
-  persist({
-    ...db,
-    active: next.id,
-    exams: [next, ...db.exams.filter((x) => x.id !== next.id)],
-  });
-  exam = next;
-  fillLibrary();
+async function saveExam(next, options={}) {
+  validate(next);next={...next,updated:Date.now()};
+  await persist({...db,active:next.id,exams:[next,...db.exams.filter(x=>x.id!==next.id)]},true,options);
+  exam=db.exams.find(x=>x.id===next.id);fillLibrary();
 }
 function blank() {
   return {
@@ -431,7 +390,7 @@ function readForm() {
     roster: parseRoster(val("roster")),
   });
 }
-function saveForm() {
+async function saveForm() {
   const draft = readForm();
   if (exam.results.length) {
     const changed = exam.results.filter(
@@ -448,21 +407,23 @@ function saveForm() {
     )
       return;
   }
-  saveExam(draft);
-  loadExam(draft);
+  await saveExam(draft);
+  loadExam(exam);
   say("Saved. Reports now use these keys and rules.");
 }
 function view(id) {
-  if (busy || readingName) throw Error("Wait for reading to finish or cancel name reading first.");
+  requireThat(storageReady,"Local storage is still opening.");
+  if (storageSaving || recording || busy || readingName) throw Error("Wait for reading to finish or cancel name reading first.");
   requireThat(
     !dirty || id === "setup",
     "Save your exam edits before continuing.",
   );
   if (id !== "scan") stopCamera();
   if (["home", "legacy", "setup", "design", "data"].includes(id) && (raw || queue.length)) {
+    canLeaveScan();
     if (
       !confirm(
-        "Discard the open scan and queued photos before editing the exam?",
+        "Keep this unfinished scan on this device and leave it for later?",
       )
     )
       return;
@@ -481,7 +442,7 @@ function view(id) {
   if (id === "results") reports();
   if (id === "design") design();
   if (id === "data") {
-    storageInfo();
+    storageInfo();refreshStorageInfo().catch(e=>say(e.message,true));
     listVersions().catch(() =>
       say("Recovery unavailable. Export a backup.", true),
     );
@@ -500,14 +461,18 @@ function storageInfo() {
 }
 async function download(name, blob) {
   if (android) {
-    requireThat(
-      blob.size < 25 * 1024 * 1024,
-      "Document exceeds the Android export limit.",
-    );
-    const fr = new FileReader();
-    fr.onload = () =>
-      LocalExport.saveStudio(name.split(".").pop(), fr.result.split(",")[1]);
-    fr.readAsDataURL(blob);
+    const token=uid();
+    const opened=new Promise((resolve,reject)=>{const timer=setTimeout(()=>{nativeDestinations.delete(token);reject(Error("Save was not confirmed. Check your folder before trying again."));},300000);nativeDestinations.set(token,{resolve,reject,timer});});
+    LocalExport.chooseStudioStream(name.split(".").pop(),token);
+    await opened;
+    try{
+      for(let offset=0;offset<blob.size;offset+=262144){
+        const bytes=new Uint8Array(await blob.slice(offset,offset+262144).arrayBuffer());let text="";
+        for(let i=0;i<bytes.length;i+=8192)text+=String.fromCharCode(...bytes.subarray(i,i+8192));
+        requireThat(LocalExport.appendStream(btoa(text)),"File write failed. Discard the partial export and try again.");
+      }
+      requireThat(LocalExport.closeStream(),"File could not be closed. Check the destination and try again.");
+    }catch(error){LocalExport.closeStream();throw error;}
   } else {
     const a = el("a", "");
     a.download = name;
@@ -872,7 +837,7 @@ async function readCandidateName() {
       $("nameStatus").textContent="Read “"+suggestion+"”, which differs from roster name “"+rosterName+"”. Check identity manually.";
       return;
     }
-    $("student").value=suggestion;
+    $("student").value=suggestion;saveScanSoon();
     $("verified").checked=false;
     $("nameStatus").textContent="Suggested name “"+suggestion+"”. Verify spelling and the roll number before saving.";
   } catch(e) {
@@ -880,6 +845,7 @@ async function readCandidateName() {
   } finally { if(generation===nameGeneration){readingName=false; $("nameRead").disabled=false; $("nameCancel").hidden=true;} }
 }
 function clearScan() {
+  cancelScanSave();aligned?.close?.();
   resetNameRead();
   raw = null;
   aligned = null;
@@ -914,7 +880,7 @@ function photo(source) {
   if (exam.layout?.corners) manual = exam.layout.corners.map((p) => p.slice());
   showRaw();
   if (manual.length) drawCorners();
-  say("Photo ready. Verify the selected area.");
+  say("Photo ready. Verify the selected area.");saveScanSoon();
 }
 function drawCorners() {
   copyTo($("original"), raw);
@@ -999,8 +965,12 @@ function reviewImage(c) {
     ctx.putImageData(strip, 0, top);
   }
 }
-function read() {
+async function read() {
   requireThat(raw && !busy, "Choose a sheet first.");
+  const source=raw,generation=scanGeneration;
+  if(!engineAvailable)say("Waiting for the offline engine…");
+  await waitForEngine();if(raw!==source||generation!==scanGeneration)return;
+  requireThat(!busy,"Wait for reading to finish.");
   requireThat(
     !calibrating && (!manual.length || manual.length === 4),
     "Finish selecting four corners first.",
@@ -1131,6 +1101,7 @@ async function receive(data) {
     );
   } finally {
     busy = false;
+    saveScanSoon();
     $("read").disabled = false;$("teacherPhoto").disabled=false;$("teacherPhoto").value="";
   }
 }
@@ -1140,6 +1111,7 @@ window.addEventListener(
     if (e.source !== parent) return;
     if (android) {
       if (e.origin !== location.origin) return;
+      if(e.data.studioDestination){const {token,opened}=e.data.studioDestination,ticket=nativeDestinations.get(token);if(!ticket){if(opened)LocalExport.closeStream();return;}nativeDestinations.delete(token);clearTimeout(ticket.timer);if(opened)ticket.resolve();else ticket.reject(Error("Save cancelled or destination unavailable. Nothing was marked exported."));return;}
       if (e.data.engineState) return setEngineState(e.data.engineState);
       if (e.data.workspaceCatalog) return setWorkspace(e.data.workspaceCatalog);
       if (e.data.classic) return setClassic(e.data.classic);
@@ -1153,6 +1125,7 @@ window.addEventListener(
   }),
 );
 function toggle(i, j) {
+  requireThat(!storageSaving,"Wait for the save to finish.");
   const a = readout.picks[i];
   if (a.includes(j)) a.splice(a.indexOf(j), 1);
   else a.push(j);
@@ -1175,6 +1148,7 @@ function currentRecord() {
   };
 }
 function renderPicks() {
+  saveScanSoon();
   const box = $("answers"),
     pos = box.scrollTop;
   box.replaceChildren();
@@ -1587,6 +1561,7 @@ async function capture() {
 }
 async function camera() {
   if (stream) return stopCamera();
+  if(!raw&&scanIndex.some(x=>x.examId===exam.id)&&!confirm("Replace the unfinished scan saved for this exam?"))return;
   stream = await navigator.mediaDevices.getUserMedia({
     video: {
       facingMode: { ideal: "environment" },
@@ -1700,7 +1675,9 @@ async function record() {
     "The review changed. Verify it before saving.",
   );
   const next = { ...exam, results: [...exam.results, s] };
-  saveExam(next);
+  cancelScanSave();
+  const remainder=queue.length?[{examId:exam.id,updated:Date.now(),rules:StudioTransfer.fingerprint(next),raw:null,aligned:null,readout:null,manual:[],student:"",roll:"",set:"A",queue:queue.slice()}]:[];
+  await saveExam(next,{clearScans:[exam.id],scans:remainder,scanExpected:{[exam.id]:scanIndex.find(x=>x.examId===exam.id)?.revision||0}});
   clearScan();
   say("Saved " + s.roll + " · " + exam.results.length + " graded.");
   if (queue.length) await nextPhoto();
@@ -1716,7 +1693,7 @@ function storageInfoReminder() {
 async function restore() {
   const f = $("restore").files[0];
   if (!f) return;
-  requireThat(f.size < 6000000, "Check the backup size.");
+  requireThat(f.size <=64*1048576, "Choose a backup below 64 MB.");
   const b = JSON.parse(await f.text());
   requireThat(
     b.version === 1 && Array.isArray(b.exams) && b.exams.length,
@@ -1767,7 +1744,7 @@ async function restore() {
   }
   if (!confirm("Merge " + b.exams.length + " exams into the local library?"))
     return;
-  persist({ ...db, exams: staged });
+  await persist({ ...db, exams: staged });
   loadExam(staged.find((x) => x.id === exam.id) || staged[0]);
   storageInfo();
   say("Imported without overwriting conflicting results.");
@@ -1788,9 +1765,9 @@ function setWorkspace(data) {
   }
 }
 function leaveWorkspaceExam() {
-  requireThat(!busy && !readingName,"Wait for reading to finish or cancel name reading first.");
+  requireThat(!storageSaving && !recording && !busy && !readingName,"Wait for saving or reading to finish first.");
   requireThat(!dirty,"Save your exam edits before switching exams.");
-  if((raw || queue.length) && !confirm("Discard the open scan and queued photos?"))return false;
+  if(raw||queue.length){canLeaveScan();if(!confirm("Keep this unfinished scan on this device and leave it for later?"))return false;}
   stopCamera();queue=[];clearScan();return true;
 }
 function openWorkspaceExam(id,target="setup") {
@@ -1827,6 +1804,7 @@ function renderWorkspace() {
         else {view("legacy");showLegacy(original);}
       });controls.append(b);
     }
+    if(x.source==="studio"&&scanIndex.some(s=>s.examId===x.id)){const resume=el("button","Resume saved scan");resume.dataset.resume=x.id;resume.onclick=wrap(()=>resumeScan(x.id));card.append(resume);}
     card.append(controls);return card;
   });
   $("examCards").replaceChildren(...(cards.length?cards:[el("p","No exams match your search.")]));height();
@@ -1836,6 +1814,7 @@ async function readTeacherKey(file) {
   if((raw || queue.length) && !confirm("Discard the open student scan and queued photos?"))return;
   stopCamera();queue=[];clearScan();busy=true;$("teacherPhoto").disabled=true;
   try{
+    await waitForEngine();
     const source=await fileImage(file),scale=Math.min(1,2200/Math.max(source.width,source.height));
     const c=canvas(Math.round(source.width*scale),Math.round(source.height*scale));c.getContext("2d").drawImage(source,0,0,c.width,c.height);
     const job={mode:"teacher",id:uid(),workspaceKey:true,width:c.width,height:c.height};
@@ -1858,7 +1837,8 @@ function receiveTeacherKey(data) {
   const missing=data.answers.flatMap((a,i)=>a===null?[i+1]:[]);
   say(missing.length?"Replace ? at questions "+missing.join(", ")+". Verify every key answer before saving.":"Teacher key read. Verify every answer and the scoring rules, then save the draft.");
 }
-function init() {
+async function init() {
+  initStorageUI();
   click("retryEngine",()=>{if(android)workspaceRequest("restartEngine");else if(offline)startOfflineEngine();});
   $("examSearch").oninput=renderWorkspace;
   click("workspaceNew",()=>{if(!leaveWorkspaceExam())return;view("setup");$("new").click();});
@@ -1902,40 +1882,15 @@ function init() {
   $("liveSync").checked = localStorage.getItem("omr.sync") === "true";
   $("liveSync").onchange = () =>
     localStorage.setItem("omr.sync", String($("liveSync").checked));
-  window.addEventListener(
-    "storage",
-    wrap((e) => {
-      if (e.key !== storageKey || e.newValue === lastHash) return;
-      if (
-        !e.newValue ||
-        dirty ||
-        raw ||
-        busy ||
-        stream ||
-        queue.length ||
-        !$("design").hidden ||
-        !$("liveSync").checked
-      ) {
-        say("Library changed in another tab. Reload before saving.", true);
-        return;
-      }
-      const next = JSON.parse(e.newValue);
-      requireThat(
-        next.version === 1 && next.exams.length,
-        "Check the changed library.",
-      );
-      next.exams.forEach(validate);
-      db = next;
-      lastHash = e.newValue;
-      loadExam(db.exams.find((x) => x.id === exam.id) || db.exams[0]);
-      if (!$("results").hidden) reports();
-      if (!$("data").hidden) {
-        storageInfo();
-        listVersions().catch(() => say("Recovery unavailable", true));
-      }
-      say("Updated from another tab.");
-    }),
-  );
+  async function changedLibrary(){
+    if(!storageReady)return;
+    const saved=await studioStore.load();if(!saved||saved.revision===lastHash)return;
+    if(dirty||raw||busy||recording||storageSaving||stream||queue.length||!$("design").hidden||!$("liveSync").checked){say("Library changed in another tab. Reload before saving.",true);return;}
+    const next=checkedLibrary(JSON.parse(saved.json));db=next;lastHash=saved.revision;await refreshScanIndex();
+    loadExam(db.exams.find(x=>x.id===exam.id)||db.exams[0]);if(!$("results").hidden)reports();say("Updated from another tab.");
+  }
+  window.addEventListener("storage",e=>{if(e.key===storageKey)wrap(changedLibrary)();});
+  if(storageChannel)storageChannel.onmessage=()=>wrap(changedLibrary)();
   $("baseline").onchange = comparison;
   click("discardExamEdits",()=>{
     requireThat(!busy,"Wait for the scan to finish.");
@@ -1953,7 +1908,7 @@ function init() {
       layout: null,
     }),
   );
-  click("saveDesign", () => {
+  click("saveDesign", async () => {
     design();
     requireThat(!$("print").disabled, "Check your design.");
     const f = formSettings();
@@ -1964,7 +1919,7 @@ function init() {
         ),
       "Reuse this design in a new exam to change its layout.",
     );
-    saveExam({ ...exam, ...f });
+    await saveExam({ ...exam, ...f });
     say("Design saved. Choose Reuse design and rules to start another exam.");
   });
   click("clearLogo", () => {
@@ -1981,10 +1936,10 @@ function init() {
   });
   click("save", saveForm);
   click("saveRoster", saveForm);
-  click("forget", () => {
+  click("forget", async () => {
     requireThat(!dirty, "Save your edits first.");
     if (confirm("Reset the saved area, column lengths and option counts?")) {
-      saveExam({ ...exam, layout: null, counts: [] });
+      await saveExam({ ...exam, layout: null, counts: [] });
       loadExam(exam);
     }
   });
@@ -2016,7 +1971,7 @@ function init() {
         (exam.digits === f.digits && exam.paper === f.paper),
       "Create a new exam to change the paper format after grading.",
     );
-    saveExam({
+    await saveExam({
       ...exam,
       ...f,
       counts,
@@ -2030,7 +1985,7 @@ function init() {
   });
   $("photos").onchange = wrap(async () => {
     requireThat(!busy, "Wait for grading.");
-    if (raw && !confirm("Replace the open scan?")) return;
+    if ((raw||scanIndex.some(x=>x.examId===exam.id)) && !confirm("Replace the unfinished scan saved for this exam?")) return;
     queue = Array.from($("photos").files);
     stopCamera();
     await nextPhoto();
@@ -2092,22 +2047,22 @@ function init() {
       return;
     }
     if (calibrating) {
-      manual.push(point(e));
+      manual.push(point(e));saveScanSoon();
       drawCorners();
       if (manual.length === 4) calibrating = false;
     }
   };
   click("read", read);
   $("roll").oninput = () => {
-    identity();
+    identity();saveScanSoon();
     $("verified").checked = false;
   };
-  $("student").oninput = () => ($("verified").checked = false);
+  $("student").oninput = () => {$("verified").checked=false;saveScanSoon();};
   $("set").onchange = () => {
     $("verified").checked = false;
     if (readout) renderPicks();
   };
-  click("learn", () => {
+  click("learn", async () => {
     requireThat(
       readout && $("verified").checked,
       "Check the layout and tick the verification box first.",
@@ -2118,7 +2073,7 @@ function init() {
       )
     )
       return;
-    saveExam({
+    await saveExam({
       ...exam,
       counts: readout.counts,
       layout: {
@@ -2169,10 +2124,12 @@ function init() {
   };
   click("record", async () => {
     if ($("record").disabled) return;
-    $("record").disabled = true;
+    $("record").disabled = true;recording=true;$("workspaceContent").inert=true;say("Saving the verified result…");
     try {
+      await flushScan();
       await record();
     } finally {
+      recording=false;$("workspaceContent").inert=false;
       if (readout) renderPicks();
     }
   });
@@ -2211,11 +2168,8 @@ function init() {
       return;
     const exams = db.exams.filter((x) => x.id !== exam.id);
     if (!exams.length) exams.push(blank());
-    persist({ ...db, active: exams[0].id, exams }, false);
-    const cleared = await versions("clear").then(
-      () => true,
-      () => false,
-    );
+    await persist({ ...db, active: exams[0].id, exams }, false,{purgeRecovery:true});
+    const cleared = true;
     loadExam(exams[0]);
     view("setup");
     if (!cleared) say("Could not clear recovery copies. Clear manually.", true);
@@ -2242,10 +2196,13 @@ function init() {
     new ResizeObserver(height).observe(document.body);
   }
   theme(localStorage.getItem("studio.dark") === "true");
-  lastHash = localStorage.getItem(storageKey);
-  if (lastHash) {
+  await studioStore.open();
+  const stored=await studioStore.load();lastHash=stored?.revision||0;storageReady=true;
+  const oldJSON=stored?.json||localStorage.getItem(storageKey);
+  if (oldJSON) {
     try {
-      db = checkedLibrary(JSON.parse(lastHash));
+      db = checkedLibrary(JSON.parse(oldJSON));
+
     } catch {
       recovering = true;
       document
@@ -2259,16 +2216,16 @@ function init() {
           (x) => String(x.time) === val("versions"),
         );
         requireThat(item, "Choose a recovery copy.");
-        restoreLibrary(JSON.parse(item.json));
+        await restoreLibrary(JSON.parse(item.json));
       });
       $("recover").textContent = "Restore library";
       $("restore").onchange = wrap(async () => {
         const file = $("restore").files[0];
         requireThat(
-          file && file.size < 6000000,
-          "Choose a Studio backup below 6 MB.",
+          file && file.size <=64*1048576,
+          "Choose a Studio backup below 64 MB.",
         );
-        restoreLibrary(JSON.parse(await file.text()));
+        await restoreLibrary(JSON.parse(await file.text()));
       });
       say(
         "Library unreadable. Choose a recovery copy or import a backup.",
@@ -2277,13 +2234,16 @@ function init() {
       return;
     }
   }
-  if (!db.exams.length) saveExam(blank());
+  if(!stored&&db.exams.length)await persist(db);
+  if (!db.exams.length) await saveExam(blank());
+  await refreshScanIndex();storageStatus("Saved on this device");
   loadExam(db.exams.find((x) => x.id === db.active) || db.exams[0]);
   view("home");
   if(android)workspaceRequest("ready");
   storageInfoReminder();
 }
 function setEngineState(state) {
+  engineReadiness(state);
   const failed=state==="failed",ready=state==="ready";
   if(!ready){clearTimeout(timer);requestId=null;requestKind=null;busy=false;}
   $("read").disabled=!ready || busy;$("teacherPhoto").disabled=!ready || busy;
@@ -2303,4 +2263,4 @@ function startOfflineEngine(){
   w.onerror=()=>{if(w===window.studioWorker){w.terminate();setEngineState("failed");}};
 }
 if (offline) startOfflineEngine();
-wrap(init)();
+wrap(async()=>{try{await init();}catch(error){recovering=true;storageReady=false;storageStatus("Local storage unavailable. Reload to retry; saved data has not been cleared.",true);throw error;}})();

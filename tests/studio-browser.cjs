@@ -82,6 +82,7 @@ const path = require("node:path");
     assert.match(await p.innerText("#duration"), /s$/);
     await p.check("#verified");
     await click("#record");
+    await p.waitForFunction(()=>!recording&&!storageSaving&&!raw);
     await click("[data-view=results]");
     await save("#excel", "scores.xlsx");
     await save("#ranking button", "report.pdf");
@@ -137,9 +138,9 @@ const path = require("node:path");
     await p.waitForFunction(
       async () =>
         (await versions("list"))[0]?.json ===
-        localStorage.getItem("omr.studio.1"),
+        (await studioStore.load()).json,
     );
-    await p.evaluate(() => localStorage.setItem("omr.studio.1", "invalid"));
+    await p.evaluate(async () => {const current=await studioStore.load();await studioStore.commit("invalid",current.revision,{retain:false});});
     await p.reload();
     await p.locator("#versions option").first().waitFor({ state: "attached" });
     await p.waitForFunction(()=>!document.querySelector("#read").disabled);
@@ -148,7 +149,7 @@ const path = require("node:path");
     await p.locator("[data-view=setup]").click();
     await p.locator("#library").waitFor();
     assert.equal(await p.inputValue("#keyA"), "ABC");
-    await p.evaluate(() => localStorage.setItem("omr.studio.1", "bad data"));
+    await p.evaluate(async () => {const current=await studioStore.load();await studioStore.commit("bad data",current.revision,{retain:false});});
     await p.reload();
     await p.locator("#restore").setInputFiles(backup);
     await p.locator("[data-view=setup]").click();

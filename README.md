@@ -173,7 +173,17 @@ Marked teacher keys can now be read from the shared Exam screen. They create a s
 
 The **254 Python tests and 27 JavaScript tests passed**, alongside offline and hosted browser checks. Detection, scoring and name-selection rules remain unchanged. Physical-phone validation remains outstanding. See [workflow, compatibility and validation](docs/unified-interface.md).
 
-### v0.40 through v0.90 — remaining release milestones
+### v0.40.0 — storage and transfer
+
+Completed storage and offline file transfer for the shared Android/web Studio workflow. The library now uses transactional IndexedDB with automatic migration, recovery copies, revision checks between tabs, quota information and a persistent-storage request. Failed saves leave the previous records intact.
+
+Unfinished photos, review drafts, identity fields and queued sheets can be resumed after restarting. Student-result saves retire their working scan atomically. Identity must be verified again after resuming.
+
+Verified transfer files preview additions and conflicts before import. Conflicting keys or student responses require keeping the local version or importing a separate exam. Optional unfinished photos are transferred for a fresh read. Matching receiving receipts confirm accepted and skipped exams; repeat imports do not duplicate them. Android streams exports to the selected file and handles cancellation and write failures.
+
+The **254 Python tests and 33 JavaScript tests passed**, with offline transfer/storage browser checks and existing grading regression coverage. Detection and scoring rules remain unchanged. Transfers use operator-directed files; automatic cloud synchronization is not configured. Classic backup formats and the hosted classic session remain compatible. See [workflow, validation and limits](docs/storage-transfer.md).
+
+### v0.41 through v0.90 — remaining release milestones
 
 These numbers represent planned work toward 1.0.0. The [milestone audit](docs/roadmap.md) records implemented, partial and pending work. Individual releases for each milestone were not published.
 
