@@ -1,6 +1,6 @@
-# OMR Grader for Android 1.0.0 RC2
+# OMR Grader for Android 1.0.0 Stable
 
-The current [RC2 release](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v1.0.0-rc.2) offers build 94 as `OMR-Grader-RC2-core.apk` and `OMR-Grader-RC2-full.apk`. Core is 20.7 MB and supports offline grading immediately. Import `OMR-English-OCR-v1.zip` from the name-reading controls to enable text OCR offline. Full bundles OCR from installation. See the [edition and pack guide](../docs/android-editions.md). Both editions update the same app and share its saved records.
+The [Stable release](https://github.com/Asmit-123/omr-auto-grader/releases/tag/v1.0.0) offers internal build 96 as `OMR-Grader-1.0.0-core.apk` and `OMR-Grader-1.0.0-full.apk`. Core is 20.7 MB and supports offline grading immediately. Import `OMR-English-OCR-v1.zip` from the name-reading controls to enable text OCR offline. Full bundles OCR from installation. See the [edition and pack guide](../docs/android-editions.md). Both editions update the same app and share its saved records.
 
 Install either current APK on Android 8 or later with a current Android System
 WebView supporting WebAssembly. Both retain the existing test signing certificate

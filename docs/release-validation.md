@@ -1,6 +1,6 @@
 # v0.90.0 release validation
 
-The beta's automated validation is complete. **Release readiness remains open** until independent photo and physical-phone evidence is available. No grading thresholds or scoring rules changed during this validation.
+**v0.90.0 is accepted with known limitations by the project owner for this personal project.** v1.0.0 Stable follows with the accepted limits documented. This acceptance closes the product milestone; the original automated readiness gates are still unmet and are recorded below. Scoring and mark thresholds remain unchanged. The subsequent [build 95 screen-photo fix](screen-photo-recovery.md) changes geometry recovery only.
 
 ## Synthetic grading
 
@@ -22,12 +22,12 @@ The total exact rate is 99.52%. The checker compares layout, option counts, ever
 - The four supplied sample photos read exactly. They do not qualify as the independent 500-photo field set.
 - The beta's [GitHub checks](https://github.com/Asmit-123/omr-auto-grader/actions/runs/52062440820) passed. The [beta release](https://github.com/Asmit-123/omr-auto-grader/releases/tag/v0.50.0-beta.1) contains the APK and offline web package.
 
-## Remaining evidence
+## Deferred validation and accepted limits
 
-The follow-up availability audit found no connected physical device and no independent field manifest, photo set or physical-phone timing CSV in the project evidence folders. The readiness command was rerun against the committed synthetic results and still reports missing field and Android evidence. Existing TalkBack results explicitly record that speech audio was not assessed. These checks remain blocked until the required device and evidence are available. The four sample images and prior emulator tests remain useful regression evidence.
+Physical RC2 build 94 validation is now available in the [phone report](physical-device-validation.md): offline grading/storage, native backup/restore, restart recovery, camera permission, 200% text and operator-confirmed TalkBack state words. The 24 imported synthetic challenges yielded 18 exact first-pass reads, six safe rejections and zero accepted misreads, with all-attempt p95 4.48 seconds. Manual rotation recovered all six rejected sideways inputs exactly. This cohort does not pass the complete device timing gate. A camera photo of a laptop-displayed form was rejected without assigning a score. Local build 95 subsequently reads that saved screen photograph exactly in Android and the browser, using a corroborated geometry-only noise fallback; phone recovery took 17.17 seconds. See the [fix and regression evidence](screen-photo-recovery.md). Printed-paper capture and full spoken usability remain pending. No independent 500-photo field set is available.
 
-Collect 500 distinct, de-identified printed-sheet photos with independently verified answers, including bordered and borderless forms, different cameras, lighting and marks. Use the [example manifest](../examples/expected.csv) format and run `python -m benchmarks.readiness benchmarks/v090-synthetic.csv --field private/expected.csv private/photos --device private/phone.csv`.
+For future field validation, collect 500 distinct, de-identified printed-sheet photos with independently verified answers, including bordered and borderless forms, different cameras, lighting and marks. Use the [example manifest](../examples/expected.csv) format and run `python -m benchmarks.readiness benchmarks/v090-synthetic.csv --field private/expected.csv private/photos --device private/phone.csv`.
 
 On a physical phone, verify installation over the previous signed build, backup and restore, camera permission and cancellation, orientation, offline grading and identity review. Record at least 20 checked scans in a CSV with `device,seconds,status` columns. The timing target is p95 below three seconds with all scans exact. Record cold start, memory and heat separately. Complete human TalkBack and larger-text usability checks. Keep student data private.
 
-The readiness command exits unsuccessfully until all evidence meets its thresholds. Review the provenance and unresolved defects before publishing stable.
+The readiness command continues to exit unsuccessfully until its original thresholds are met. It has not been weakened or made to return success by the milestone acceptance. The owner has accepted proceeding to Stable preparation with these documented limits; the independent field set, device speed gate and complete spoken usability remain unverified. See the [Stable release](https://github.com/Asmit-123/omr-auto-grader/releases/tag/v1.0.0) for publication status.
