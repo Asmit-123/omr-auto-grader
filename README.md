@@ -215,6 +215,10 @@ Added review flags for glare and faint marks, recovery copies, roster checks and
 
 ### v1.0.0 RC2 — published prerelease
 
+**Lossless compression update, Android build 93.** The rebuilt local APK is **556.1 MB**, down from **848.0 MB** for beta build 92, saving **291.8 MB (34.41%)**. All 82 packaged assets match source after decompression, and all six OCR models are byte-identical to the beta. The existing signing certificate is retained. Version name is `1.0.0-rc.2`; the increased Android build number allows updating build 92.
+
+The rebuild passed **256 Python tests, 36 JavaScript tests and the offline APK regression suite**. The compressed OCR models loaded and ran on an Android emulator in airplane mode. This is a packaging update with unchanged grading code and model weights. The local artifact is `dist/OMR-Grader-1.0.0-rc.2-compressed.apk`. The historical GitHub RC2 download below has not been replaced. See the [compression measurements and verification](docs/apk-compression.md). Physical-device and independent field validation remain outstanding.
+
 Improved printed grid recovery and rejected unclear panels independently. The synthetic benchmark produced 9,952 exact reads and 48 rejections out of 10,000, with zero accepted misreads. Physical Android and labelled real-photo validation remain outstanding. [Download the APK and offline web package](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v1.0.0-rc.2). See the [validation report](docs/release-candidate.md).
 
 ### v1.0.0 Stable — planned
@@ -230,7 +234,7 @@ cross-device transfer. The [standalone browser package](https://github.com/Asmit
 
 ## Android app
 
-The beta APK is about 848 MB, including 818 MB of offline name-recognition assets. A measured lossless-compression estimate is about 556 MB of payload. An optional enhanced OCR pack could reduce the initial download further while requiring separate model installation. See the [size audit and tradeoffs](docs/android-size.md). The published package has not been resized.
+The local RC2 compression rebuild is **556.1 MB** with every offline model retained. The published beta remains about 848 MB. An optional enhanced OCR pack could reduce the initial download further while requiring separate model installation. See the [implemented compression update](docs/apk-compression.md) and [size audit and tradeoffs](docs/android-size.md).
 
 [Download the Android 1.0.0 RC2 APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/OMR-Grader-1.0.0-rc.2-debug.apk) Â· [Release notes and checksum](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v1.0.0-rc.2)
 

@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
-from zipfile import ZipFile
+from zipfile import ZipFile, ZIP_DEFLATED
 from itertools import zip_longest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -69,13 +69,19 @@ def verify(apk, aapt2):
     expected = sources()
     with ZipFile(apk) as archive:
         verify_assets(archive, expected)
+        models = [i for i in archive.infolist() if i.filename.endswith('.onnx')]
+        if not models or any(i.compress_type != ZIP_DEFLATED for i in models):
+            raise ValueError("Expected losslessly compressed ONNX assets")
+        model_bytes = sum(i.file_size for i in models)
+        model_compressed_bytes = sum(i.compress_size for i in models)
         bad = archive.testzip()
         if bad:
             raise ValueError(f"Corrupt ZIP entry: {bad}")
     output = subprocess.run([str(aapt2), "dump", "badging", str(apk)], check=True,
                             capture_output=True, encoding="utf-8").stdout
     info = verify_badging(output, (ROOT / "android/app/build.gradle").read_text(encoding="utf8"))
-    return {**info, "matched_assets": len(expected), "apk": apk.name,
+    return {**info, "matched_assets": len(expected), "model_bytes": model_bytes,
+            "model_compressed_bytes": model_compressed_bytes, "apk": apk.name,
             "bytes": apk.stat().st_size, "sha256": sha256(apk.read_bytes()).hexdigest()}
 
 

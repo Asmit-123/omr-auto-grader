@@ -1,0 +1,34 @@
+{
+  "name": "com.omrgrader.capture",
+  "versionName": "1.0.0-rc.2",
+  "versionCode": "93",
+  "minSdkVersion": "26",
+  "targetSdkVersion": "35",
+  "permissions": [
+    "android.permission.CAMERA"
+  ],
+  "matched_assets": 82,
+  "model_bytes": 785719992,
+  "model_compressed_bytes": 526807259,
+  "apk": "OMR-Grader-1.0.0-rc.2-compressed.apk",
+  "bytes": 556133170,
+  "sha256": "9956af1ccf572dd2172a6e0ebe528799f7b3764d5224a3eaf11aae526403a071",
+  "baseline_bytes": 847957194,
+  "saved_bytes": 291824024,
+  "saved_percent": 34.41,
+  "certificate_sha256": "ce6ee025895b24eef122325e09de80f42407902cd4b0408ada532b5705dae964",
+  "models_identical_to_beta": true,
+  "model_count": 6,
+  "python_tests": 256,
+  "javascript_tests": 36,
+  "offline_apk_regression": "passed",
+  "native_webview_mixed_option_score": "10/10",
+  "native_ocr_modes_loaded": [
+    "printed",
+    "handwritten",
+    "enhanced"
+  ],
+  "native_ocr_in_airplane_mode": true,
+  "native_ocr_test_build": "temporary debuggable QA with same compressed assets",
+  "physical_phone_validation": "pending"
+}
