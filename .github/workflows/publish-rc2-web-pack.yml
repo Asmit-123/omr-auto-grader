@@ -1,0 +1,31 @@
+name: Publish RC2 web and OCR pack
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-dev.txt
+      - uses: actions/cache@v4
+        with:
+          path: omr_grader/camera/studio/ocr/enhanced
+          key: name-model-${{ hashFiles('omr_grader/camera/studio/ocr/enhanced-model.json') }}
+      - name: Build matching offline packages
+        run: |
+          python -m android.fetch_name_models
+          python -m android.ocr_pack full "$RUNNER_TEMP/rc2-assets" --pack dist/OMR-English-OCR-v1.zip
+          python -m android.package_studio
+          cp dist/studio-web.zip dist/studio-web-RC2-build94.zip
+      - name: Upload new assets alongside historical RC2 downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release upload android-v1.0.0-rc.2 dist/OMR-English-OCR-v1.zip dist/studio-web-RC2-build94.zip
