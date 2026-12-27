@@ -1,5 +1,7 @@
 # OMR Grader for Android 1.0.0 RC2
 
+The current local build 94 offers `OMR-Grader-RC2-core.apk` and `OMR-Grader-RC2-full.apk`. Core targets under 50 MB and supports offline grading immediately. Import `OMR-English-OCR-v1.zip` from the name-reading controls to enable text OCR offline. Full bundles OCR from installation. See the [edition and pack guide](../docs/android-editions.md). Both editions update the same app and share its saved records.
+
 Install `OMR-Grader-1.0.0-rc.2-debug.apk` on Android 8 or later with a current
 Android System WebView supporting WebAssembly. This debug build upgrades the
 earlier camera app when both use the same signing key. The APK requests only

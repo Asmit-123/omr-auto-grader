@@ -28,7 +28,8 @@ import java.nio.charset.StandardCharsets;
 /** All camera, Python and grading assets ship inside this network-free app. */
 public final class CaptureActivity extends Activity {
     private static final String ORIGIN = "https://appassets.androidplatform.net/";
-    private static final int CAMERA = 1, SAVE = 2, OPEN = 3, STREAM_SAVE = 4;
+    private static final int CAMERA = 1, SAVE = 2, OPEN = 3, STREAM_SAVE = 4, OCR_PACK = 5;
+    private OcrPack ocrPack;
     private final SaveBridge bridge = new SaveBridge();
     private WebView screen;
     private PermissionRequest pending;
@@ -38,6 +39,8 @@ public final class CaptureActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        try { ocrPack = new OcrPack(this); }
+        catch (Exception error) { throw new IllegalStateException("Missing OCR pack manifest", error); }
         screen = new WebView(this);
         screen.setBackgroundColor(Color.WHITE);
         screen.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -114,7 +117,9 @@ public final class CaptureActivity extends Activity {
                 else if (path.endsWith(".css")) type = "text/css";
                 else if (path.endsWith(".py")) type = "text/plain";
                 else if (path.endsWith(".json")) type = "application/json";
-                InputStream stream = getAssets().open(path);
+                InputStream stream;
+                try { stream = getAssets().open(path); }
+                catch (IOException missing) { stream = ocrPack.open(path); }
                 return new WebResourceResponse(type, type.startsWith("text/") ? "UTF-8" : null, stream);
             } catch (IOException ignored) {
                 // The request must never fall through to a network handler.
@@ -139,6 +144,17 @@ public final class CaptureActivity extends Activity {
     }
 
     private final class SaveBridge {
+        @JavascriptInterface public String ocrStatus() { return ocrPack.status(); }
+        @JavascriptInterface public void importOcrPack() {
+            runOnUiThread(() -> {
+                if (!ocrPack.begin()) return;
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*"); intent.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
+                try { startActivityForResult(intent, OCR_PACK); }
+                catch (android.content.ActivityNotFoundException error) { ocrPack.cancel(); }
+            });
+        }
         private OutputStream streamOutput;
 
         @JavascriptInterface public void chooseStream(boolean csv) {
@@ -261,6 +277,17 @@ public final class CaptureActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == OCR_PACK) {
+            Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
+            if (uri == null || !"content".equals(uri.getScheme())) { ocrPack.cancel(); return; }
+            new Thread(() -> {
+                try (InputStream input = getContentResolver().openInputStream(uri)) {
+                    if (input == null) throw new IOException();
+                    ocrPack.install(input);
+                } catch (IOException | SecurityException error) { ocrPack.cancel(); }
+            }, "ocr-pack-import").start();
+            return;
+        }
         if (request == OPEN && picker != null) {
             Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
             java.util.ArrayList<Uri> picked = new java.util.ArrayList<>();

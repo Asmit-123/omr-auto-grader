@@ -40,10 +40,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle -p android :app:assembleDebug
       - run: |
-          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          gradle -p android :app:assembleDebug -PomrEdition=full
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/full.apk
+          gradle -p android :app:assembleDebug -PomrEdition=core
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/core.apk
+      - run: |
+          apk=dist/full.apk
           python -m android.verify_release "$apk" --aapt2 "$ANDROID_HOME/build-tools/35.0.0/aapt2"
+          python -m android.verify_release dist/core.apk --aapt2 "$ANDROID_HOME/build-tools/35.0.0/aapt2"
           npm install --prefix "$RUNNER_TEMP/browser" playwright@1.56.1 axe-core@4.10.3
           export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
           python -m http.server 8594 --bind 127.0.0.1 --directory dist/studio-web &
@@ -66,12 +71,14 @@ jobs:
           trap 'kill "$server"' EXIT
           node tests/name-browser.cjs
           python -m android.check_apk "$apk"
+          python -m android.check_apk dist/core.apk
           sha256sum "$apk" > dist/ci-checksum.txt
       - uses: actions/upload-artifact@v4
         with:
           name: test-apk-fresh-signing-key
           path: |
-            android/app/build/outputs/apk/debug/app-debug.apk
+            dist/full.apk
+            dist/core.apk
             dist/ci-checksum.txt
   draft:
     if: startsWith(github.ref, 'refs/tags/android-v')

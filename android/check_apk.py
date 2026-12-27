@@ -9,7 +9,7 @@ from zipfile import ZipFile
 
 import cv2
 
-from android.verify_release import sources, verify_assets
+from android.verify_release import sources, verify_assets, edition
 from benchmarks.independent import create_form, photograph
 from omr_grader.sheet import fill_sheet, make_sheet
 
@@ -18,7 +18,7 @@ def run(package):
     with TemporaryDirectory() as folder:
         base = Path(folder)
         with ZipFile(package) as archive:
-            verify_assets(archive, sources())
+            verify_assets(archive, sources(edition=edition(archive)))
             assert archive.testzip() is None
             for name in archive.namelist():
                 if name.startswith("assets/"):

@@ -30,6 +30,11 @@ function frontendRestoreReview(key){
 }
 function frontendTheme(on){$("theme").setAttribute("aria-label",on?"Switch to light theme":"Switch to dark theme");document.documentElement.style.colorScheme=on?"dark":"light";}
 function initFrontend(){
+  if(android&&window.LocalExport?.ocrStatus){
+    $("ocrPackPanel").hidden=false;
+    const refreshPack=()=>{const state=JSON.parse(LocalExport.ocrStatus()),text=(state.bundled?"Full offline edition. OCR is bundled.":state.ready?"Core edition. OCR pack installed.":"Core edition. OCR pack not installed.")+" "+state.message;if($("ocrPackStatus").textContent!==text)$("ocrPackStatus").textContent=text;$("importOcrPack").hidden=state.bundled;$("importOcrPack").disabled=state.importing;};
+    click("importOcrPack",()=>{LocalExport.importOcrPack();refreshPack();});refreshPack();setInterval(refreshPack,1500);
+  }
   if(window.frameElement)window.frameElement.title="OMR workspace";
   $("skipContent").onclick=e=>{e.preventDefault();$("workspaceContent").focus();};
   $("setup").addEventListener("input",e=>{if(e.target.getAttribute("aria-invalid")==="true"){e.target.removeAttribute("aria-invalid");e.target.removeAttribute("aria-describedby");$("examError").hidden=true;}});

@@ -1,0 +1,62 @@
+{
+  "core": {
+    "name": "com.omrgrader.capture",
+    "versionName": "1.0.0-rc.2",
+    "versionCode": "94",
+    "minSdkVersion": "26",
+    "targetSdkVersion": "35",
+    "permissions": [
+      "android.permission.CAMERA"
+    ],
+    "edition": "core",
+    "matched_assets": 47,
+    "model_bytes": 0,
+    "model_compressed_bytes": 0,
+    "apk": "OMR-Grader-RC2-core.apk",
+    "bytes": 20700791,
+    "sha256": "bdd16c7ec0e04ebbc1eab9865b17bcdc41617d16b9a2e5cb9c9696b19fcc2546"
+  },
+  "full": {
+    "name": "com.omrgrader.capture",
+    "versionName": "1.0.0-rc.2",
+    "versionCode": "94",
+    "minSdkVersion": "26",
+    "targetSdkVersion": "35",
+    "permissions": [
+      "android.permission.CAMERA"
+    ],
+    "edition": "full",
+    "matched_assets": 83,
+    "model_bytes": 785719992,
+    "model_compressed_bytes": 526807259,
+    "apk": "OMR-Grader-RC2-full.apk",
+    "bytes": 556141428,
+    "sha256": "de29d942fad28a4427aada98f8a54e871c15bcc8da2450f6f77a91d7fe67c38c"
+  },
+  "pack": {
+    "bytes": 535434703,
+    "sha256": "aed1c6348128a90efdf3fb3d00cf78a6e4bfa78b518bcf725ea9f4f95297b629",
+    "files": 36
+  },
+  "shared_assets_identical": 47,
+  "python_tests": 257,
+  "javascript_tests": 36,
+  "core_offline_apk_regression": "passed",
+  "full_offline_apk_regression": "passed",
+  "native_core_before_pack_score": "10/10",
+  "native_core_after_pack_score": "10/10",
+  "native_full_without_imported_pack_score": "10/10",
+  "native_model_outputs_identical": true,
+  "pack_import_checks": [
+    "Invalid pack rejected without enabling OCR",
+    "Unexpected path rejected",
+    "Oversized entry rejected",
+    "Truncated pack rejected",
+    "Matching pack verified and activated",
+    "Pack survives WebView restart",
+    "Failed reimport preserves installed pack",
+    "Process interruption cleaned staging on restart",
+    "Picker cancellation preserved existing pack"
+  ],
+  "physical_device_validation": "pending"
+}

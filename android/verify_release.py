@@ -12,17 +12,23 @@ from itertools import zip_longest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def sources(root=ROOT):
+def sources(root=ROOT, edition='full'):
     expected = {"assets/engine.py": root / "omr_grader/engine.py"}
     for folder in (root / "android/offline", root / "omr_grader/camera"):
         for path in folder.rglob("*"):
             if not path.is_file() or "__pycache__" in path.parts or path.suffix == ".partial":
                 continue
             name = "assets/" + path.relative_to(folder).as_posix()
+            if edition == 'core' and name.startswith('assets/studio/ocr/'):
+                continue
             if name in expected:
                 raise ValueError(f"Colliding source assets: {name}")
             expected[name] = path
     return expected
+
+
+def edition(archive):
+    return 'full' if any(n.startswith('assets/studio/ocr/') for n in archive.namelist()) else 'core'
 
 
 def verify_assets(archive, expected):
@@ -66,11 +72,12 @@ def verify_badging(output, gradle):
 
 
 def verify(apk, aapt2):
-    expected = sources()
     with ZipFile(apk) as archive:
+        variant = edition(archive)
+        expected = sources(edition=variant)
         verify_assets(archive, expected)
         models = [i for i in archive.infolist() if i.filename.endswith('.onnx')]
-        if not models or any(i.compress_type != ZIP_DEFLATED for i in models):
+        if (variant == 'full' and not models) or any(i.compress_type != ZIP_DEFLATED for i in models):
             raise ValueError("Expected losslessly compressed ONNX assets")
         model_bytes = sum(i.file_size for i in models)
         model_compressed_bytes = sum(i.compress_size for i in models)
@@ -80,7 +87,9 @@ def verify(apk, aapt2):
     output = subprocess.run([str(aapt2), "dump", "badging", str(apk)], check=True,
                             capture_output=True, encoding="utf-8").stdout
     info = verify_badging(output, (ROOT / "android/app/build.gradle").read_text(encoding="utf8"))
-    return {**info, "matched_assets": len(expected), "model_bytes": model_bytes,
+    if variant == 'core' and apk.stat().st_size >= 50_000_000:
+        raise ValueError('Core APK must be below 50 MB')
+    return {**info, "edition": variant, "matched_assets": len(expected), "model_bytes": model_bytes,
             "model_compressed_bytes": model_compressed_bytes, "apk": apk.name,
             "bytes": apk.stat().st_size, "sha256": sha256(apk.read_bytes()).hexdigest()}
 

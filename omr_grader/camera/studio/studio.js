@@ -806,6 +806,7 @@ async function readCandidateName() {
   const bounds = [Math.min(a[0],b[0])*raw.width,Math.min(a[1],b[1])*raw.height,
     Math.max(a[0],b[0])*raw.width,Math.max(a[1],b[1])*raw.height];
   const mode=val("nameMode");
+  if(mode!=="bubbles"&&android&&window.LocalExport?.ocrStatus)requireThat(JSON.parse(LocalExport.ocrStatus()).ready,"Import the OCR pack first, or enter the name manually.");
   readingName = true; $("nameCancel").hidden=false; $("nameRead").disabled = true; $("verified").checked = false;
   $("nameStatus").textContent = "Reading locally. First use loads the bundled model…";
   try {

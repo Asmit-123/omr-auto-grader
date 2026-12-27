@@ -1,0 +1,150 @@
+{
+  "files": {
+    "studio/ocr/ONNX-LICENSE.txt": {
+      "bytes": 1073,
+      "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c"
+    },
+    "studio/ocr/TRANSFORMERS-LICENSE.txt": {
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "studio/ocr/TROCR-LICENSE.txt": {
+      "bytes": 1104,
+      "sha256": "904dc4d8749877f1dba1cda48200d2462dccbeb7c134d5e4ef6fa75e0198c8fe"
+    },
+    "studio/ocr/enhanced-model.json": {
+      "bytes": 3203,
+      "sha256": "b9c1a2a685a9ef92f34ba35ec63ada58f6461e1a32aef374662228e6087b52ed"
+    },
+    "studio/ocr/enhanced/config.json": {
+      "bytes": 4536,
+      "sha256": "cab1805dfa83add9c0fdad8418bd9b420a9ba7e90dab7216c371a857ac117201"
+    },
+    "studio/ocr/enhanced/generation_config.json": {
+      "bytes": 185,
+      "sha256": "cce308da91e0d656e07404c70d4b9c9f5839d426f679eff6fda6dcc0e727e3b6"
+    },
+    "studio/ocr/enhanced/onnx/decoder_model_merged_quantized.onnx": {
+      "bytes": 249597124,
+      "sha256": "624f81a5e10206b7757b08d1fa821a19b7cbbf3970385a934f3cf0529efdfc43"
+    },
+    "studio/ocr/enhanced/onnx/encoder_model.onnx": {
+      "bytes": 344487712,
+      "sha256": "0bece888fe151d9971052f81b60f14de9995de9f7c099927a08764b2be158836"
+    },
+    "studio/ocr/enhanced/preprocessor_config.json": {
+      "bytes": 378,
+      "sha256": "0860b87c599518cc75f8d9bdb2eaa99897406b76bbe273055a389c9f81c9c387"
+    },
+    "studio/ocr/enhanced/quantize_config.json": {
+      "bytes": 3111,
+      "sha256": "0299bec509b92f55dc399792b3568d8ae854b62c5631a6cf2b3788fabbb0b65c"
+    },
+    "studio/ocr/enhanced/special_tokens_map.json": {
+      "bytes": 957,
+      "sha256": "8293ae960b0a0852d4d3813118030a1149a3ed9fe37bc2e1e7b3c2e62eb2d4b7"
+    },
+    "studio/ocr/enhanced/tokenizer.json": {
+      "bytes": 2108614,
+      "sha256": "2f1a555a1ee93656b4e6f67aa75d492a843c225e5ef754bae24c36bd85851cd7"
+    },
+    "studio/ocr/enhanced/tokenizer_config.json": {
+      "bytes": 1376,
+      "sha256": "d665acdbbe99751cc7a2f1925d8dbd7a9b3bd9bc6bb843fea703caab20e5bc31"
+    },
+    "studio/ocr/enhanced/vocab.json": {
+      "bytes": 798293,
+      "sha256": "ed19656ea1707df69134c4af35c8ceda2cc9860bf2c3495026153a133670ab5e"
+    },
+    "studio/ocr/handwritten/config.json": {
+      "bytes": 4515,
+      "sha256": "ab388d889bdead2a554fc77ae4899caabdb279318e660b457afd29394e8ee43d"
+    },
+    "studio/ocr/handwritten/generation_config.json": {
+      "bytes": 185,
+      "sha256": "cce308da91e0d656e07404c70d4b9c9f5839d426f679eff6fda6dcc0e727e3b6"
+    },
+    "studio/ocr/handwritten/onnx/decoder_model_merged_quantized.onnx": {
+      "bytes": 40527613,
+      "sha256": "51076aa396ab5939c4668db9de901ad51765094b4c05c4c8c1f8ae2012ba1e08"
+    },
+    "studio/ocr/handwritten/onnx/encoder_model.onnx": {
+      "bytes": 87496990,
+      "sha256": "f6a2c3ac23a426c85f8557f2763bf39cce7eeacf3004563762e023050ddc1fd9"
+    },
+    "studio/ocr/handwritten/preprocessor_config.json": {
+      "bytes": 465,
+      "sha256": "70da3434c33eedb3b56caf4067851741dfeed02f67576dcc3c6407c2533bfaf0"
+    },
+    "studio/ocr/handwritten/quantize_config.json": {
+      "bytes": 3198,
+      "sha256": "ed9f0def3bbbf3b52891d4849aed45eecad0703770c7a6855cbcc6ba241cd1b9"
+    },
+    "studio/ocr/handwritten/special_tokens_map.json": {
+      "bytes": 279,
+      "sha256": "d5469a60db23249c7f8945013d78df30b44b6bf686c6bb4740f4223f77b1b535"
+    },
+    "studio/ocr/handwritten/tokenizer.json": {
+      "bytes": 4494727,
+      "sha256": "68bcb5468c854362a615f3d2ff6a5e4091a85f4c8198993ed9a30afe0b143737"
+    },
+    "studio/ocr/handwritten/tokenizer_config.json": {
+      "bytes": 471,
+      "sha256": "ce50304582ca15b925982e96dfe56548ddbaba89b584e73176d6bb3a5a0b4713"
+    },
+    "studio/ocr/models.json": {
+      "bytes": 4521,
+      "sha256": "5d56fbecaabdc14fcd341d2b821a863df1773f75f2c4d3c8c21597305e410468"
+    },
+    "studio/ocr/ort-wasm-simd.wasm": {
+      "bytes": 10014674,
+      "sha256": "9bd07bababc65f53d061f457233eeae501be7ceb8a2adb9eef52d87fe776d865"
+    },
+    "studio/ocr/ort-wasm.wasm": {
+      "bytes": 9223228,
+      "sha256": "bbdcb6b3c7d294577d806077630460be4e13ca35a345acb5e81188e9649fa74a"
+    },
+    "studio/ocr/printed/config.json": {
+      "bytes": 4511,
+      "sha256": "b36468b138f10b13bb220468753006805a2dcfe0457eaae795e107581fc1903a"
+    },
+    "studio/ocr/printed/generation_config.json": {
+      "bytes": 185,
+      "sha256": "cce308da91e0d656e07404c70d4b9c9f5839d426f679eff6fda6dcc0e727e3b6"
+    },
+    "studio/ocr/printed/onnx/decoder_model_merged_quantized.onnx": {
+      "bytes": 40527613,
+      "sha256": "f05fa0cb7db72c5c751c0d15a2dc53a61a43376b4af3567a85f0ed72280bcc2f"
+    },
+    "studio/ocr/printed/onnx/encoder_model_quantized.onnx": {
+      "bytes": 23082940,
+      "sha256": "860ea3477531f21904fdc6060872ecc4ea3e51714f3fa6a859f998f35941350b"
+    },
+    "studio/ocr/printed/preprocessor_config.json": {
+      "bytes": 465,
+      "sha256": "70da3434c33eedb3b56caf4067851741dfeed02f67576dcc3c6407c2533bfaf0"
+    },
+    "studio/ocr/printed/quantize_config.json": {
+      "bytes": 3198,
+      "sha256": "dbfab179c83779a350420d30229655b8211d8dc5e6156cd7e6d37714c008c76f"
+    },
+    "studio/ocr/printed/special_tokens_map.json": {
+      "bytes": 279,
+      "sha256": "d5469a60db23249c7f8945013d78df30b44b6bf686c6bb4740f4223f77b1b535"
+    },
+    "studio/ocr/printed/tokenizer.json": {
+      "bytes": 4494727,
+      "sha256": "68bcb5468c854362a615f3d2ff6a5e4091a85f4c8198993ed9a30afe0b143737"
+    },
+    "studio/ocr/printed/tokenizer_config.json": {
+      "bytes": 471,
+      "sha256": "ce50304582ca15b925982e96dfe56548ddbaba89b584e73176d6bb3a5a0b4713"
+    },
+    "studio/ocr/transformers.min.js": {
+      "bytes": 897938,
+      "sha256": "bcf7cf304e51f470ed59409622b9d6ffbad80dfcf5baf6a40c919e4b9c4ff812"
+    }
+  },
+  "format": 1,
+  "id": "d504f4bc32a13e6827b781bcf240278cea4f7c373f370014b0d314a4a24e68f5"
+}

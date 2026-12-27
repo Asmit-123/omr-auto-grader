@@ -7,14 +7,14 @@ android {
         applicationId 'com.omrgrader.capture'
         minSdk 26
         targetSdk 35
-        versionCode 93
+        versionCode 94
         versionName '1.0.0-rc.2'
     }
     androidResources {
         ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:<dir>__pycache__:!*.pyc:!*.partial:!CVS:!thumbs.db:!picasa.ini:!*~'
         // AssetManager.open streams losslessly decompressed model bytes to WebView.
     }
-    sourceSets.main.assets.srcDirs = ['../../omr_grader/camera', '../offline', "$buildDir/generated/engine"]
+    sourceSets.main.assets.srcDirs = ["$buildDir/generated/editionAssets"]
 }
 
 tasks.register('copyEngine', Sync) {
@@ -27,4 +27,13 @@ tasks.register('fetchNameModels', Exec) {
     commandLine(System.getenv('PYTHON') ?: 'python', '-m', 'android.fetch_name_models')
 }
 
-preBuild.dependsOn copyEngine, fetchNameModels
+def omrEdition = providers.gradleProperty('omrEdition').getOrElse('full')
+if (!(omrEdition in ['core', 'full'])) throw new GradleException('omrEdition must be core or full')
+tasks.register('prepareEdition', Exec) {
+    dependsOn fetchNameModels
+    workingDir rootProject.projectDir.parentFile
+    def target = layout.buildDirectory.dir('generated/editionAssets').get().asFile
+    doFirst { project.delete(target) }
+    commandLine(System.getenv('PYTHON') ?: 'python', '-m', 'android.ocr_pack', omrEdition, target.absolutePath)
+}
+preBuild.dependsOn prepareEdition

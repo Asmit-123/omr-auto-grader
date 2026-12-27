@@ -13,7 +13,7 @@ The audited beta stores the large ONNX files uncompressed. Its local manual sign
 ## Recommended order
 
 1. Lossless asset compression is implemented in the RC2 local rebuild. Model hashes and source bytes are preserved, and offline APK regression and native emulator model-loading checks passed. Physical-phone memory and latency measurements remain pending.
-2. Consider an optional enhanced OCR pack. Removing its bytes from the initial APK would leave approximately 251 MB before compression. Download or import the exact verified model pack once, then retain offline use. This changes first-install availability and requires a download/import workflow, integrity checks and clear status in the app. The present APK has camera permission only, so an in-app download would also require network permission. Keep the full offline APK available if first-run offline name recognition is required.
+2. Build 94 implements an optional pack for all text OCR, including the enhanced model. The core APK is 20.7 MB and imports the 535.4 MB pack from a local file with pinned checksums. The 556.1 MB full edition remains available. No network permission was added. See the [edition guide](android-editions.md).
 3. Share identical tokenizer assets. The printed and handwriting tokenizers duplicate approximately 4.5 MB. Their model decoders have equal sizes but different hashes and must remain distinct. Loader changes need name-recognition regression checks.
 4. Treat smaller or more aggressively quantized OCR models as separate accuracy work. These alter inference and need the full name-recognition evaluation. They are unnecessary for lossless compression.
 
