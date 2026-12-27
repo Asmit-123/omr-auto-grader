@@ -1,6 +1,6 @@
 # v0.90.0 release validation
 
-**v0.90.0 is accepted with known limitations by the project owner for this personal project.** v1.0.0 Stable is in preparation. This acceptance closes the product milestone; the original automated readiness gates are still unmet and are recorded below. Scoring and mark thresholds remain unchanged. The subsequent [build 95 screen-photo fix](screen-photo-recovery.md) changes geometry recovery only.
+**v0.90.0 is accepted with known limitations by the project owner for this personal project.** v1.0.0 Stable follows with the accepted limits documented. This acceptance closes the product milestone; the original automated readiness gates are still unmet and are recorded below. Scoring and mark thresholds remain unchanged. The subsequent [build 95 screen-photo fix](screen-photo-recovery.md) changes geometry recovery only.
 
 ## Synthetic grading
 
@@ -30,4 +30,4 @@ For future field validation, collect 500 distinct, de-identified printed-sheet p
 
 On a physical phone, verify installation over the previous signed build, backup and restore, camera permission and cancellation, orientation, offline grading and identity review. Record at least 20 checked scans in a CSV with `device,seconds,status` columns. The timing target is p95 below three seconds with all scans exact. Record cold start, memory and heat separately. Complete human TalkBack and larger-text usability checks. Keep student data private.
 
-The readiness command continues to exit unsuccessfully until its original thresholds are met. It has not been weakened or made to return success by the milestone acceptance. The owner has accepted proceeding to Stable preparation with these documented limits; the independent field set, device speed gate and complete spoken usability remain unverified. No Stable release has been published.
+The readiness command continues to exit unsuccessfully until its original thresholds are met. It has not been weakened or made to return success by the milestone acceptance. The owner has accepted proceeding to Stable preparation with these documented limits; the independent field set, device speed gate and complete spoken usability remain unverified. See the [Stable release](https://github.com/Asmit-123/omr-auto-grader/releases/tag/v1.0.0) for publication status.

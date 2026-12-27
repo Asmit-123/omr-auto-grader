@@ -40,6 +40,6 @@ A subsequent local build 95 corrects the saved screen photograph: all 20 respons
 
 ## Release decision
 
-The project owner accepted v0.90.0 with known limitations for this personal project; v1.0.0 Stable is in preparation. Deferred validation includes printed-paper camera validation, the independent 500-photo labelled field set, a passing full device timing cohort, and complete spoken accessibility usability. No grading thresholds, scoring rules or detection algorithms were changed by this validation.
+The project owner accepted v0.90.0 with known limitations for this personal project; v1.0.0 Stable follows with the accepted limits documented. Deferred validation includes printed-paper camera validation, the independent 500-photo labelled field set, a passing full device timing cohort, and complete spoken accessibility usability. No grading thresholds, scoring rules or detection algorithms were changed by this validation.
 
 The repeatable import/interface harness is [physical-device.cjs](../android/physical-device.cjs). It requires an explicitly selected physical device and rejects emulator hardware. Private reports distinguish generated imports from camera captures.

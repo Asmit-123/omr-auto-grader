@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 Stable — prepared, not yet published
+## 1.0.0 Stable
 
 - Prepare unified product version 1.0.0 and Android build 96 with core/full offline editions, the existing optional OCR pack and the screen-photo recovery fix. Retain the original signing certificate, app identity and storage formats.
 - Accept v0.90.0 with documented limitations for the personal project. The 10,000-sheet regression remains 9,952 exact, 48 rejected and zero accepted misreads. The original automated field, timing and spoken-usability gates remain open.

@@ -1,4 +1,4 @@
-# v1.0.0 Stable · release preparation
+# v1.0.0 Stable
 
 Product version **1.0.0** uses Android internal build **96**. v0.90.0 was accepted by the project owner with known limitations for this personal project. Stable artifacts are separate from historical RC2 downloads. Download them from the [v1.0.0 release](https://github.com/Asmit-123/omr-auto-grader/releases/tag/v1.0.0).
 

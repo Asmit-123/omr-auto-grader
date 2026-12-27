@@ -28,4 +28,4 @@ Build **95** is an internal build under the existing `1.0.0-rc.2` product versio
 
 Local files are `dist/OMR-Grader-RC2-build95-core.apk`, `dist/OMR-Grader-RC2-build95-full.apk` and the regenerated `dist/studio-web/`. Published build 94 downloads and the live website have not been changed by this work. See the [machine-readable evidence](../benchmarks/screen-noise-recovery.json).
 
-The project owner has accepted v0.90.0 with known limitations for this personal project, and v1.0.0 Stable is in preparation. The [deferred validation](release-validation.md), including the independent printed-paper field set and device speed gate, remains recorded; the original automated readiness checks have not been weakened.
+The project owner has accepted v0.90.0 with known limitations for this personal project, and v1.0.0 Stable follows with the accepted limits documented. The [deferred validation](release-validation.md), including the independent printed-paper field set and device speed gate, remains recorded; the original automated readiness checks have not been weakened.
