@@ -29,7 +29,7 @@ The core and full APKs use the original signing certificate and app ID. They rep
 
 The grading engine is identical to the tested build 95 source. All 259 existing Python tests, eight new screen-pattern tests and 36 JavaScript tests passed; both build 95 APK editions passed the complete offline regression suite. The Stable version change additionally passed 17 packaging/release tests, exact asset checks for all 47 core and 83 full assets, metadata checks and the physical upgrade test. Both Stable APKs are signed with the original certificate. See the [artifact report](../benchmarks/stable-artifacts.json).
 
-The full Stable APK can be reconstructed byte-for-byte from the signed core APK, unchanged OCR archive and [transport metadata](../benchmarks/stable-full-assembly.json). A local reconstruction matched the signed APK SHA-256 exactly. GitHub receives no signing key. Its preparation workflow independently checks signatures, source assets and reconstructed hash before attaching assets to the draft.
+Both signed Stable APKs can be reconstructed byte-for-byte using the published RC2 core APK, unchanged OCR archive and transport metadata for the [core](../benchmarks/stable-core-assembly.json) and [full](../benchmarks/stable-full-assembly.json) editions. Local reconstructions matched both signed APK SHA-256 values exactly. GitHub receives no signing key. Its preparation workflow independently checks signatures, source assets and reconstructed hash before attaching assets to the draft.
 
 GitHub checks and draft asset assembly must finish before publication. CI APKs use a fresh signing key for testing and are not the downloadable upgrade APKs.
 

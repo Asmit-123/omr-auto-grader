@@ -128,10 +128,10 @@ jobs:
           mkdir -p dist
           release_id=$(gh api "repos/$GH_REPO/releases" --jq '.[] | select(.tag_name == "v1.0.0" and .draft == true) | .id')
           test -n "$release_id"
-          core_id=$(gh api "repos/$GH_REPO/releases/$release_id" --jq '.assets[] | select(.name == "OMR-Grader-1.0.0-core.apk" and .state == "uploaded") | .id')
-          test -n "$core_id"
-          gh api "repos/$GH_REPO/releases/assets/$core_id" -H 'Accept: application/octet-stream' > dist/OMR-Grader-1.0.0-core.apk
+          mkdir -p dist/previous
+          gh release download android-v1.0.0-rc.2 --pattern OMR-Grader-RC2-core.apk --dir dist/previous
           gh release download android-v1.0.0-rc.2 --pattern OMR-English-OCR-v1.zip --dir dist
+          python -m android.release_assembly dist/previous/OMR-Grader-RC2-core.apk dist/OMR-English-OCR-v1.zip benchmarks/stable-core-assembly.json dist/OMR-Grader-1.0.0-core.apk
           python -m android.release_assembly dist/OMR-Grader-1.0.0-core.apk dist/OMR-English-OCR-v1.zip benchmarks/stable-full-assembly.json dist/OMR-Grader-1.0.0-full.apk
           signer=''
           aapt=''
@@ -160,7 +160,7 @@ jobs:
           set -euo pipefail
           release_id=$(gh api "repos/$GH_REPO/releases" --jq '.[] | select(.tag_name == "v1.0.0" and .draft == true) | .id')
           test -n "$release_id"
-          for name in OMR-Grader-1.0.0-full.apk OMR-English-OCR-v1.zip OMR-Studio-1.0.0-web.zip SHA256SUMS-1.0.0.txt; do
+          for name in OMR-Grader-1.0.0-core.apk OMR-Grader-1.0.0-full.apk OMR-English-OCR-v1.zip OMR-Studio-1.0.0-web.zip SHA256SUMS-1.0.0.txt; do
             existing=$(gh api "repos/$GH_REPO/releases/$release_id" --jq ".assets[] | select(.name == \"$name\") | .digest")
             if test -n "$existing"; then
               expected="sha256:$(sha256sum "dist/$name" | cut -d ' ' -f 1)"
