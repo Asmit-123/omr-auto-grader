@@ -1,0 +1,70 @@
+{
+  "productVersion": "1.0.0",
+  "internalAndroidBuild": 96,
+  "status": "prepared; publication pending",
+  "engineSha256": "30a2c53806b1a5fa3d381949e080f218be1faeb3030244955d627e758db8362a",
+  "sameEngineAsTestedBuild95": true,
+  "originalSigningCertificateSha256": "ce6ee025895b24eef122325e09de80f42407902cd4b0408ada532b5705dae964",
+  "artifacts": [
+    {
+      "name": "com.omrgrader.capture",
+      "versionName": "1.0.0",
+      "versionCode": "96",
+      "minSdkVersion": "26",
+      "targetSdkVersion": "35",
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
+      "edition": "core",
+      "matched_assets": 47,
+      "model_bytes": 0,
+      "model_compressed_bytes": 0,
+      "apk": "OMR-Grader-1.0.0-core.apk",
+      "bytes": 20700796,
+      "sha256": "d74129ff5fb5da14b669dfc1d5b00b75fb602a982c1e1fb0d0dbadd8a65870da"
+    },
+    {
+      "name": "com.omrgrader.capture",
+      "versionName": "1.0.0",
+      "versionCode": "96",
+      "minSdkVersion": "26",
+      "targetSdkVersion": "35",
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
+      "edition": "full",
+      "matched_assets": 83,
+      "model_bytes": 785719992,
+      "model_compressed_bytes": 526807259,
+      "apk": "OMR-Grader-1.0.0-full.apk",
+      "bytes": 556141433,
+      "sha256": "3aa92167099578c3c691df1e3dfcf03839fc431de5a5ff8c3686608ef6b39e96"
+    },
+    {
+      "artifact": "OMR-Studio-1.0.0-web.zip",
+      "bytes": 556080995,
+      "sha256": "1806d0ee6d10a99ecf6bf1eb0bdaf2016765db697ef78a9162f861d84c3d4fb3",
+      "zipTimestampMayDifferOnGitHub": true
+    },
+    {
+      "artifact": "OMR-English-OCR-v1.zip",
+      "bytes": 535434703,
+      "sha256": "aed1c6348128a90efdf3fb3d00cf78a6e4bfa78b518bcf725ea9f4f95297b629",
+      "zipTimestampMayDifferOnGitHub": true
+    }
+  ],
+  "releasePackagingTestsPassed": 17,
+  "physicalUpgrade": {
+    "productVersion": "1.0.0",
+    "internalBuild": 96,
+    "importedOcrPackRetained": true,
+    "savedResultsUnchanged": true,
+    "screenDraftRecoveredExactly": true,
+    "identityRequiresReverification": true,
+    "offlineEngineReady": true
+  },
+  "fullReconstructionMatchesSignedApk": true,
+  "regressionEvidence": "benchmarks/screen-noise-recovery.json",
+  "acceptedMilestone": "v0.90.0 with known limitations",
+  "ci": "pending GitHub checks and draft assembly"
+}

@@ -872,7 +872,49 @@ def _irregular_grid(rows):
             and np.std(skew) > max(1.0, .04*size))
 
 
-def _locate_grids(gray):
+def _noise_recovery(gray, candidates):
+    """Corroborate large printed outlines obscured by fine screen/camera noise.
+
+    Smoothing is used for geometry only; mark measurements still use the
+    original photograph. Never replace an existing or irregular layout.
+    """
+    if not candidates or gray.size > 6000000:
+        return []
+    reference = None
+    for sigma in (1.0, 3.0):
+        image = cv2.GaussianBlur(gray, (0, 0), sigma)
+        observed, grids = _locate_grids(image, recover_noise=False)
+        if (not grids or _missing_panel(observed, grids)
+                or _missing_panel(candidates, grids)
+                or _shifted_start(grids) or _inset_sibling(grids)):
+            return []
+        signature = [list(map(len, grid.rows)) for grid in grids]
+        if any(len(grid.rows) < 3 for grid in grids):
+            return []
+        points = []
+        diameters = []
+        for grid in grids:
+            transform = _panel_transform(grid)
+            local = np.float32([b[:2] for row in grid.rows for b in row])
+            projected = cv2.perspectiveTransform(local[None], transform)[0]
+            # Express the contour diameter in original-photo coordinates.
+            edge = local + np.float32([min(b[2:]) / 2 for row in grid.rows for b in row])[:, None] * [1, 0]
+            mapped = cv2.perspectiveTransform(edge.astype(np.float32)[None], transform)[0]
+            diameters.extend(2 * np.linalg.norm(mapped - projected, axis=1))
+            points.extend(projected)
+        diameter = float(np.median(diameters))
+        # Stronger smoothing must remain small relative to the outlines.
+        if diameter < 24:
+            return []
+        if reference is None:
+            reference = signature, np.asarray(points), diameter, grids
+        elif (signature != reference[0]
+              or np.max(np.linalg.norm(reference[1] - points, axis=1)) > .15 * min(diameter, reference[2])):
+            return []
+    return reference[3]
+
+
+def _locate_grids(gray, *, recover_noise=True):
     alternatives = {}
     candidates = _quad_candidates(gray, .006, .97, refine=True, alternates=alternatives)
     grids = _auto_grids(gray, candidates, alternatives)
@@ -884,6 +926,8 @@ def _locate_grids(gray):
     if any(_irregular_grid(grid.rows) for grid in grids):
         # Reject the whole page, including the explicit-size fallback.
         return [], []
+    if not grids and recover_noise:
+        grids = _noise_recovery(gray, candidates)
     return candidates, grids
 
 

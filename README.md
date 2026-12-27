@@ -205,11 +205,11 @@ The beta packages the shared Android and web workspace, offline grading, local s
 
 [Download the beta APK and offline web package](https://github.com/Asmit-123/omr-auto-grader/releases/tag/v0.50.0-beta.1). See the [beta guide and validation](docs/public-beta.md). Physical-phone and independent field validation remain under v0.90.0.
 
-### v0.90.0 — release validation · in progress
+### v0.90.0 — release validation · accepted with known limitations
 
-The fresh 10,000-sheet synthetic run produced 9,952 exact reads, 48 rejections and zero accepted misreads. Regression and offline Android-emulator checks passed. Physical-phone camera, performance and assistive-technology usability checks, and an independent labelled real-photo field set remain outstanding. See the [validation report](docs/release-validation.md) and [milestone audit](docs/roadmap.md). The stable release remains pending.
+The fresh 10,000-sheet synthetic run produced 9,952 exact reads, 48 rejections and zero accepted misreads. Regression and offline Android-emulator checks passed. Physical-phone camera, performance and assistive-technology usability checks, and an independent labelled real-photo field set remain outstanding. See the [validation report](docs/release-validation.md) and [milestone audit](docs/roadmap.md). The project owner has accepted v0.90.0 for this personal project; v1.0.0 Stable is now in preparation.
 
-The remaining validation is blocked by unavailable evidence. No physical phone is currently connected, and the workspace has no independent 500-photo labelled field set or physical-device timing records. Existing TalkBack evidence covers emulator control states and keyboard actions. Spoken usability, physical camera behaviour, memory and heat still require direct testing. The readiness checker continues to report these gaps. No detector, scoring or name-model changes were made during this audit.
+Physical RC2 build 94 checks now cover offline grading, duplicate detection, restart recovery, native backup/restore, camera permission, 200% system text and operator-confirmed TalkBack state words. A 24-image synthetic import challenge gave 18 exact first reads, six safe sideways-page rejections and zero accepted misreads; all six recovered after manual rotation. Overall p95 was 4.48 seconds, so the complete device timing gate remains unmet. A camera photo of a laptop-displayed sheet was rejected without a grade. Printed-paper capture, the independent 500-photo field set and full spoken usability remain pending. See the [physical-phone evidence and limits](docs/physical-device-validation.md). The original phone audit changed no detector rules; the subsequent local build 95 fixes the captured screen photo as described below.
 
 ### v1.0.0 RC1 — internal candidate
 
@@ -225,18 +225,22 @@ Improved printed grid recovery and rejected unclear panels independently. The sy
 
 **Build 94 adds published core and full offline editions.** The core APK is **20.7 MB**, below the 50 MB target. It grades printed bubbles offline immediately and supports manual identity entry and name bubbles. Import the matching **535.4 MB OCR ZIP** once to enable printed and handwritten English text recognition offline. The **556.1 MB full APK** retains all OCR files from installation.
 
+Download sizes below use decimal MB.
+
 | Build 94 download | Size |
 | --- | ---: |
-| [Core APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/OMR-Grader-RC2-core.apk) | 20,700,791 bytes |
-| [Optional OCR ZIP](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/OMR-English-OCR-v1.zip) | 535,434,703 bytes |
-| [Full offline APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/OMR-Grader-RC2-full.apk) | 556,141,428 bytes |
-| [Offline web ZIP](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/studio-web-RC2-build94.zip) | 556,080,214 bytes |
+| [Core APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/OMR-Grader-RC2-core.apk) | 20.7 MB |
+| [Optional OCR ZIP](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/OMR-English-OCR-v1.zip) | 535.4 MB |
+| [Full offline APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/OMR-Grader-RC2-full.apk) | 556.1 MB |
+| [Offline web ZIP](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/studio-web-RC2-build94.zip) | 556.1 MB |
 
 Both APKs retain the same grading engine, model weights and signing certificate. All 47 shared assets are identical, and all 36 OCR pack files match the full edition. Pack imports verify pinned checksums and lengths before activation. Damaged imports preserve an existing installation. **259 Python tests and 36 JavaScript tests passed**, and both APKs passed offline regression checks. See the [edition guide](docs/android-editions.md) and [published SHA-256 checksums](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/SHA256SUMS-RC2-build94.txt). Historical release files remain available alongside the new assets.
 
-### v1.0.0 Stable — planned
+**Local build 95 fixes the captured laptop-screen photo.** A corroborated geometry-only noise fallback now reads all 20 supplied answers exactly, including both blanks, in Android and the browser engine. The 10,000-sheet rerun remains 9,952 exact, 48 rejected and zero accepted misreads; 160 hand-drawn cases remain rejected. Recovery is slow (17.17 seconds on the phone), and reduced-quality screen-photo variants can still reject. Local core/full APKs and the browser package are rebuilt; published build 94 downloads and the live site are unchanged. See the [cause, fix and validation](docs/screen-photo-recovery.md).
 
-Stable release work is deferred until time is available. The [milestone audit](docs/roadmap.md) lists remaining validation work. No stable release is published yet.
+### v1.0.0 Stable — in preparation
+
+v0.90.0 is accepted by the project owner with documented field, speed and accessibility limits. Stable preparation uses the tested RC2 engine and screen-photo fix. Android version `1.0.0`, internal build **96**, has been rebuilt: **20.7 MB core**, **556.1 MB full**, with the same **535.4 MB optional OCR ZIP** and a **556.1 MB offline web package**. See the [Stable artifacts, upgrade verification and accepted limits](docs/stable-release.md). The [milestone audit](docs/roadmap.md) retains the measured results and deferred validation. No stable release is published yet.
 
 ## Exam Studio
 

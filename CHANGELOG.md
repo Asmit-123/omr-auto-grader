@@ -1,6 +1,14 @@
 # Changelog
 
+## 1.0.0 Stable — prepared, not yet published
+
+- Prepare unified product version 1.0.0 and Android build 96 with core/full offline editions, the existing optional OCR pack and the screen-photo recovery fix. Retain the original signing certificate, app identity and storage formats.
+- Accept v0.90.0 with documented limitations for the personal project. The 10,000-sheet regression remains 9,952 exact, 48 rejected and zero accepted misreads. The original automated field, timing and spoken-usability gates remain open.
+- Verify the physical upgrade preserves saved results, the OCR pack and the exact scan draft. Convert README download sizes to MB. See the [Stable preparation report](docs/stable-release.md).
+
 ## Android 1.0.0-rc.2 and web 1.0.0rc2 (local)
+
+- Internal build 95 adds corroborated recovery of large printed bubble outlines obscured by fine display/camera noise. Only geometry uses smoothing; original pixels, mark thresholds and scoring remain unchanged. The captured 20-question screen photo reads exactly in Android and browser WebAssembly. The 10,000-sheet synthetic results remain unchanged, with zero accepted misreads. See [screen-photo validation and limits](docs/screen-photo-recovery.md).
 
 - Recheck incomplete or visibly distorted printed grids using multiple contrast levels and repeated outlines. Reproject bubble positions to the original photo for grading.
 - Detect an apparent missing first choice on short right-aligned rows. Recheck student sheets and require a new reference when the teacher layout is ambiguous.

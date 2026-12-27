@@ -1,0 +1,54 @@
+# v1.0.0 Stable · release preparation
+
+Product version **1.0.0** uses Android internal build **96**. v0.90.0 was accepted by the project owner with known limitations for this personal project. Stable artifacts are prepared separately from the historical RC2 downloads. Publication is still pending.
+
+## Included
+
+- Shared Android/web grading of printed bordered and borderless sheets, mixed option counts, image correction and operator review.
+- English identity recognition with verification, roll/name bubbles, roster matching and duplicate prevention.
+- Local keys, results, scan drafts, recovery, file backup/restore and exam transfer.
+- Unified exam library, printable form designer, analysis and PDF/spreadsheet reports.
+- Core APK with offline bubble grading and optional English OCR ZIP import; full APK with all OCR assets included. Android requires camera permission only.
+- The corroborated screen-photo geometry recovery tested in internal build 95. Scoring and mark thresholds remain unchanged.
+
+## Prepared downloads
+
+Sizes use decimal MB and are rounded for display.
+
+| File | Size | Purpose |
+| --- | ---: | --- |
+| `OMR-Grader-1.0.0-core.apk` | 20.7 MB | Small offline grader; import the optional OCR pack for text recognition |
+| `OMR-Grader-1.0.0-full.apk` | 556.1 MB | Full offline edition with OCR bundled |
+| `OMR-English-OCR-v1.zip` | 535.4 MB | Same pinned OCR pack as RC2; import it locally once |
+| `OMR-Studio-1.0.0-web.zip` | 556.1 MB | Installable offline browser edition |
+| `SHA256SUMS-1.0.0.txt` | — | Checksums of the actual release assets |
+
+The core and full APKs use the original signing certificate and app ID. They replace one another while retaining app data. Export important records before updating; avoid uninstalling. The imported OCR pack remains valid. The normal Stable core APK was installed over the existing candidate on the physical phone, with saved results, OCR pack and exact scan draft retained. Debugging was disabled afterward and original phone settings restored.
+
+## Verification
+
+The grading engine is identical to the tested build 95 source. All 259 existing Python tests, eight new screen-pattern tests and 36 JavaScript tests passed; both build 95 APK editions passed the complete offline regression suite. The Stable version change additionally passed 17 packaging/release tests, exact asset checks for all 47 core and 83 full assets, metadata checks and the physical upgrade test. Both Stable APKs are signed with the original certificate. See the [artifact report](../benchmarks/stable-artifacts.json).
+
+The full Stable APK can be reconstructed byte-for-byte from the signed core APK, unchanged OCR archive and [transport metadata](../benchmarks/stable-full-assembly.json). A local reconstruction matched the signed APK SHA-256 exactly. GitHub receives no signing key. Its preparation workflow independently checks signatures, source assets and reconstructed hash before attaching assets to the draft.
+
+GitHub checks and draft asset assembly must finish before publication. CI APKs use a fresh signing key for testing and are not the downloadable upgrade APKs.
+
+## Accepted limits
+
+- The generated 10,000-sheet suite remains **99.52% exact reads**, with **zero accepted misreads**. This is synthetic regression evidence, not a guarantee for arbitrary real sheets.
+- The independent 500-photo printed-paper set is deferred. Physical printed-paper camera validation remains incomplete.
+- The 24-image phone challenge's all-attempt p95 was 4.48 seconds, with six safe sideways-page rejections recovered by manual rotation. It does not pass the original device timing gate.
+- The saved laptop-screen photo now reads all 20 answers exactly in Android and browser WebAssembly, but recovery took 17.17 seconds on the phone. Some degraded derivatives still reject safely.
+- TalkBack labels and state words were heard, but rapid changes and independent spoken task completion are not fully validated.
+- Irregular hand-drawn grids remain unsupported. English text OCR requires identity verification; other scripts are not supported.
+
+These limits were accepted for the milestone. Automated readiness thresholds remain unchanged and still report the deferred evidence. No grading threshold was weakened to close v0.90.0.
+
+## Publication sequence
+
+1. Complete the GitHub checks and assemble verified downloads into the Stable draft.
+2. Merge the release preparation after checks pass, updating the main README and live web source.
+3. Publish the prepared `v1.0.0` release with its notes, checksums and verified APKs; retain historical release files.
+4. Confirm public download links and the live app version.
+
+No Play Store publication is planned. The APKs are distributed through GitHub Releases.

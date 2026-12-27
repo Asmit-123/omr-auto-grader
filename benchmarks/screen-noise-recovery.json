@@ -1,0 +1,102 @@
+{
+  "productVersion": "1.0.0-rc.2",
+  "internalAndroidBuild": 95,
+  "publication": "local only; published build 94 unchanged",
+  "milestone": "v0.90.0 accepted by project owner with known limitations; Stable in preparation",
+  "engineSha256": "30a2c53806b1a5fa3d381949e080f218be1faeb3030244955d627e758db8362a",
+  "screenTestsSha256": "2bc237131d31c44546fcfa0ee71609340e60b1b2a39ad34a3765d002e66a5cf3",
+  "pythonTests": {
+    "existingPassed": 259,
+    "newPassed": 8
+  },
+  "javascriptTestsPassed": 36,
+  "syntheticRegression": {
+    "cases": 10000,
+    "key": "neutral all-A",
+    "statuses": {
+      "exact": 9952,
+      "rejected": 48
+    },
+    "allPerSeedStatusesMatchPrevious": true,
+    "previousCsv": "benchmarks/v090-synthetic.csv",
+    "previousCsvSha256": "e7ac90f323b26808d4c47ada6990ebd76e16314ba75e80fd4eea8762b269ccb2",
+    "rerunCsvSha256": "e7ac90f323b26808d4c47ada6990ebd76e16314ba75e80fd4eea8762b269ccb2"
+  },
+  "unsupportedHandDrawn": {
+    "cases": 160,
+    "allRejectedAsStudentAndReference": true
+  },
+  "screenPhoto": {
+    "source": "one operator-labelled photograph of a laptop-displayed form",
+    "photoSha256": "c355b339dea362cfbe4cc7195ec2e9d52b1a157a2ab4b5d8e62aa697305c8eb5",
+    "questions": 20,
+    "options": 4,
+    "blanks": [
+      11,
+      15
+    ],
+    "allResponsesExactInPythonBrowserAndPhysicalAndroid": true,
+    "physicalAndroidSeconds": 17.17,
+    "browserWasmSeconds": 18.86,
+    "derivativeCases": 12,
+    "derivativeStatuses": {
+      "exact": 7,
+      "rejected": 5
+    },
+    "derivativesAreIndependentFieldPhotos": false
+  },
+  "artifacts": [
+    {
+      "name": "com.omrgrader.capture",
+      "versionName": "1.0.0-rc.2",
+      "versionCode": "95",
+      "minSdkVersion": "26",
+      "targetSdkVersion": "35",
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
+      "edition": "core",
+      "matched_assets": 47,
+      "model_bytes": 0,
+      "model_compressed_bytes": 0,
+      "apk": "OMR-Grader-RC2-build95-core.apk",
+      "bytes": 20700791,
+      "sha256": "50543ec38758cdef78171ea02fd1344b9ef55a6e832b952ec39b390f9899eec2",
+      "offlineRegressionPassed": true
+    },
+    {
+      "name": "com.omrgrader.capture",
+      "versionName": "1.0.0-rc.2",
+      "versionCode": "95",
+      "minSdkVersion": "26",
+      "targetSdkVersion": "35",
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
+      "edition": "full",
+      "matched_assets": 83,
+      "model_bytes": 785719992,
+      "model_compressed_bytes": 526807259,
+      "apk": "OMR-Grader-RC2-build95-full.apk",
+      "bytes": 556141428,
+      "sha256": "2a87427e5118e96129054dba43f8876aef7a2a0fec70241c95dadf84a32a07d7",
+      "offlineRegressionPassed": true
+    }
+  ],
+  "unchanged": [
+    "mark thresholds",
+    "scoring rules",
+    "OCR models",
+    "storage format",
+    "signing certificate",
+    "automated readiness gates"
+  ],
+  "remainingLimits": [
+    "independent 500-photo printed-paper field set missing",
+    "full device timing gate unmet",
+    "complete spoken accessibility usability unassessed",
+    "degraded screen photos may reject"
+  ],
+  "normalCoreInstalledOnPhone": true,
+  "phoneNetworkSettingsRestored": true
+}
