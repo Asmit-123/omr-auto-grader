@@ -1,0 +1,36 @@
+name: Publish identical signed RC2 full APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Assemble and verify the locally signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          gh release download android-v1.0.0-rc.2 --pattern OMR-Grader-RC2-core.apk --pattern OMR-English-OCR-v1.zip --dir dist
+          python -m android.release_assembly dist/OMR-Grader-RC2-core.apk dist/OMR-English-OCR-v1.zip benchmarks/rc2-full-assembly.json dist/OMR-Grader-RC2-full.apk
+          signer=''
+          for tool in "$ANDROID_HOME"/build-tools/*/apksigner; do
+            if test -x "$tool"; then signer="$tool"; fi
+          done
+          test -n "$signer"
+          certificate=$("$signer" verify --print-certs dist/OMR-Grader-RC2-full.apk)
+          printf '%s\n' "$certificate"
+          [[ "$certificate" == *ce6ee025895b24eef122325e09de80f42407902cd4b0408ada532b5705dae964* ]]
+          existing=$(gh api "repos/$GH_REPO/releases/tags/android-v1.0.0-rc.2" --jq '.assets[] | select(.name == "OMR-Grader-RC2-full.apk") | .digest')
+          if test -n "$existing"; then
+            test "$existing" = 'sha256:de29d942fad28a4427aada98f8a54e871c15bcc8da2450f6f77a91d7fe67c38c'
+          else
+            gh release upload android-v1.0.0-rc.2 dist/OMR-Grader-RC2-full.apk
+          fi
