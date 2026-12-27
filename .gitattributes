@@ -3,3 +3,5 @@ android/offline/runtime/** binary
 *.zip binary
 *.jpg binary
 *.png binary
+# OCR pack checksums require identical bytes on every build host.
+omr_grader/camera/studio/ocr/** -text
