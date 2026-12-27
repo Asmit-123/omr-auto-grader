@@ -24,6 +24,8 @@ The total exact rate is 99.52%. The checker compares layout, option counts, ever
 
 ## Remaining evidence
 
+The follow-up availability audit found no connected physical device and no independent field manifest, photo set or physical-phone timing CSV in the project evidence folders. The readiness command was rerun against the committed synthetic results and still reports missing field and Android evidence. Existing TalkBack results explicitly record that speech audio was not assessed. These checks remain blocked until the required device and evidence are available. The four sample images and prior emulator tests remain useful regression evidence.
+
 Collect 500 distinct, de-identified printed-sheet photos with independently verified answers, including bordered and borderless forms, different cameras, lighting and marks. Use the [example manifest](../examples/expected.csv) format and run `python -m benchmarks.readiness benchmarks/v090-synthetic.csv --field private/expected.csv private/photos --device private/phone.csv`.
 
 On a physical phone, verify installation over the previous signed build, backup and restore, camera permission and cancellation, orientation, offline grading and identity review. Record at least 20 checked scans in a CSV with `device,seconds,status` columns. The timing target is p95 below three seconds with all scans exact. Record cold start, memory and heat separately. Complete human TalkBack and larger-text usability checks. Keep student data private.

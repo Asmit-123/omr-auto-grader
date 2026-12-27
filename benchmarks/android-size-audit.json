@@ -1,0 +1,504 @@
+{
+  "apk_bytes": 847957194,
+  "ocr_bytes": 817802217,
+  "enhanced_ocr_bytes": 597002286,
+  "estimated_deflated_payload_bytes": 556115195,
+  "duplicates": [
+    [
+      [
+        "assets/studio/ocr/enhanced/generation_config.json",
+        185
+      ],
+      [
+        "assets/studio/ocr/handwritten/generation_config.json",
+        185
+      ],
+      [
+        "assets/studio/ocr/printed/generation_config.json",
+        185
+      ]
+    ],
+    [
+      [
+        "assets/studio/ocr/handwritten/preprocessor_config.json",
+        465
+      ],
+      [
+        "assets/studio/ocr/printed/preprocessor_config.json",
+        465
+      ]
+    ],
+    [
+      [
+        "assets/studio/ocr/handwritten/special_tokens_map.json",
+        279
+      ],
+      [
+        "assets/studio/ocr/printed/special_tokens_map.json",
+        279
+      ]
+    ],
+    [
+      [
+        "assets/studio/ocr/handwritten/tokenizer.json",
+        4494727
+      ],
+      [
+        "assets/studio/ocr/printed/tokenizer.json",
+        4494727
+      ]
+    ],
+    [
+      [
+        "assets/studio/ocr/handwritten/tokenizer_config.json",
+        471
+      ],
+      [
+        "assets/studio/ocr/printed/tokenizer_config.json",
+        471
+      ]
+    ]
+  ],
+  "entries": [
+    {
+      "name": "AndroidManifest.xml",
+      "bytes": 2476,
+      "deflate_bytes": 906
+    },
+    {
+      "name": "resources.arsc",
+      "bytes": 40,
+      "deflate_bytes": 19
+    },
+    {
+      "name": "assets/NOTICE.txt",
+      "bytes": 524,
+      "deflate_bytes": 316
+    },
+    {
+      "name": "assets/analysis.js",
+      "bytes": 4630,
+      "deflate_bytes": 1653
+    },
+    {
+      "name": "assets/app.css",
+      "bytes": 12616,
+      "deflate_bytes": 4085
+    },
+    {
+      "name": "assets/app.js",
+      "bytes": 29414,
+      "deflate_bytes": 8885
+    },
+    {
+      "name": "assets/backup.js",
+      "bytes": 9405,
+      "deflate_bytes": 3248
+    },
+    {
+      "name": "assets/capture.js",
+      "bytes": 8393,
+      "deflate_bytes": 2990
+    },
+    {
+      "name": "assets/engine.py",
+      "bytes": 78635,
+      "deflate_bytes": 23670
+    },
+    {
+      "name": "assets/exam.svg",
+      "bytes": 3709,
+      "deflate_bytes": 828
+    },
+    {
+      "name": "assets/grade_bridge.py",
+      "bytes": 3679,
+      "deflate_bytes": 1504
+    },
+    {
+      "name": "assets/index.html",
+      "bytes": 15082,
+      "deflate_bytes": 4517
+    },
+    {
+      "name": "assets/pyodide-license.txt",
+      "bytes": 16725,
+      "deflate_bytes": 5309
+    },
+    {
+      "name": "assets/python-license.txt",
+      "bytes": 13936,
+      "deflate_bytes": 4346
+    },
+    {
+      "name": "assets/queue.js",
+      "bytes": 3323,
+      "deflate_bytes": 1263
+    },
+    {
+      "name": "assets/runtime/numpy-2.0.2-cp312-cp312-pyodide_2024_0_wasm32.whl",
+      "bytes": 3061133,
+      "deflate_bytes": 3027936
+    },
+    {
+      "name": "assets/runtime/opencv_python-4.10.0.84-cp312-cp312-pyodide_2024_0_wasm32.whl",
+      "bytes": 11435963,
+      "deflate_bytes": 11385960
+    },
+    {
+      "name": "assets/runtime/pyodide-lock.json",
+      "bytes": 112205,
+      "deflate_bytes": 26096
+    },
+    {
+      "name": "assets/runtime/pyodide.asm.js",
+      "bytes": 1255688,
+      "deflate_bytes": 235918
+    },
+    {
+      "name": "assets/runtime/pyodide.asm.wasm",
+      "bytes": 10105545,
+      "deflate_bytes": 3158281
+    },
+    {
+      "name": "assets/runtime/pyodide.js",
+      "bytes": 14913,
+      "deflate_bytes": 5964
+    },
+    {
+      "name": "assets/runtime/python_stdlib.zip",
+      "bytes": 2360737,
+      "deflate_bytes": 2322668
+    },
+    {
+      "name": "assets/storage.js",
+      "bytes": 17602,
+      "deflate_bytes": 5397
+    },
+    {
+      "name": "assets/students.js",
+      "bytes": 5460,
+      "deflate_bytes": 1990
+    },
+    {
+      "name": "assets/studio/EXCELJS-LICENSE.txt",
+      "bytes": 1084,
+      "deflate_bytes": 640
+    },
+    {
+      "name": "assets/studio/ZXING-LICENSE.txt",
+      "bytes": 13321,
+      "deflate_bytes": 4742
+    },
+    {
+      "name": "assets/studio/excel.js",
+      "bytes": 947702,
+      "deflate_bytes": 257626
+    },
+    {
+      "name": "assets/studio/frontend.js",
+      "bytes": 4201,
+      "deflate_bytes": 1810
+    },
+    {
+      "name": "assets/studio/index.html",
+      "bytes": 20145,
+      "deflate_bytes": 5492
+    },
+    {
+      "name": "assets/studio/name-client.js",
+      "bytes": 3237,
+      "deflate_bytes": 1102
+    },
+    {
+      "name": "assets/studio/name-image.js",
+      "bytes": 4406,
+      "deflate_bytes": 1719
+    },
+    {
+      "name": "assets/studio/name-ocr.js",
+      "bytes": 2540,
+      "deflate_bytes": 1033
+    },
+    {
+      "name": "assets/studio/name-worker.js",
+      "bytes": 602,
+      "deflate_bytes": 325
+    },
+    {
+      "name": "assets/studio/names.js",
+      "bytes": 4558,
+      "deflate_bytes": 1938
+    },
+    {
+      "name": "assets/studio/ocr/ONNX-LICENSE.txt",
+      "bytes": 1073,
+      "deflate_bytes": 626
+    },
+    {
+      "name": "assets/studio/ocr/TRANSFORMERS-LICENSE.txt",
+      "bytes": 11358,
+      "deflate_bytes": 3949
+    },
+    {
+      "name": "assets/studio/ocr/TROCR-LICENSE.txt",
+      "bytes": 1104,
+      "deflate_bytes": 643
+    },
+    {
+      "name": "assets/studio/ocr/enhanced-model.json",
+      "bytes": 3203,
+      "deflate_bytes": 835
+    },
+    {
+      "name": "assets/studio/ocr/enhanced/config.json",
+      "bytes": 4536,
+      "deflate_bytes": 1078
+    },
+    {
+      "name": "assets/studio/ocr/enhanced/generation_config.json",
+      "bytes": 185,
+      "deflate_bytes": 120
+    },
+    {
+      "name": "assets/studio/ocr/enhanced/onnx/decoder_model_merged_quantized.onnx",
+      "bytes": 249597124,
+      "deflate_bytes": 193984512
+    },
+    {
+      "name": "assets/studio/ocr/enhanced/onnx/encoder_model.onnx",
+      "bytes": 344487712,
+      "deflate_bytes": 203120899
+    },
+    {
+      "name": "assets/studio/ocr/enhanced/preprocessor_config.json",
+      "bytes": 378,
+      "deflate_bytes": 183
+    },
+    {
+      "name": "assets/studio/ocr/enhanced/quantize_config.json",
+      "bytes": 3111,
+      "deflate_bytes": 333
+    },
+    {
+      "name": "assets/studio/ocr/enhanced/special_tokens_map.json",
+      "bytes": 957,
+      "deflate_bytes": 144
+    },
+    {
+      "name": "assets/studio/ocr/enhanced/tokenizer.json",
+      "bytes": 2108614,
+      "deflate_bytes": 593448
+    },
+    {
+      "name": "assets/studio/ocr/enhanced/tokenizer_config.json",
+      "bytes": 1376,
+      "deflate_bytes": 272
+    },
+    {
+      "name": "assets/studio/ocr/enhanced/vocab.json",
+      "bytes": 798293,
+      "deflate_bytes": 326869
+    },
+    {
+      "name": "assets/studio/ocr/handwritten/config.json",
+      "bytes": 4515,
+      "deflate_bytes": 1063
+    },
+    {
+      "name": "assets/studio/ocr/handwritten/generation_config.json",
+      "bytes": 185,
+      "deflate_bytes": 120
+    },
+    {
+      "name": "assets/studio/ocr/handwritten/onnx/decoder_model_merged_quantized.onnx",
+      "bytes": 40527613,
+      "deflate_bytes": 30661178
+    },
+    {
+      "name": "assets/studio/ocr/handwritten/onnx/encoder_model.onnx",
+      "bytes": 87496990,
+      "deflate_bytes": 51478028
+    },
+    {
+      "name": "assets/studio/ocr/handwritten/preprocessor_config.json",
+      "bytes": 465,
+      "deflate_bytes": 212
+    },
+    {
+      "name": "assets/studio/ocr/handwritten/quantize_config.json",
+      "bytes": 3198,
+      "deflate_bytes": 352
+    },
+    {
+      "name": "assets/studio/ocr/handwritten/special_tokens_map.json",
+      "bytes": 279,
+      "deflate_bytes": 133
+    },
+    {
+      "name": "assets/studio/ocr/handwritten/tokenizer.json",
+      "bytes": 4494727,
+      "deflate_bytes": 1031413
+    },
+    {
+      "name": "assets/studio/ocr/handwritten/tokenizer_config.json",
+      "bytes": 471,
+      "deflate_bytes": 240
+    },
+    {
+      "name": "assets/studio/ocr/models.json",
+      "bytes": 4521,
+      "deflate_bytes": 875
+    },
+    {
+      "name": "assets/studio/ocr/ort-wasm-simd.wasm",
+      "bytes": 10014674,
+      "deflate_bytes": 2793521
+    },
+    {
+      "name": "assets/studio/ocr/ort-wasm.wasm",
+      "bytes": 9223228,
+      "deflate_bytes": 2628416
+    },
+    {
+      "name": "assets/studio/ocr/printed/config.json",
+      "bytes": 4511,
+      "deflate_bytes": 1061
+    },
+    {
+      "name": "assets/studio/ocr/printed/generation_config.json",
+      "bytes": 185,
+      "deflate_bytes": 120
+    },
+    {
+      "name": "assets/studio/ocr/printed/onnx/decoder_model_merged_quantized.onnx",
+      "bytes": 40527613,
+      "deflate_bytes": 30724822
+    },
+    {
+      "name": "assets/studio/ocr/printed/onnx/encoder_model_quantized.onnx",
+      "bytes": 23082940,
+      "deflate_bytes": 16837820
+    },
+    {
+      "name": "assets/studio/ocr/printed/preprocessor_config.json",
+      "bytes": 465,
+      "deflate_bytes": 212
+    },
+    {
+      "name": "assets/studio/ocr/printed/quantize_config.json",
+      "bytes": 3198,
+      "deflate_bytes": 353
+    },
+    {
+      "name": "assets/studio/ocr/printed/special_tokens_map.json",
+      "bytes": 279,
+      "deflate_bytes": 133
+    },
+    {
+      "name": "assets/studio/ocr/printed/tokenizer.json",
+      "bytes": 4494727,
+      "deflate_bytes": 1031413
+    },
+    {
+      "name": "assets/studio/ocr/printed/tokenizer_config.json",
+      "bytes": 471,
+      "deflate_bytes": 240
+    },
+    {
+      "name": "assets/studio/ocr/transformers.min.js",
+      "bytes": 897938,
+      "deflate_bytes": 203475
+    },
+    {
+      "name": "assets/studio/qr.js",
+      "bytes": 56694,
+      "deflate_bytes": 11757
+    },
+    {
+      "name": "assets/studio/rules.js",
+      "bytes": 9902,
+      "deflate_bytes": 3175
+    },
+    {
+      "name": "assets/studio/storage-ui.js",
+      "bytes": 16567,
+      "deflate_bytes": 5616
+    },
+    {
+      "name": "assets/studio/storage.js",
+      "bytes": 5165,
+      "deflate_bytes": 1611
+    },
+    {
+      "name": "assets/studio/studio.css",
+      "bytes": 9421,
+      "deflate_bytes": 2914
+    },
+    {
+      "name": "assets/studio/studio.js",
+      "bytes": 82390,
+      "deflate_bytes": 25856
+    },
+    {
+      "name": "assets/studio/transfer.js",
+      "bytes": 4669,
+      "deflate_bytes": 1838
+    },
+    {
+      "name": "assets/studio/workspace.js",
+      "bytes": 1079,
+      "deflate_bytes": 566
+    },
+    {
+      "name": "assets/studio/zxing.js",
+      "bytes": 336008,
+      "deflate_bytes": 99144
+    },
+    {
+      "name": "assets/studio_engine.py",
+      "bytes": 7231,
+      "deflate_bytes": 2901
+    },
+    {
+      "name": "assets/view.css",
+      "bytes": 1068,
+      "deflate_bytes": 530
+    },
+    {
+      "name": "assets/view.html",
+      "bytes": 792,
+      "deflate_bytes": 375
+    },
+    {
+      "name": "assets/viewer.js",
+      "bytes": 2839,
+      "deflate_bytes": 1069
+    },
+    {
+      "name": "assets/worker.js",
+      "bytes": 2496,
+      "deflate_bytes": 1022
+    },
+    {
+      "name": "classes.dex",
+      "bytes": 18504,
+      "deflate_bytes": 8991
+    },
+    {
+      "name": "META-INF/OMRDEBUG.SF",
+      "bytes": 9115,
+      "deflate_bytes": 3898
+    },
+    {
+      "name": "META-INF/OMRDEBUG.RSA",
+      "bytes": 1156,
+      "deflate_bytes": 1051
+    },
+    {
+      "name": "META-INF/MANIFEST.MF",
+      "bytes": 8988,
+      "deflate_bytes": 3594
+    }
+  ]
+}

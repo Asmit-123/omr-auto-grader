@@ -207,6 +207,8 @@ The beta packages the shared Android and web workspace, offline grading, local s
 
 The fresh 10,000-sheet synthetic run produced 9,952 exact reads, 48 rejections and zero accepted misreads. Regression and offline Android-emulator checks passed. Physical-phone camera, performance and assistive-technology usability checks, and an independent labelled real-photo field set remain outstanding. See the [validation report](docs/release-validation.md) and [milestone audit](docs/roadmap.md). The stable release remains pending.
 
+The remaining validation is blocked by unavailable evidence. No physical phone is currently connected, and the workspace has no independent 500-photo labelled field set or physical-device timing records. Existing TalkBack evidence covers emulator control states and keyboard actions. Spoken usability, physical camera behaviour, memory and heat still require direct testing. The readiness checker continues to report these gaps. No detector, scoring or name-model changes were made during this audit.
+
 ### v1.0.0 RC1 — internal candidate
 
 Added review flags for glare and faint marks, recovery copies, roster checks and Studio improvements. See the [changelog](CHANGELOG.md) for details.
@@ -227,6 +229,8 @@ See the [Studio guide](docs/exam-studio.md) for setup, grading and
 cross-device transfer. The [standalone browser package](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/studio-web.zip) supports offline use.
 
 ## Android app
+
+The beta APK is about 848 MB, including 818 MB of offline name-recognition assets. A measured lossless-compression estimate is about 556 MB of payload. An optional enhanced OCR pack could reduce the initial download further while requiring separate model installation. See the [size audit and tradeoffs](docs/android-size.md). The published package has not been resized.
 
 [Download the Android 1.0.0 RC2 APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/OMR-Grader-1.0.0-rc.2-debug.apk) Â· [Release notes and checksum](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v1.0.0-rc.2)
 
