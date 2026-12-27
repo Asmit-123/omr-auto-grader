@@ -36,7 +36,7 @@
       }
     }
   },
-  "csv_sha256": "e7ac90f323b26808d4c47ada6990ebd76e16314ba75e80fd4eea8762b269ccb2",
+  "csv_sha256": "0db922d9d8212a81968aefc7a2c32b1f7aca4059114e8c25423ddfd013a30248",
   "engine_sha256": "1146d9494a2d97ac7d4c150bc6db4b497ba31c4e21aed470d72f69ee5d42a8ec",
   "field": {
     "passed": false,
@@ -45,5 +45,6 @@
   "android": {
     "passed": false,
     "evidence": "physical phone unavailable"
-  }
+  },
+  "hash_basis": "Git blob bytes (canonical line endings)"
 }
