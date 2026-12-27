@@ -246,7 +246,7 @@ cross-device transfer. The [standalone browser package](https://github.com/Asmit
 
 Choose the local **20.7 MB core edition** for offline grading with an optional OCR pack, or the **556.1 MB full edition** for OCR included from installation. Import the pack through **Scan → Read an English candidate name → Import OCR pack ZIP**. Both editions update the same app and preserve its saved records. See the [edition guide](docs/android-editions.md) and [size audit](docs/android-size.md). The historical downloads below predate these builds.
 
-[Download the Android 1.0.0 RC2 APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/OMR-Grader-1.0.0-rc.2-debug.apk) Â· [Release notes and checksum](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v1.0.0-rc.2)
+[Historical RC2 APK, before the core/full builds](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/OMR-Grader-1.0.0-rc.2-debug.apk) Â· [Historical release notes and checksum](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v1.0.0-rc.2)
 
 This debug pre-release runs offline on Android 8.0 or later with an up-to-date Android System WebView. Back up saved exams before updating. See the [setup guide and practice exam](android/README.md#first-offline-check) to try grading and recovery.
 
