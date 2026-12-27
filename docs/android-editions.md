@@ -24,7 +24,7 @@ All name-recognition files are inside the APK and work offline immediately. No p
 
 ## Build and verify
 
-Gradle defaults to full. Use `gradle -p android :app:assembleDebug -PomrEdition=core` for core and `-PomrEdition=full` for full. Both build through the same generated asset task. The pinned `android/offline/ocr-pack.json` must match all source OCR files. `python -m android.ocr_pack full EMPTY_ASSET_DIRECTORY --pack dist/OMR-English-OCR-v1.zip` builds the matching pack. The task accepts only an empty destination to prevent leftover files leaking between editions.
+Gradle defaults to full. Use `gradle -p android :app:assembleDebug -PomrEdition=core` for core and `-PomrEdition=full` for full. APKs appear under `android/app/build/core/outputs/apk/debug/` and `android/app/build/full/outputs/apk/debug/`. Separate build directories prevent incremental ZIP state from retaining empty space after model removal. Both use the same generated asset task. The pinned `android/offline/ocr-pack.json` must match all source OCR files. OCR assets preserve exact bytes across Windows and Linux checkouts. `python -m android.ocr_pack full EMPTY_ASSET_DIRECTORY --pack dist/OMR-English-OCR-v1.zip` builds the matching pack. The task accepts only an empty destination to prevent leftover files leaking between editions.
 
 Run `python -m android.verify_release APK --aapt2 PATH_TO_AAPT2` and `python -m android.check_apk APK` for each APK. CI builds and checks both. Temporary debuggable QA builds support the emulator scripts, while user APKs keep debugging disabled. The full and core builds request only camera permission.
 

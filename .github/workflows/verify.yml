@@ -42,9 +42,9 @@ jobs:
           gradle-version: '8.9'
       - run: |
           gradle -p android :app:assembleDebug -PomrEdition=full
-          cp android/app/build/outputs/apk/debug/app-debug.apk dist/full.apk
+          cp android/app/build/full/outputs/apk/debug/app-debug.apk dist/full.apk
           gradle -p android :app:assembleDebug -PomrEdition=core
-          cp android/app/build/outputs/apk/debug/app-debug.apk dist/core.apk
+          cp android/app/build/core/outputs/apk/debug/app-debug.apk dist/core.apk
       - run: |
           apk=dist/full.apk
           python -m android.verify_release "$apk" --aapt2 "$ANDROID_HOME/build-tools/35.0.0/aapt2"
