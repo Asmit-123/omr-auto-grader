@@ -1,7 +1,7 @@
 {
   "productVersion": "1.0.0",
   "internalAndroidBuild": 96,
-  "status": "prepared; publication pending",
+  "status": "local signed artifacts verified; GitHub checks and release assembly recorded in Actions",
   "engineSha256": "30a2c53806b1a5fa3d381949e080f218be1faeb3030244955d627e758db8362a",
   "sameEngineAsTestedBuild95": true,
   "originalSigningCertificateSha256": "ce6ee025895b24eef122325e09de80f42407902cd4b0408ada532b5705dae964",
@@ -21,7 +21,7 @@
       "model_compressed_bytes": 0,
       "apk": "OMR-Grader-1.0.0-core.apk",
       "bytes": 20700796,
-      "sha256": "d74129ff5fb5da14b669dfc1d5b00b75fb602a982c1e1fb0d0dbadd8a65870da"
+      "sha256": "cb403bcfaf6be750b76117611ea2337ee76d0542e1426c78c2e527e98416a568"
     },
     {
       "name": "com.omrgrader.capture",
@@ -38,12 +38,12 @@
       "model_compressed_bytes": 526807259,
       "apk": "OMR-Grader-1.0.0-full.apk",
       "bytes": 556141433,
-      "sha256": "3aa92167099578c3c691df1e3dfcf03839fc431de5a5ff8c3686608ef6b39e96"
+      "sha256": "c06f5393800037fd45a38a9964f62106691d9c9f331eb6fe683ef6948011ed69"
     },
     {
       "artifact": "OMR-Studio-1.0.0-web.zip",
-      "bytes": 556080995,
-      "sha256": "1806d0ee6d10a99ecf6bf1eb0bdaf2016765db697ef78a9162f861d84c3d4fb3",
+      "bytes": 556080744,
+      "sha256": "ae265ecee77a6a22318d9a54b4120513e3db126360b277a62a9c37025f580550",
       "zipTimestampMayDifferOnGitHub": true
     },
     {
@@ -66,5 +66,7 @@
   "fullReconstructionMatchesSignedApk": true,
   "regressionEvidence": "benchmarks/screen-noise-recovery.json",
   "acceptedMilestone": "v0.90.0 with known limitations",
-  "ci": "pending GitHub checks and draft assembly"
+  "ci": "https://github.com/Asmit-123/omr-auto-grader/actions/workflows/verify.yml",
+  "committedAssetBytesMatchSignedApks": true,
+  "coreReconstructionMatchesSignedApk": true
 }

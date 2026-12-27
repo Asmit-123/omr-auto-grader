@@ -7,9 +7,9 @@ Python app uses OpenCV for bubble detection and Streamlit for the interface.
 
 The product history below uses the requested chronological numbering. Earlier web and Android development identifiers are retained in the [original changelog](CHANGELOG.md). Version labels here organize the history and do not create additional GitHub releases.
 
-The v0.50.0 public beta packages the completed workspace milestones for testing. The earlier v1.0.0 RC2 remains available in release history. **v1.0.0 Stable** is planned and has not been released.
+**v1.0.0 Stable** brings the completed workspace milestones and the screen-photo recovery fix to the personal project. Earlier beta and RC2 files remain available in release history. v0.90.0 is accepted with the documented validation limits.
 
-The current downloadable **RC2 build 94** provides the [20.7 MB core APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/OMR-Grader-RC2-core.apk), an optional OCR pack and the full offline edition. The [live web app](https://omr-auto-grader.streamlit.app/) uses the shared workspace. See [installation and validation](docs/android-editions.md).
+**Stable Android build 96** provides the [20.7 MB core APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/v1.0.0/OMR-Grader-1.0.0-core.apk), optional OCR pack and full offline edition on [GitHub Releases](https://github.com/Asmit-123/omr-auto-grader/releases/tag/v1.0.0). The [live web app](https://omr-auto-grader.streamlit.app/) uses the shared workspace. See [Stable installation, verification and limits](docs/stable-release.md).
 
 ### v0.1.0
 
@@ -207,7 +207,7 @@ The beta packages the shared Android and web workspace, offline grading, local s
 
 ### v0.90.0 — release validation · accepted with known limitations
 
-The fresh 10,000-sheet synthetic run produced 9,952 exact reads, 48 rejections and zero accepted misreads. Regression and offline Android-emulator checks passed. Physical-phone camera, performance and assistive-technology usability checks, and an independent labelled real-photo field set remain outstanding. See the [validation report](docs/release-validation.md) and [milestone audit](docs/roadmap.md). The project owner has accepted v0.90.0 for this personal project; v1.0.0 Stable is now in preparation.
+The fresh 10,000-sheet synthetic run produced 9,952 exact reads, 48 rejections and zero accepted misreads. Regression and offline Android-emulator checks passed. Physical-phone camera, performance and assistive-technology usability checks, and an independent labelled real-photo field set remain outstanding. See the [validation report](docs/release-validation.md) and [milestone audit](docs/roadmap.md). The project owner has accepted v0.90.0 for this personal project; v1.0.0 Stable follows with those limits documented.
 
 Physical RC2 build 94 checks now cover offline grading, duplicate detection, restart recovery, native backup/restore, camera permission, 200% system text and operator-confirmed TalkBack state words. A 24-image synthetic import challenge gave 18 exact first reads, six safe sideways-page rejections and zero accepted misreads; all six recovered after manual rotation. Overall p95 was 4.48 seconds, so the complete device timing gate remains unmet. A camera photo of a laptop-displayed sheet was rejected without a grade. Printed-paper capture, the independent 500-photo field set and full spoken usability remain pending. See the [physical-phone evidence and limits](docs/physical-device-validation.md). The original phone audit changed no detector rules; the subsequent local build 95 fixes the captured screen photo as described below.
 
@@ -238,9 +238,18 @@ Both APKs retain the same grading engine, model weights and signing certificate.
 
 **Local build 95 fixes the captured laptop-screen photo.** A corroborated geometry-only noise fallback now reads all 20 supplied answers exactly, including both blanks, in Android and the browser engine. The 10,000-sheet rerun remains 9,952 exact, 48 rejected and zero accepted misreads; 160 hand-drawn cases remain rejected. Recovery is slow (17.17 seconds on the phone), and reduced-quality screen-photo variants can still reject. Local core/full APKs and the browser package are rebuilt; published build 94 downloads and the live site are unchanged. See the [cause, fix and validation](docs/screen-photo-recovery.md).
 
-### v1.0.0 Stable — in preparation
+### v1.0.0 Stable
 
-v0.90.0 is accepted by the project owner with documented field, speed and accessibility limits. Stable preparation uses the tested RC2 engine and screen-photo fix. Android version `1.0.0`, internal build **96**, has been rebuilt: **20.7 MB core**, **556.1 MB full**, with the same **535.4 MB optional OCR ZIP** and a **556.1 MB offline web package**. See the [Stable artifacts, upgrade verification and accepted limits](docs/stable-release.md). The [milestone audit](docs/roadmap.md) retains the measured results and deferred validation. No stable release is published yet.
+v0.90.0 is accepted by the project owner with documented field, speed and accessibility limits. Stable uses the tested RC2 engine and screen-photo fix under product version `1.0.0`, Android internal build **96**. The original signing certificate, saved data and existing OCR pack remain compatible.
+
+| Stable download | Size |
+| --- | ---: |
+| [Core APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/v1.0.0/OMR-Grader-1.0.0-core.apk) | 20.7 MB |
+| [Full offline APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/v1.0.0/OMR-Grader-1.0.0-full.apk) | 556.1 MB |
+| [Optional English OCR ZIP](https://github.com/Asmit-123/omr-auto-grader/releases/download/v1.0.0/OMR-English-OCR-v1.zip) | 535.4 MB |
+| [Offline web ZIP](https://github.com/Asmit-123/omr-auto-grader/releases/download/v1.0.0/OMR-Studio-1.0.0-web.zip) | 556.1 MB |
+
+See the [Stable artifacts, upgrade verification and accepted limits](docs/stable-release.md), [release checksums](https://github.com/Asmit-123/omr-auto-grader/releases/download/v1.0.0/SHA256SUMS-1.0.0.txt) and [milestone audit](docs/roadmap.md).
 
 ## Exam Studio
 
