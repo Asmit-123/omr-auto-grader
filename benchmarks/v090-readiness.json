@@ -1,0 +1,49 @@
+{
+  "synthetic": {
+    "counts": {
+      "exact": 9952,
+      "rejected": 48
+    },
+    "total": 10000,
+    "exact_percent": 99.52,
+    "passed": true,
+    "conditions": {
+      "scan": {
+        "counts": {
+          "exact": 3334
+        },
+        "total": 3334,
+        "exact_percent": 100.0,
+        "passed": true
+      },
+      "normal": {
+        "counts": {
+          "exact": 3332,
+          "rejected": 1
+        },
+        "total": 3333,
+        "exact_percent": 99.97,
+        "passed": true
+      },
+      "difficult": {
+        "counts": {
+          "exact": 3286,
+          "rejected": 47
+        },
+        "total": 3333,
+        "exact_percent": 98.59,
+        "passed": false
+      }
+    }
+  },
+  "csv_sha256": "e7ac90f323b26808d4c47ada6990ebd76e16314ba75e80fd4eea8762b269ccb2",
+  "engine_sha256": "1146d9494a2d97ac7d4c150bc6db4b497ba31c4e21aed470d72f69ee5d42a8ec",
+  "field": {
+    "passed": false,
+    "evidence": "independent set unavailable"
+  },
+  "android": {
+    "passed": false,
+    "evidence": "physical phone unavailable"
+  }
+}

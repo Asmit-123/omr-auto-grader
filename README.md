@@ -205,7 +205,7 @@ The beta packages the shared Android and web workspace, offline grading, local s
 
 ### v0.90.0 — release validation · in progress
 
-Automated regression, offline, browser and Android-emulator checks are available. Physical-phone camera, performance and assistive-technology usability checks, and an independent labelled real-photo field set remain outstanding. The [milestone audit](docs/roadmap.md) distinguishes implemented features from release validation. These milestone numbers do not imply separate official releases.
+The fresh 10,000-sheet synthetic run produced 9,952 exact reads, 48 rejections and zero accepted misreads. Regression and offline Android-emulator checks passed. Physical-phone camera, performance and assistive-technology usability checks, and an independent labelled real-photo field set remain outstanding. See the [validation report](docs/release-validation.md) and [milestone audit](docs/roadmap.md). The stable release remains pending.
 
 ### v1.0.0 RC1 — internal candidate
 
