@@ -41,6 +41,8 @@ def prepare(edition, destination, pack=None):
         raise ValueError('OCR sources differ from the pinned manifest. Regenerate and review it.')
     shutil.copyfile(ROOT / 'android/offline/ocr-pack.json', destination / 'ocr-pack.json')
     if pack:
+        pack = Path(pack)
+        pack.parent.mkdir(parents=True, exist_ok=True)
         with ZipFile(pack, 'w', ZIP_DEFLATED, compresslevel=6) as archive:
             for name in info['files']:
                 archive.write(ROOT / 'omr_grader/camera' / name, name)

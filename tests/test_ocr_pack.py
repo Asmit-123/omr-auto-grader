@@ -17,7 +17,7 @@ def test_core_excludes_only_ocr_and_pack_preserves_full_bytes(tmp_path, monkeypa
     (root / 'android/offline/ocr-pack.json').write_text(json.dumps(info))
     monkeypatch.setattr(ocr_pack, 'ROOT', root)
     monkeypatch.setattr(ocr_pack, 'manifest', lambda: info)
-    core, full, pack = tmp_path / 'core', tmp_path / 'full', tmp_path / 'ocr.zip'
+    core, full, pack = tmp_path / 'core', tmp_path / 'full', tmp_path / 'packages/ocr.zip'
     ocr_pack.prepare('core', core, pack)
     ocr_pack.prepare('full', full)
     with ZipFile(pack) as archive:
