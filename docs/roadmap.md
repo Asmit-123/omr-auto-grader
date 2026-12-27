@@ -13,7 +13,7 @@ The numbers in this table identify planned milestones. Development since v0.34.0
 | 0.41 · Analytics | Implemented | Ranking, percentile, baseline comparisons, matched-student progress, sections, distributions, item analysis, history, PDF and spreadsheet reports in shared Android/web Studio. |
 | 0.42 · Designer | Implemented | Reusable designs, school branding, instructions, mixed choices, A4/Letter, one to five columns, density safeguards, paper sets and printable QR forms in shared Android/web Studio. |
 | 0.43 · Frontend | Implemented; release usability validation pending | Keyboard navigation/review and coordinate entry, focus and error feedback, control/image/table labels, responsive larger text, device theme, forced colours and reduced motion. 59 offline browser, 18 hosted and 12 Android WebView accessibility states passed; basic TalkBack-enabled emulator checks passed. See [evidence and limits](frontend-accessibility.md). |
-| 0.50 · Public beta | Pending | No separate public beta was published for this roadmap. |
+| 0.50 · Public beta | Implemented | Android beta build 92 and offline browser package, release notes, checksums and regression verification. See [public beta guide](public-beta.md). |
 | 0.90 · Release validation | In progress | Regression, offline, simulated-camera and Android-emulator checks. Physical phone camera/performance tests, human spoken-screen-reader usability checks and an independent labelled real-photo field set remain outstanding. No acceptance-engine upgrades are planned. |
 | 1.0 · Stable | Pending | Requires the complete release checks and review of remaining defects. |
 

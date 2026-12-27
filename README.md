@@ -7,7 +7,7 @@ Python app uses OpenCV for bubble detection and Streamlit for the interface.
 
 The product history below uses the requested chronological numbering. Earlier web and Android development identifiers are retained in the [original changelog](CHANGELOG.md). Version labels here organize the history and do not create additional GitHub releases.
 
-The current published prerelease is **v1.0.0 RC2**. **v1.0.0 Stable** is planned and has not been released.
+The v0.50.0 public beta packages the completed workspace milestones for testing. The earlier v1.0.0 RC2 remains available in release history. **v1.0.0 Stable** is planned and has not been released.
 
 ### v0.1.0
 
@@ -197,9 +197,11 @@ Completed keyboard navigation and answer editing, visible focus, selected-answer
 
 Validation passed **254 Python tests and 36 JavaScript tests**, 59 offline browser accessibility states, 18 hosted screen/width states and 12 Android-emulator WebView states. Keyboard review and area selection preserved the scan pixels and detected answers. Basic TalkBack-enabled focus, control-state and button-action checks passed on the emulator; full spoken usability and physical-phone checks remain under v0.90. Grading/detection rules and the published RC2 benchmark are unchanged. See [frontend evidence and limits](docs/frontend-accessibility.md).
 
-### v0.50.0 — public beta · pending
+### v0.50.0 — public beta
 
-No separate public beta has been published for this roadmap. The published download remains RC2 and predates these milestone changes.
+The beta packages the shared Android and web workspace, offline grading, local storage and transfer, analytics, sheet design and accessible controls. Android uses build 92 and the existing signing key. The browser package runs locally after installation. Back up your exams before updating.
+
+[Download the beta APK and offline web package](https://github.com/Asmit-123/omr-auto-grader/releases/tag/v0.50.0-beta.1). See the [beta guide and validation](docs/public-beta.md). Physical-phone and independent field validation remain under v0.90.0.
 
 ### v0.90.0 — release validation · in progress
 
