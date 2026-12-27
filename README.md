@@ -9,6 +9,8 @@ The product history below uses the requested chronological numbering. Earlier we
 
 The v0.50.0 public beta packages the completed workspace milestones for testing. The earlier v1.0.0 RC2 remains available in release history. **v1.0.0 Stable** is planned and has not been released.
 
+The current downloadable **RC2 build 94** provides the [20.7 MB core APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/OMR-Grader-RC2-core.apk), an optional OCR pack and the full offline edition. The [live web app](https://omr-auto-grader.streamlit.app/) uses the shared workspace. See [installation and validation](docs/android-editions.md).
+
 ### v0.1.0
 
 - First release: configurable OMR grading engine (any rows x columns grid, tested 5 to 30 questions),
@@ -221,15 +223,16 @@ The rebuild passed **256 Python tests, 36 JavaScript tests and the offline APK r
 
 Improved printed grid recovery and rejected unclear panels independently. The synthetic benchmark produced 9,952 exact reads and 48 rejections out of 10,000, with zero accepted misreads. Physical Android and labelled real-photo validation remain outstanding. [Download the APK and offline web package](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v1.0.0-rc.2). See the [validation report](docs/release-candidate.md).
 
-**Build 94 adds core and full offline editions.** The local core APK is **20.7 MB**, below the 50 MB target. It grades printed bubbles offline immediately and supports manual identity entry and name bubbles. Import the matching **535.4 MB OCR ZIP** once to enable printed and handwritten English text recognition offline. The **556.1 MB full APK** retains all OCR files from installation.
+**Build 94 adds published core and full offline editions.** The core APK is **20.7 MB**, below the 50 MB target. It grades printed bubbles offline immediately and supports manual identity entry and name bubbles. Import the matching **535.4 MB OCR ZIP** once to enable printed and handwritten English text recognition offline. The **556.1 MB full APK** retains all OCR files from installation.
 
-| Local artifact in `dist/` | Size |
+| Build 94 download | Size |
 | --- | ---: |
-| `OMR-Grader-RC2-core.apk` | 20,700,791 bytes |
-| `OMR-English-OCR-v1.zip` | 535,434,703 bytes |
-| `OMR-Grader-RC2-full.apk` | 556,141,428 bytes |
+| [Core APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/OMR-Grader-RC2-core.apk) | 20,700,791 bytes |
+| [Optional OCR ZIP](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/OMR-English-OCR-v1.zip) | 535,434,703 bytes |
+| [Full offline APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/OMR-Grader-RC2-full.apk) | 556,141,428 bytes |
+| [Offline web ZIP](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/studio-web-RC2-build94.zip) | 556,080,214 bytes |
 
-Both APKs retain the same grading engine, model weights and signing certificate. All 47 shared assets are identical, and all 36 OCR pack files match the full edition. Pack imports verify pinned checksums and lengths before activation. Damaged imports preserve an existing installation. **257 Python tests and 36 JavaScript tests passed**, and both APKs have offline regression coverage. See the [edition and installation guide](docs/android-editions.md). These local rebuilds do not replace the historical GitHub release downloads.
+Both APKs retain the same grading engine, model weights and signing certificate. All 47 shared assets are identical, and all 36 OCR pack files match the full edition. Pack imports verify pinned checksums and lengths before activation. Damaged imports preserve an existing installation. **259 Python tests and 36 JavaScript tests passed**, and both APKs passed offline regression checks. See the [edition guide](docs/android-editions.md) and [published SHA-256 checksums](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/SHA256SUMS-RC2-build94.txt). Historical release files remain available alongside the new assets.
 
 ### v1.0.0 Stable — planned
 
@@ -240,11 +243,11 @@ Stable release work is deferred until time is available. The [milestone audit](d
 Open the **Exam library** in the [live web app](https://omr-auto-grader.streamlit.app/) or Android app for printable QR forms, paper sets, bubble rolls,
 custom scoring, answer review, class reports and portable backups.
 See the [Studio guide](docs/exam-studio.md) for setup, grading and
-cross-device transfer. The [standalone browser package](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/studio-web.zip) supports offline use.
+cross-device transfer. The [current standalone browser package](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/studio-web-RC2-build94.zip) supports offline use.
 
 ## Android app
 
-Choose the local **20.7 MB core edition** for offline grading with an optional OCR pack, or the **556.1 MB full edition** for OCR included from installation. Import the pack through **Scan → Read an English candidate name → Import OCR pack ZIP**. Both editions update the same app and preserve its saved records. See the [edition guide](docs/android-editions.md) and [size audit](docs/android-size.md). The historical downloads below predate these builds.
+Choose the [20.7 MB core edition](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/OMR-Grader-RC2-core.apk) for offline grading with an [optional OCR pack](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/OMR-English-OCR-v1.zip), or the [556.1 MB full edition](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/OMR-Grader-RC2-full.apk) for OCR included from installation. Import the pack through **Scan → Read an English candidate name → Import OCR pack ZIP**. Both editions update the same app and preserve its saved records. See the [edition guide](docs/android-editions.md) and [size audit](docs/android-size.md). The historical downloads below predate these builds.
 
 [Historical RC2 APK, before the core/full builds](https://github.com/Asmit-123/omr-auto-grader/releases/download/android-v1.0.0-rc.2/OMR-Grader-1.0.0-rc.2-debug.apk) Â· [Historical release notes and checksum](https://github.com/Asmit-123/omr-auto-grader/releases/tag/android-v1.0.0-rc.2)
 
