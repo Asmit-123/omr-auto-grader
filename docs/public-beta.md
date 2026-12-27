@@ -2,6 +2,8 @@
 
 The beta packages the shared Android and web workspace for personal testing. Download the APK and offline browser ZIP from the [beta release](https://github.com/Asmit-123/omr-auto-grader/releases/tag/v0.50.0-beta.1). The hosted web app is available at [OMR Auto Grader](https://omr-auto-grader.streamlit.app/).
 
+The release includes `SHA256SUMS.txt` for the published assets. The web ZIP was built by GitHub Actions and may differ byte-for-byte from a locally built archive.
+
 ## Getting started
 
 1. Export a backup from the existing app before updating. The beta uses Android build 92 and the existing local signing key. Android may require permission to install the downloaded APK.

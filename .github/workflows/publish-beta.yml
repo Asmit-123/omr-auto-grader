@@ -1,8 +1,5 @@
 name: Publish v0.50 beta
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/publish-beta.yml']
   workflow_dispatch:
 permissions:
   contents: write
