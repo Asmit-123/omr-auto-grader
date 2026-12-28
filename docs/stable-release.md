@@ -2,6 +2,8 @@
 
 Product version **1.0.0** uses Android internal build **96**. v0.90.0 was accepted by the project owner with known limitations for this personal project. Stable artifacts are separate from historical RC2 downloads. Download them from the [v1.0.0 release](https://github.com/Asmit-123/omr-auto-grader/releases/tag/v1.0.0).
 
+The current **internal build 97** removes the stale RC2 label from the shared workspace. Its grading engine, OCR models, scoring rules and signing certificate are unchanged. The original build 96 files remain on the release; choose the clearly named build 97 APKs or offline web ZIP for this correction. The optional OCR ZIP is the same pinned pack.
+
 ## Included
 
 - Shared Android/web grading of printed bordered and borderless sheets, mixed option counts, image correction and operator review.
@@ -14,6 +16,16 @@ Product version **1.0.0** uses Android internal build **96**. v0.90.0 was accept
 ## Downloads
 
 Sizes use decimal MB and are rounded for display.
+
+| Current build 97 file | Size | Purpose |
+| --- | ---: | --- |
+| `OMR-Grader-1.0.0-core-build97.apk` | 20.7 MB | Small offline grader with corrected workspace header |
+| `OMR-Grader-1.0.0-full-build97.apk` | 556.1 MB | Full offline edition with corrected workspace header |
+| `OMR-English-OCR-v1.zip` | 535.4 MB | Unchanged optional OCR pack |
+| `OMR-Studio-1.0.0-web-build97.zip` | 556.1 MB | Corrected installable browser edition |
+| `SHA256SUMS-1.0.0-build97.txt` | — | Checksums for the build 97 files and unchanged OCR pack |
+
+Original build 96 files remain available:
 
 | File | Size | Purpose |
 | --- | ---: | --- |
@@ -30,6 +42,8 @@ The core and full APKs use the original signing certificate and app ID. They rep
 The grading engine is identical to the tested build 95 source. All 259 existing Python tests, eight new screen-pattern tests and 36 JavaScript tests passed; both build 95 APK editions passed the complete offline regression suite. The Stable version change additionally passed 17 packaging/release tests, exact asset checks for all 47 core and 83 full assets, metadata checks and the physical upgrade test. Both Stable APKs are signed with the original certificate. The shipped text assets use the exact bytes committed in Git, including across Windows and Linux. See the [artifact report](../benchmarks/stable-artifacts.json).
 
 Both signed Stable APKs can be reconstructed byte-for-byte using the published RC2 core APK, unchanged OCR archive and transport metadata for the [core](../benchmarks/stable-core-assembly.json) and [full](../benchmarks/stable-full-assembly.json) editions. Local reconstructions matched both signed APK SHA-256 values exactly. GitHub receives no signing key. Its preparation workflow independently checks signatures, source assets and reconstructed hash before attaching assets to the draft.
+
+The build 97 APKs likewise reconstruct byte-for-byte from the published build 96 core and unchanged OCR pack using the [core correction recipe](../benchmarks/build97-core-assembly.json) and [full correction recipe](../benchmarks/build97-full-assembly.json). Local signature and source checks pass. The only changed packaged asset is `studio/index.html`; the core APK passed the complete offline grading regression, and the offline browser package passed its workspace and accessibility checks.
 
 GitHub checks and draft asset assembly are required before publication. Current results are recorded in [GitHub Actions](https://github.com/Asmit-123/omr-auto-grader/actions/workflows/verify.yml). CI APKs use a fresh signing key for testing and are not the downloadable upgrade APKs.
 

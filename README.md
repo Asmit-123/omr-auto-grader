@@ -9,7 +9,7 @@ The product history below uses the requested chronological numbering. Earlier we
 
 **v1.0.0 Stable** brings the completed workspace milestones and the screen-photo recovery fix to the personal project. Earlier beta and RC2 files remain available in release history. v0.90.0 is accepted with the documented validation limits.
 
-**Stable Android build 96** provides the [20.7 MB core APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/v1.0.0/OMR-Grader-1.0.0-core.apk), optional OCR pack and full offline edition on [GitHub Releases](https://github.com/Asmit-123/omr-auto-grader/releases/tag/v1.0.0). The [live web app](https://omr-auto-grader.streamlit.app/) uses the shared workspace. See [Stable installation, verification and limits](docs/stable-release.md).
+**Stable Android build 97** removes an outdated workspace label. Get the [20.7 MB core APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/v1.0.0/OMR-Grader-1.0.0-core-build97.apk), optional OCR pack or full offline edition on [GitHub Releases](https://github.com/Asmit-123/omr-auto-grader/releases/tag/v1.0.0). The [live web app](https://omr-auto-grader.streamlit.app/) uses the shared workspace. See [Stable installation, verification and limits](docs/stable-release.md).
 
 ### v0.1.0
 
@@ -207,7 +207,7 @@ The beta packages the shared Android and web workspace, offline grading, local s
 
 ### v0.90.0 — release validation · accepted with known limitations
 
-The fresh 10,000-sheet synthetic run produced 9,952 exact reads, 48 rejections and zero accepted misreads. Regression and offline Android-emulator checks passed. Physical-phone camera, performance and assistive-technology usability checks, and an independent labelled real-photo field set remain outstanding. See the [validation report](docs/release-validation.md) and [milestone audit](docs/roadmap.md). The project owner has accepted v0.90.0 for this personal project; v1.0.0 Stable follows with those limits documented.
+The fresh 10,000-sheet synthetic run produced 9,952 exact reads, 48 rejections and zero accepted misreads. Regression, offline Android-emulator and the physical-phone checks described below were completed. Printed-paper camera capture, the full speed and spoken-usability targets, and an independent labelled real-photo field set remain outstanding. See the [validation report](docs/release-validation.md) and [milestone audit](docs/roadmap.md). The project owner has accepted v0.90.0 for this personal project; v1.0.0 Stable follows with those limits documented.
 
 Physical RC2 build 94 checks now cover offline grading, duplicate detection, restart recovery, native backup/restore, camera permission, 200% system text and operator-confirmed TalkBack state words. A 24-image synthetic import challenge gave 18 exact first reads, six safe sideways-page rejections and zero accepted misreads; all six recovered after manual rotation. Overall p95 was 4.48 seconds, so the complete device timing gate remains unmet. A camera photo of a laptop-displayed sheet was rejected without a grade. Printed-paper capture, the independent 500-photo field set and full spoken usability remain pending. See the [physical-phone evidence and limits](docs/physical-device-validation.md). The original phone audit changed no detector rules; the subsequent local build 95 fixes the captured screen photo as described below.
 
@@ -241,6 +241,18 @@ Both APKs retain the same grading engine, model weights and signing certificate.
 ### v1.0.0 Stable
 
 v0.90.0 is accepted by the project owner with documented field, speed and accessibility limits. Stable uses the tested RC2 engine and screen-photo fix under product version `1.0.0`, Android internal build **96**. The original signing certificate, saved data and existing OCR pack remain compatible.
+
+**Current label correction, internal build 97.** The outdated “OMR / 1.0 RC 2” workspace label has been removed from Android and web. Only the shared workspace HTML differs from the original build 96 assets; grading and OCR files are unchanged. Build 97 keeps product version `1.0.0`, the signing certificate and the OCR pack. Original build 96 downloads remain below for reference.
+
+| Current build 97 download | Size |
+| --- | ---: |
+| [Core APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/v1.0.0/OMR-Grader-1.0.0-core-build97.apk) | 20.7 MB |
+| [Full offline APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/v1.0.0/OMR-Grader-1.0.0-full-build97.apk) | 556.1 MB |
+| [Optional English OCR ZIP](https://github.com/Asmit-123/omr-auto-grader/releases/download/v1.0.0/OMR-English-OCR-v1.zip) | 535.4 MB |
+| [Offline web ZIP](https://github.com/Asmit-123/omr-auto-grader/releases/download/v1.0.0/OMR-Studio-1.0.0-web-build97.zip) | 556.1 MB |
+| [Build 97 SHA-256 checksums](https://github.com/Asmit-123/omr-auto-grader/releases/download/v1.0.0/SHA256SUMS-1.0.0-build97.txt) | — |
+
+Original build 96 assets:
 
 | Stable download | Size |
 | --- | ---: |
