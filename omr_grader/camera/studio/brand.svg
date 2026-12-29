@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64" role="img" aria-label="OMR Auto Grader">
+  <defs>
+    <linearGradient id="surface" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#132e3c"/>
+      <stop offset="1" stop-color="#0a8078"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="17" fill="url(#surface)"/>
+  <path d="M19 12h26a7 7 0 0 1 7 7v26a7 7 0 0 1-7 7H19a7 7 0 0 1-7-7V19a7 7 0 0 1 7-7Z" fill="#f7fffd"/>
+  <path d="M20 20h24" stroke="#c7dcdb" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="24" cy="31" r="4.5" fill="none" stroke="#789c9b" stroke-width="2"/>
+  <circle cx="40" cy="31" r="4.5" fill="none" stroke="#789c9b" stroke-width="2"/>
+  <circle cx="24" cy="44" r="4.5" fill="none" stroke="#789c9b" stroke-width="2"/>
+  <circle cx="40" cy="44" r="5.5" fill="#0a8078"/>
+  <path d="m37.3 44 1.8 1.8 3.8-4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -24,6 +24,16 @@ def test_transport_reassembles_exact_container_bytes(tmp_path):
     assert result.read_bytes() == full.read_bytes()
 
 
+def test_transport_carries_a_new_small_launcher_icon(tmp_path):
+    core, pack, full = artifacts(tmp_path)
+    with ZipFile(full, 'a', ZIP_DEFLATED) as archive:
+        archive.writestr('res/mipmap-mdpi-v4/ic_launcher.png', b'new icon' * 100)
+    recipe, result = tmp_path / 'recipe.json', tmp_path / 'result.apk'
+    create(full, core, pack, recipe)
+    assemble(recipe, core, pack, result)
+    assert result.read_bytes() == full.read_bytes()
+
+
 def test_transport_rejects_wrong_payload_and_output_digest(tmp_path):
     core, pack, full = artifacts(tmp_path)
     recipe, result = tmp_path / 'recipe.json', tmp_path / 'result.apk'

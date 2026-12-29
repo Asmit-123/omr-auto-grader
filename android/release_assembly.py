@@ -46,8 +46,13 @@ def create(full, core, pack, destination):
         for info in sorted(target.infolist(), key=lambda i: i.header_offset):
             offset = data_offset(raw, info)
             literal(cursor, offset)
-            source = c if info.filename in c.namelist() else p
-            source_name = info.filename if source is c else info.filename.removeprefix('assets/')
+            source_name = info.filename.removeprefix('assets/')
+            source = c if info.filename in c.namelist() else p if source_name in p.namelist() else None
+            if source is None:
+                literal(offset, offset + info.compress_size)
+                cursor = offset + info.compress_size
+                continue
+            source_name = info.filename if source is c else source_name
             shared = source.getinfo(source_name)
             expected = digest_range(raw, offset, info.compress_size)
             actual = digest_range(source.fp, data_offset(source.fp, shared), shared.compress_size)

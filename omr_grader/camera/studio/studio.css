@@ -422,3 +422,90 @@ summary { min-height:44px; }
   button,button.active,button.primary,header button { color:ButtonText;background:ButtonFace;border:1px solid ButtonText; }
   button[aria-pressed=true],nav [aria-current=page] { border:3px double Highlight; }
 }
+
+/* Shared visual identity for the hosted workspace, offline web edition and Android. */
+body {
+  --bg:#eef5f4;
+  --fg:#17313b;
+  --soft:#526c73;
+  --card:#fff;
+  --edge:#d7e5e3;
+  --wash:#e7f5f2;
+  --ink:#096b67;
+  --accent:#087b73;
+  background:radial-gradient(circle at 95% 0%,#d7f1eb 0,transparent 32rem),var(--bg);
+  font-family:Inter,"Aptos","Segoe UI",system-ui,sans-serif;
+}
+body.dark {
+  --bg:#0d202a;
+  --fg:#edf8f6;
+  --soft:#b8cfce;
+  --card:#17313b;
+  --edge:#31545a;
+  --wash:#1d4146;
+  --ink:#91e5d8;
+  --accent:#087b73;
+  background:radial-gradient(circle at 95% 0%,#164246 0,transparent 32rem),var(--bg);
+}
+header {
+  background:radial-gradient(circle at 94% 8%,#1b897f 0,transparent 32%),linear-gradient(125deg,#112e3b,#124b55 72%,#0b6b67);
+  border:1px solid #ffffff24;
+  border-radius:24px;
+  box-shadow:0 18px 38px #173d4260;
+  padding:22px 24px;
+  gap:14px;
+}
+header .brand-lockup { display:flex;align-items:center;gap:14px;flex:1;min-width:0; }
+header .brand-lockup>div { flex:1;min-width:0; }
+header .brand-mark { display:block;flex:none;width:52px;height:52px;border-radius:15px;box-shadow:0 6px 15px #071e2855; }
+header h1 { font-size:clamp(1.35rem,3vw,1.8rem);letter-spacing:-.045em;line-height:1.15; }
+header p { color:#d4ebe7;font-size:.83rem;margin:3px 0 0;letter-spacing:.01em; }
+header button { background:#ffffff19;color:#fff;border:1px solid #ffffff55;padding-inline:17px; }
+header button:hover { background:#ffffff2d;border-color:#fff; }
+nav {
+  background:var(--card);
+  border:1px solid var(--edge);
+  border-radius:18px;
+  box-shadow:0 6px 20px #173d4210;
+  padding:5px;
+  gap:4px;
+}
+nav button { background:transparent;color:var(--soft);border:0;border-radius:13px;font-weight:700; }
+nav button:hover { background:var(--wash);color:var(--ink); }
+nav button.active,nav button[aria-current="page"] { background:var(--accent);color:#fff;box-shadow:0 5px 12px #086e6540; }
+button.primary,button.active:not(nav button) { background:var(--accent);color:#fff;box-shadow:0 5px 14px #087b7330; }
+button.primary:hover { background:#086961; }
+.card { border-radius:20px;border-color:var(--edge);box-shadow:0 8px 26px #183d4610; }
+.workspace-intro {
+  background:radial-gradient(circle at 92% 12%,#b6e9db 0,transparent 33%),linear-gradient(130deg,var(--card),var(--wash));
+  border-color:#c6e4de;
+  padding:clamp(20px,4vw,34px);
+}
+body.dark .workspace-intro { background:radial-gradient(circle at 92% 12%,#1a645d 0,transparent 33%),linear-gradient(130deg,var(--card),var(--wash));border-color:var(--edge); }
+.workspace-intro>small { color:var(--ink);letter-spacing:.17em;font-size:.7rem; }
+.workspace-intro h2 { font-size:clamp(1.4rem,3.5vw,2rem);letter-spacing:-.045em;line-height:1.18;max-width:20ch;margin-top:7px; }
+.workspace-intro>p { max-width:62ch; }
+.exam-entry { background:var(--card);border-radius:17px;box-shadow:0 4px 13px #1439430b;transition:transform .16s ease,box-shadow .16s ease; }
+.exam-entry:hover { transform:translateY(-2px);box-shadow:0 10px 24px #1439431a; }
+.exam-entry h3 { font-size:1.13rem;letter-spacing:-.025em; }
+input,select,textarea { border-color:var(--edge);background:var(--card); }
+input:focus,select:focus,textarea:focus { border-color:var(--accent); }
+#activeContext { border-left:4px solid var(--accent); }
+#status:not(:empty) { background:var(--wash);border:1px solid var(--edge); }
+:focus-visible { outline-color:var(--accent); }
+@media(max-width:520px) {
+  header { padding:16px; }
+  header .brand-mark { width:44px;height:44px; }
+  header .brand-lockup { gap:10px; }
+  header p { font-size:.75rem; }
+  nav { grid-template-columns:repeat(3,minmax(0,1fr));gap:3px; }
+  nav button { font-size:.77rem;padding:8px 3px; }
+}
+@media(prefers-reduced-motion:reduce) { .exam-entry { transition:none; } }
+@media(forced-colors:active) {
+  body,body.dark { --bg:Canvas;--fg:CanvasText;--soft:CanvasText;--card:Canvas;--edge:CanvasText;--wash:Canvas;--ink:CanvasText;--accent:Highlight; }
+  header,nav,.workspace-intro,.exam-entry { background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none; }
+  header p { color:CanvasText; }
+  nav button,nav button.active,nav button[aria-current="page"],button.primary { background:ButtonFace;color:ButtonText;border:1px solid ButtonText;box-shadow:none; }
+  nav button.active,nav button[aria-current="page"] { outline:3px solid Highlight; }
+}

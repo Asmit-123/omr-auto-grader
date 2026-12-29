@@ -68,3 +68,27 @@ button[data-focused=true],button[data-focused=true] p {color:#4030a8}
 [data-testid=stTabs] [role=tablist] {overflow-x:auto}
 [data-testid=stMarkdownContainer], [data-testid=stWidgetLabel] {overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Match the Studio workspace and Android brand without changing grading controls. */
+[data-testid=stMain],[data-testid=stHeader] {background:radial-gradient(circle at 96% 0%,#def3ec 0,transparent 30rem),#eef5f4}
+[data-testid=stSidebar] {background:#f9fcfb;border-right-color:#d5e4e1}
+.app-brand {display:flex;align-items:center;gap:13px;margin:0 0 1.2rem;padding:13px 16px;width:max-content;max-width:100%;background:white;border:1px solid #d8e7e3;border-radius:18px;box-shadow:0 6px 20px #123b4411}
+.app-brand img {width:48px;height:48px;display:block;border-radius:14px;flex:none}
+.app-brand span {display:block;color:#08756d;font-size:.66rem;font-weight:800;letter-spacing:.18em}
+.app-brand strong {display:block;color:#16313b;font-size:1.02rem;letter-spacing:-.035em;line-height:1.2;margin-top:3px}
+.st-key-exam_header {background:url(data:image/svg+xml;base64,ARTWORK) no-repeat right 4% center / auto 98%,radial-gradient(circle at 84% 128%,#25b59d 0,transparent 40%),linear-gradient(115deg,#132f3d,#0b746b 86%);box-shadow:0 13px 30px #123b4430}
+.st-key-exam_header .tag {color:#a8f4dc}
+.stat {border-color:#d8e7e3;box-shadow:0 7px 20px #123b440b;border-radius:18px}
+.stat svg,.stat:nth-child(2) svg,.stat:last-child svg {background:#def5ed;color:#0b776d}
+.stat:nth-child(2) svg {background:#e8f1fa;color:#336987}
+.stat:last-child svg {background:#fff0d9;color:#96621b}
+[data-testid=stTabs] {border-color:#d8e7e3;box-shadow:0 7px 20px #123b440a}
+[data-testid=stMetric] {background:#eaf6f1}
+[data-testid=stMetricValue] {color:#086f68}
+[data-testid=stSidebar] [role=radiogroup] label:has(input:checked),[data-testid=stMain] [role=radiogroup] label:has(input:checked) {background:#e5f5ef;border-color:#9cd4c5;color:#075c56}
+[data-testid=stFileUploaderDropzone] {background:#f4fbf8;border-color:#8fcfc0}
+[data-testid=stFileUploaderDropzone] button {background:#087b73}
+[data-testid=stFileUploaderDropzone] button:hover {background:#086961}
+:where(button,a,input,select,textarea,summary,[tabindex]):focus-visible {outline-color:#087b73}
+@media(max-width:700px) {.app-brand {padding:10px 12px;margin-bottom:1rem}.app-brand img {width:40px;height:40px}.app-brand strong {font-size:.92rem}}
+@media(forced-colors:active) {.app-brand,.stat,[data-testid=stTabs] {background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none}.app-brand strong,.app-brand span {color:CanvasText}}

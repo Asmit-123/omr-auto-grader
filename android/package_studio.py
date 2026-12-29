@@ -25,7 +25,7 @@ def build(archive=True):
         files[source.name] = source.read_bytes()
     files["index.html"] = files["index.html"].replace(b"</head>", b"""
 <link rel="manifest" href="./manifest.webmanifest">
-<meta name="theme-color" content="#5141ca">
+<meta name="theme-color" content="#0a8078">
 <script>window.studioOffline=true;window.studioPWA=true;
 if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js");</script></head>""")
     # The first page must wait for control before requesting virtual model URLs.
@@ -44,14 +44,12 @@ try{await Promise.race([
 ]);}finally{clearTimeout(timer);}
 })();
 """ + files["name-ocr.js"]
-    files["icon.svg"] = b"""<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="108" fill="#5141ca"/>
-<path d="M114 120h284v272H114z" stroke="white" stroke-width="28" fill="none"/>
-<path d="M174 246l65 64 107-117" stroke="white" stroke-width="38" fill="none"/></svg>"""
+    files["icon.svg"] = files["brand.svg"]
     files["manifest.webmanifest"] = json.dumps(dict(
         name="OMR Exam Studio", short_name="OMR Studio", start_url="./index.html",
-        display="standalone", background_color="#f1f4fa", theme_color="#5141ca",
-        icons=[dict(src="icon.svg", sizes="any", type="image/svg+xml")])).encode()
+        display="standalone", background_color="#eef5f4", theme_color="#0a8078",
+        icons=[dict(src="brand.svg", sizes="any", type="image/svg+xml"),
+               dict(src="brand-512.png", sizes="512x512", type="image/png")])).encode()
     # Cache Storage rejected the 344 MB encoder in Chrome. Cache smaller parts
     # and stream their exact original bytes to the model loader.
     chunks = {}

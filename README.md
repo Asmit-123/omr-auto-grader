@@ -1,5 +1,7 @@
 # OMR Sheet Auto-Grader
 
+<img src="omr_grader/camera/studio/brand.svg" alt="OMR Auto Grader logo" width="64" height="64">
+
 Grade multiple-choice answer sheets from a scan, phone photo, or camera capture. The
 Python app uses OpenCV for bubble detection and Streamlit for the interface.
 
@@ -9,7 +11,7 @@ The product history below uses the requested chronological numbering. Earlier we
 
 **v1.0.0 Stable** brings the completed workspace milestones and the screen-photo recovery fix to the personal project. Earlier beta and RC2 files remain available in release history. v0.90.0 is accepted with the documented validation limits.
 
-**Stable Android build 97** removes an outdated workspace label. Get the [20.7 MB core APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/v1.0.0/OMR-Grader-1.0.0-core-build97.apk), optional OCR pack or full offline edition on [GitHub Releases](https://github.com/Asmit-123/omr-auto-grader/releases/tag/v1.0.0). The [live web app](https://omr-auto-grader.streamlit.app/) uses the shared workspace. See [Stable installation, verification and limits](docs/stable-release.md).
+**Stable Android build 98** adds the shared teal and navy design, launcher icon and browser favicon. Get the [20.8 MB core APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/v1.0.0/OMR-Grader-1.0.0-core-build98.apk), optional OCR pack or full offline edition on [GitHub Releases](https://github.com/Asmit-123/omr-auto-grader/releases/tag/v1.0.0). The [live web app](https://omr-auto-grader.streamlit.app/) uses the same workspace design. See [Stable installation, verification and limits](docs/stable-release.md).
 
 ### v0.1.0
 
@@ -242,7 +244,19 @@ Both APKs retain the same grading engine, model weights and signing certificate.
 
 v0.90.0 is accepted by the project owner with documented field, speed and accessibility limits. Stable uses the tested RC2 engine and screen-photo fix under product version `1.0.0`, Android internal build **96**. The original signing certificate, saved data and existing OCR pack remain compatible.
 
-**Current label correction, internal build 97.** The outdated “OMR / 1.0 RC 2” workspace label has been removed from Android and web. Only the shared workspace HTML differs from the original build 96 assets; grading and OCR files are unchanged. Build 97 keeps product version `1.0.0`, the signing certificate and the OCR pack. Original build 96 downloads remain below for reference.
+**Current visual refresh, internal build 98.** Android and web now share an answer-grid logo, teal and navy workspace, clearer controls and cards, and icons for the Android launcher, browser tab and installable offline web app. Product version remains `1.0.0`. The grading engine, scoring rules and OCR models are unchanged. The core and full APKs retain the original signing certificate. Earlier Stable downloads remain below.
+
+| Current build 98 download | Size |
+| --- | ---: |
+| [Core APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/v1.0.0/OMR-Grader-1.0.0-core-build98.apk) | 20.8 MB |
+| [Full offline APK](https://github.com/Asmit-123/omr-auto-grader/releases/download/v1.0.0/OMR-Grader-1.0.0-full-build98.apk) | 556.2 MB |
+| [Optional English OCR ZIP](https://github.com/Asmit-123/omr-auto-grader/releases/download/v1.0.0/OMR-English-OCR-v1.zip) | 535.4 MB |
+| [Offline web ZIP](https://github.com/Asmit-123/omr-auto-grader/releases/download/v1.0.0/OMR-Studio-1.0.0-web-build98.zip) | 556.1 MB |
+| [Build 98 SHA-256 checksums](https://github.com/Asmit-123/omr-auto-grader/releases/download/v1.0.0/SHA256SUMS-1.0.0-build98.txt) | — |
+
+Build 97 remains available as the label-only correction:
+
+**Earlier label correction, internal build 97.** The outdated “OMR / 1.0 RC 2” workspace label was removed from Android and web. Only the shared workspace HTML differs from the original build 96 assets; grading and OCR files are unchanged. Build 97 keeps product version `1.0.0`, the signing certificate and the OCR pack. Original build 96 downloads remain below for reference.
 
 | Current build 97 download | Size |
 | --- | ---: |
@@ -280,25 +294,15 @@ This debug pre-release runs offline on Android 8.0 or later with an up-to-date A
 
 ## Screenshots
 
-### Android
+These previews show the current shared workspace. The Android view was captured from packaged assets at phone width; physical-phone grading checks are described in the [device report](docs/physical-device-validation.md).
 
-The Android previews use the packaged interface in Chromium at phone size. Physical device testing is pending. The student names and grades are sample data.
-
-| Home | Answer key | Grade a sheet |
-| --- | --- | --- |
-| ![Active exam and quick actions](docs/screenshots/home.png) | ![Answer key and marking settings](docs/screenshots/key.png) | ![Student details and photo capture](docs/screenshots/grade.png) |
-
-| Student report | Class results |
+| Android workspace | Web app on mobile |
 | --- | --- |
-| ![Individual score and flagged answers](docs/screenshots/report.png) | ![Class average and interactive score distribution](docs/screenshots/results.png) |
+| ![Redesigned Android workspace at phone width](docs/screenshots/android-studio.png) | ![Redesigned hosted web workspace on mobile](docs/screenshots/web-studio-mobile.png) |
 
 ### Web app on desktop
 
-![Desktop grading dashboard with exam setup and file upload](docs/screenshots/web.png)
-
-### Web app on mobile
-
-![Mobile grading dashboard with scoring rules and photo input options](docs/screenshots/narrow.png)
+![Redesigned hosted web workspace on desktop](docs/screenshots/web-studio-desktop.png)
 
 ## Run locally
 

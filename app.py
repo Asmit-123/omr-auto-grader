@@ -20,12 +20,14 @@ from omr_grader.engine import (GRADE_BANDS, MAX_RELIABLE_QUESTIONS, OMRConfig, e
 from omr_grader.service import (LETTERS, batch_report, decode_image, grade_bytes, question_table, sample_files, unique_names)
 from omr_grader.sheet import make_sheet, sheet_to_pdf_bytes
 
-st.set_page_config(page_title="OMR Auto-Grader", page_icon="📝", layout="wide")
+st.set_page_config(page_title="OMR Auto-Grader", page_icon=str(Path(__file__).resolve().parent / "omr_grader/camera/studio/brand-512.png"), layout="wide")
 
 assets = Path(__file__).resolve().parent / "omr_grader"
 art = base64.b64encode((assets / "camera/exam.svg").read_bytes()).decode("ascii")
 css = (assets / "dashboard.css").read_text(encoding="utf8").replace("ARTWORK", art)
 st.html(f"<style>{css}</style>")
+brand = base64.b64encode((assets / "camera/studio/brand.svg").read_bytes()).decode("ascii")
+st.html(f'<div class="app-brand"><img src="data:image/svg+xml;base64,{brand}" alt="" width="48" height="48"><div><span>OMR AUTO GRADER</span><strong>Make every mark count.</strong></div></div>')
 
 
 def accessible_image(image, description):
