@@ -24,7 +24,7 @@ const axePath=require.resolve('axe-core/axe.min.js');
    }
   }
   await page.setViewportSize({width:320,height:844});await page.evaluate(()=>document.documentElement.style.fontSize='200%');
-  for(const view of ['home','setup','design','scan','results','data']){await page.locator('[data-view='+view+']').press('Enter');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'200% '+view);await audit('200% text / '+view);}
+  for(const view of ['home','setup','design','scan','results','data']){await page.locator('[data-view='+view+']').press('Enter');const overflow=await page.evaluate(()=>({page:document.documentElement.scrollWidth,viewport:innerWidth,items:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return getComputedStyle(e).display!=='none'&&r.right>innerWidth+1}).slice(0,12).map(e=>({tag:e.tagName,id:e.id,className:typeof e.className==='string'?e.className:'',right:Math.round(e.getBoundingClientRect().right)}))}));assert.ok(overflow.page<=overflow.viewport,'200% '+view+' '+JSON.stringify(overflow));await audit('200% text / '+view);}
   await page.evaluate(()=>document.documentElement.style.fontSize='');await page.setViewportSize({width:1280,height:900});
   await page.locator('[data-view=setup]').press('Enter');await page.fill('#keyA','?');const saved=await page.evaluate(async()=>(await studioStore.load()).json);await page.locator('#save').press('Enter');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'keyA');assert.equal(await page.locator('#keyA').getAttribute('aria-invalid'),'true');assert.equal(await page.evaluate(async()=>(await studioStore.load()).json),saved);await audit('Invalid key feedback');
