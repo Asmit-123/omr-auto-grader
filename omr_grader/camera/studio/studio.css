@@ -494,6 +494,7 @@ input:focus,select:focus,textarea:focus { border-color:var(--accent); }
 #status:not(:empty) { background:var(--wash);border:1px solid var(--edge); }
 :focus-visible { outline-color:var(--accent); }
 @media(max-width:520px) {
+  body { overflow-x:clip; }
   header { padding:16px; }
   header .brand-mark { width:44px;height:44px; }
   header .brand-lockup { gap:10px; }
