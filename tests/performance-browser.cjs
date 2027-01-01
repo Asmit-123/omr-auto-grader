@@ -2,6 +2,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {chromium}=require('playwright');
 (async()=>{
 const context=await chromium.launchPersistentContext('',{channel:process.env.BROWSER_CHANNEL||'chrome',headless:true});
+await require('./returning-user.cjs')(context);
 try{
  const page=await context.newPage();await page.goto('http://127.0.0.1:8594/');await page.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:60000});await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('ready'));await context.setOffline(true);
  const reference='data:text/javascript;base64,'+fs.readFileSync('tests/fixtures/name-image-v037.mjs').toString('base64');

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- Add an animated 18-step first-use guide across all six tabs of the shared web and Android Exam Studio.
+- Add spotlight highlights, progress, Back/Next, Skip, Finish and header replay; remember dismissal separately from exam data.
+- Support keyboard focus, Escape, light/dark themes and reduced motion. Defer tours during unfinished edits, scans and saves.
+- Prepare Android build 99 with the same app identity, signing certificate and optional OCR pack compatibility.
+
 ## 1.0.0 Stable
 
 - Prepare unified product version 1.0.0 and Android build 96 with core/full offline editions, the existing optional OCR pack and the screen-photo recovery fix. Retain the original signing certificate, app identity and storage formats.

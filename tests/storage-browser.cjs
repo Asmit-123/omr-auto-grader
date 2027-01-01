@@ -2,7 +2,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 (async()=>{
  const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome'}),dir=fs.mkdtempSync(path.join(os.tmpdir(),'omr-transfer-'));
  try{
-  async function device(){const ctx=await browser.newContext({acceptDownloads:true});const page=await ctx.newPage();page.on('dialog',d=>d.accept());await page.goto('http://127.0.0.1:8594');await page.waitForFunction(()=>storageReady&&exam&&!storageSaving);await page.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:60000});await ctx.setOffline(true);return {ctx,page};}
+  async function device(){const ctx=await browser.newContext({acceptDownloads:true});await require('./returning-user.cjs')(ctx);const page=await ctx.newPage();page.on('dialog',d=>d.accept());await page.goto('http://127.0.0.1:8594');await page.waitForFunction(()=>storageReady&&exam&&!storageSaving);await page.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:60000});await ctx.setOffline(true);return {ctx,page};}
   const A=await device(),B=await device(),a=A.page,b=B.page;
   const fixture=await a.evaluate(()=>structuredClone(db));
   const immutable=await a.evaluate(async()=>{const candidate=structuredClone(db),before=candidate.exams[0].name;const saved=persist(candidate);candidate.exams[0].name='Changed during save';await saved;return db.exams[0].name===before&&JSON.parse((await studioStore.load()).json).exams[0].name===before;});assert.ok(immutable);
@@ -26,7 +26,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
     return {rejected,same:JSON.stringify(await studioStore.load())===JSON.stringify(saved),history:JSON.stringify(await studioStore.versions('list'))===JSON.stringify(history),message:document.querySelector('#saveState').textContent};
   });assert.ok(rollback.rejected&&rollback.same&&rollback.history);assert.match(rollback.message,/Save failed/);
   // A real pre-v0.40 library migrates only after its first IDB commit.
-  const migration=await browser.newContext();await migration.addInitScript(data=>{if(!localStorage.getItem('omr.studio.1'))localStorage.setItem('omr.studio.1',JSON.stringify(data));},fixture);
+  const migration=await browser.newContext();await require('./returning-user.cjs')(migration);await migration.addInitScript(data=>{if(!localStorage.getItem('omr.studio.1'))localStorage.setItem('omr.studio.1',JSON.stringify(data));},fixture);
   const old=await migration.newPage();await old.goto('http://127.0.0.1:8594');await old.waitForFunction(()=>storageReady&&exam&&!storageSaving);
   assert.deepEqual(await old.evaluate(async()=>JSON.parse((await studioStore.load()).json)),fixture);await migration.close();
   await a.locator('[data-view=setup]').click();await a.fill('#keyA','ABCDACCCAA');await a.fill('#counts','2,3,4,5,2,3,4,5,2,3');await a.locator('#save').click();await a.waitForFunction(()=>!storageSaving&&!dirty);

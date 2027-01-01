@@ -1,7 +1,14 @@
 from pathlib import Path
+import pytest
 from streamlit.testing.v1 import AppTest
 
 APP = str(Path(__file__).resolve().parent.parent / "app.py")
+
+
+@pytest.fixture(autouse=True)
+def no_model_downloads(monkeypatch):
+    """UI smoke tests use manual identities and need no external OCR downloads."""
+    monkeypatch.setattr("android.fetch_name_models.ensure", lambda: None)
 
 
 def test_app_boots():
@@ -49,18 +56,18 @@ def test_review_and_restore_sample():
     at.selectbox[0].set_value("sheet2").run()
     assert at.metric[0].value == "3 / 5"
     at.multiselect[0].set_value(["A"]).run()
-    at.button[0].click().run()
+    next(b for b in at.button if b.label == "Confirm answer").click().run()
     assert not at.exception
     assert at.metric[0].value == "2 / 5"
-    at.button[1].click().run()
+    next(b for b in at.button if b.label == "Restore detection").click().run()
     assert at.metric[0].value == "3 / 5"
     at.multiselect[0].set_value([]).run()
-    at.button[0].click().run()
+    next(b for b in at.button if b.label == "Confirm answer").click().run()
     assert at.metric[0].value == "2 / 5"
     at.selectbox[0].set_value("sheet1").run()
     assert not at.exception
     assert at.multiselect[0].value == ["A"]
-    assert at.button[1].disabled
+    assert next(b for b in at.button if b.label == "Restore detection").disabled
 
 
 def test_bad_key_length_does_not_grade():
@@ -86,7 +93,7 @@ def test_reference_key_upload_and_batch():
     assert at.session_state.report.table["Marks"].tolist()[:2] == [5, 5]
     assert at.session_state.report.table["File"].tolist() == ["a.jpg", "a (2).jpg", "bad.jpg"]
     at.multiselect[0].set_value([]).run()
-    at.button[0].click().run()
+    next(b for b in at.button if b.label == "Confirm answer").click().run()
     assert not at.exception
     assert at.session_state.report.table["Marks"].tolist()[:2] == [4, 5]
     at.segmented_control(key="batch_filter").set_value("Unreadable").run()

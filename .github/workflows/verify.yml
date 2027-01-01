@@ -67,6 +67,7 @@ jobs:
           python -m http.server 8594 --bind 127.0.0.1 --directory dist/studio-web &
           server=$!
           trap 'kill "$server"' EXIT
+          node tests/guide-browser.cjs
           node tests/studio-browser.cjs
           node tests/workspace-browser.cjs
           node tests/storage-browser.cjs

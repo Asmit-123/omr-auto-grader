@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id),
   val = (id) => $(id).value.trim();
 const offline = Boolean(window.studioOffline);
 const android = new URLSearchParams(location.search).has("android");
+let studioGuide, guideWorkspaceActive = android || offline;
 const uid = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) =>
     n.toString(16).padStart(2, "0"),
@@ -1121,8 +1122,11 @@ window.addEventListener(
       else await receive(e.data);
     } else if (e.data.type === "streamlit:render") {
       setClassic(e.data.args.classic);setWorkspace(e.data.args.workspace);
+      guideWorkspaceActive=e.data.args.active!==false;
+      if(!guideWorkspaceActive)studioGuide?.dismiss(false,false);
       if(e.data.args.active===false){stopCamera();if(readingName)$("nameCancel").click();}
       await receive(e.data.args.reply);
+      studioGuide?.maybeStart();
     }
   }),
 );
@@ -2255,6 +2259,10 @@ async function init() {
   view("home");
   if(android)workspaceRequest("ready");
   storageInfoReminder();
+  studioGuide=OMRGuide.create({navigate:view,notify:say,resize:height,
+    canStart:()=>guideWorkspaceActive&&storageReady&&!recovering&&!dirty&&!busy&&!readingName&&!storageSaving&&!recording&&!raw&&!queue.length&&!stream});
+  $("appGuide").onclick=()=>studioGuide.start();
+  studioGuide.maybeStart();
 }
 function setEngineState(state) {
   engineReadiness(state);

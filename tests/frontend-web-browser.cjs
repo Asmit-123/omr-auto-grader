@@ -2,7 +2,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
 (async()=>{
  const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome'});
  try{
-  const page=await browser.newPage();await page.goto('http://127.0.0.1:8501');
+  const page=await browser.newPage();await require('./returning-user.cjs')(page.context());await page.goto('http://127.0.0.1:8501');
   const studio=page.frameLocator('iframe[title="OMR workspace"]');await studio.locator('#home').waitFor();
   await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
   const frame=page.frames().find(f=>f.url().includes('/component/omr_grader.studio.exam_studio/'));await frame.addScriptTag({path:require.resolve('axe-core/axe.min.js')});

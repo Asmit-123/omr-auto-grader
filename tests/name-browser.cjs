@@ -11,6 +11,7 @@ const fixtures=JSON.parse(fs.readFileSync(path.join(fixtureRoot,'manifest.json')
  const browser=await chromium.launchPersistentContext('',{channel:process.env.BROWSER_CHANNEL||'chrome',headless:true});
  try {
   const page=await browser.newPage();
+  await require('./returning-user.cjs')(browser);
   const external=[],virtualEncoderRequests=[];
   await page.route('**/*',route=>{
    const url=route.request().url();

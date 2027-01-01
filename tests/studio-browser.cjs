@@ -15,6 +15,7 @@ const path = require("node:path");
       viewport: { width: 390, height: 844 },
     });
     const p = await ctx.newPage();
+    await require('./returning-user.cjs')(ctx);
     p.setDefaultTimeout(30000);
     const click = (s) => p.locator(s).click();
     await p.goto("http://127.0.0.1:8594/");

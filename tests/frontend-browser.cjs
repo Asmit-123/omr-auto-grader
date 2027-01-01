@@ -4,6 +4,7 @@ const axePath=require.resolve('axe-core/axe.min.js');
  const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome'}),report={screens:[],keyboard:[],rawPixelsPreserved:false};
  try{
   const context=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:'reduce'}),page=await context.newPage();
+  await require('./returning-user.cjs')(context);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
   await page.goto('http://127.0.0.1:8594');await page.waitForFunction(()=>storageReady&&exam&&!storageSaving&&engineAvailable);await page.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:60000});await context.setOffline(true);
   await page.addScriptTag({path:axePath});

@@ -4,6 +4,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome'});
  try{
   const page=await browser.newPage({viewport:{width:1280,height:900}});
+  await require('./returning-user.cjs')(page.context());
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:8501/');
   const studio=page.frameLocator('iframe[title="OMR workspace"]');

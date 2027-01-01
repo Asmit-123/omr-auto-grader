@@ -10,6 +10,7 @@ const fs=require('node:fs'), assert=require("node:assert/strict");
    offline:true,viewport:{width:390,height:844}
  });
  page=await ctx.newPage();
+ await require('../tests/returning-user.cjs')(ctx);
  page.on('pageerror',e=>console.log('ERR',e.message.slice(0,300)));
  page.on('console',m=>console.log(m.type(),m.text().slice(0,320)));
 

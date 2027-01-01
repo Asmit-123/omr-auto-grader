@@ -1,5 +1,16 @@
 # OMR Sheet Auto-Grader
 
+## v1.1.0 · animated app guide
+
+The shared web and Android workspace now offers an 18-step first-use tour across
+Library, Exam, Design, Scan, Reports and Backup. Animated highlights explain the
+controls; Back, Next, Skip tour and Finish let you set the pace. Use **App guide**
+in the header to replay it. Dismissal is remembered separately from saved exams.
+The guide follows light/dark themes, supports keyboard navigation and reduced motion,
+and waits until unfinished scans and exam edits are resolved before starting.
+Android build 99 retains the existing app identity, signing certificate and OCR pack.
+See [the app guide](docs/v1.1.0-guide.md) for details.
+
 <img src="omr_grader/camera/studio/brand.svg" alt="OMR Auto Grader logo" width="64" height="64">
 
 Grade multiple-choice answer sheets from a scan, phone photo, or camera capture. The
